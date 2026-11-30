@@ -1,0 +1,1 @@
+warning: Component 'RiftWorldAdminComponent' is C# code and does not run in the browser (WebGL runs Spinner, Bobber, SunOrbit, ScenePortal and FlyCamera).

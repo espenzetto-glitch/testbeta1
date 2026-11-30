@@ -1,17 +1,15 @@
-// Standalone 3D client (no server needed).
-//   dotnet run --project samples\Game3D
-// Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.
+// Standalone 3D client connected to SpacetimeDB, with the in-game RiftWorld UI.
 using Game3D;
 using Raylib_cs;
+using RiftWorld.Net;
 using SharpEngine.Graphics3D;
 using Rl = Raylib_cs.Raylib;
 
 var world = new World();
-bool player = GameProject.IsPlayer;
+bool player = GameProject.IsPlayer || args.Any(a => string.Equals(a, "--player", StringComparison.OrdinalIgnoreCase));
 
 if (player)
 {
-    // a built game: start at build index 0 and play, no editor
     if (!SceneManager.LoadFirst(world))
     {
         Console.Error.WriteLine("This build contains no scenes.");
@@ -31,11 +29,21 @@ string title = player ? cfg.ProductName : "SharpEngine 3D (OpenGL) - editor";
 int width = player ? cfg.WindowWidth : 1280;
 int height = player ? cfg.WindowHeight : 720;
 
+var net = new NetClient();
+net.Connect();
+var ui = new GameUi();
+var worldStream = new WorldStreamMultiplayerBridge();
+
 App3D.Run(title, width, height, world, DrawHud, editor: !player);
 return 0;
 
-static void DrawHud(World w)
+void DrawHud(World w)
 {
+    net.Tick();   // pumps SpacetimeDB callbacks on the game thread
+    worldStream.Tick(w, net, SceneManager.CurrentName);
+
+    ui.Frame(net);
+
     if (SharpEngine.Graphics3D.Editor.AdminEditor.Visible) return; // the editor has its own panels
 
     var scenes = SceneManager.BuildScenes;
@@ -45,6 +53,6 @@ static void DrawHud(World w)
     Rl.DrawFPS(10, 10);
     Rl.DrawText($"Scene: {where}", 10, 34, 20, Color.White);
     Rl.DrawText($"objects: {w.Objects.Count}   triangles: {w.TrianglesDrawn:N0}", 10, 58, 20, Color.White);
-    Rl.DrawText("Hold RIGHT MOUSE + WASD to fly | Q/E down/up | Shift = fast | fly into a portal, or Tab / Shift+Tab / 1-9 = switch scene | Esc = quit",
-        10, Rl.GetScreenHeight() - 30, 18, Color.White);
+    Rl.DrawText($"Server: {net.Status}", 10, 82, 20, Color.Yellow);
 }
+

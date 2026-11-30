@@ -18,4 +18,12 @@
     <ProjectReference Include="../../src/SharpEngine.Graphics3D/SharpEngine.Graphics3D.csproj" />
   </ItemGroup>
 
+
+  <ItemGroup>
+    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.16.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Legacy bindings are preserved on disk but not compiled alongside refreshed bindings. -->
+    <Compile Remove="RiftWorldAdmin/ModuleBindings/**/*.cs" />
+  </ItemGroup>
 </Project>

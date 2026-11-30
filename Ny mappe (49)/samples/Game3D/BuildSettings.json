@@ -20,7 +20,7 @@
   "WindowHeight": 720,
   "StartFullscreen": true,
   "SelfContained": true,
-  "Platform": "WebGL",
+  "Platform": "Standalone",
   "WebEngine": "Lite",
   "Target": "Windows",
   "Architecture": "X64",

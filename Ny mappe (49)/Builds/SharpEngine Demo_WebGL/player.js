@@ -281,12 +281,273 @@ function loadScene(name) {
   sceneIndex = order.map(function (n) { return n.toLowerCase(); }).indexOf(s.name.toLowerCase());
   sunPaused = false;
   try { initStream(); } catch (err) { stream = null; console.error('streaming disabled:', err); }
+  if (window.RiftWorldRuntime) window.RiftWorldRuntime.refreshActors();
 }
 function step(delta) {
   if (!order.length) return;
   var i = sceneIndex < 0 ? (delta > 0 ? -1 : 0) : sceneIndex;
   pending = order[(i + delta + order.length) % order.length];
 }
+
+// RIFTWORLD WORLDSTREAM RUNTIME EXTENSION â€” inserted inside player.js's existing IIFE.
+// This code intentionally reuses the current player.js scene, WorldMap and streamUpdate logic.
+// It is additive: the original local scene loader and renderer are left in place.
+
+function riftWorldEnsureProxyMesh() {
+  if (meshes.RiftWorldProxy) return;
+  var faces = [
+    { n: [0, 0, 1],  v: [[-0.5,-0.5,0.5],[0.5,-0.5,0.5],[0.5,0.5,0.5],[-0.5,0.5,0.5]] },
+    { n: [0, 0,-1],  v: [[0.5,-0.5,-0.5],[-0.5,-0.5,-0.5],[-0.5,0.5,-0.5],[0.5,0.5,-0.5]] },
+    { n: [1, 0, 0],  v: [[0.5,-0.5,0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[0.5,0.5,0.5]] },
+    { n: [-1,0, 0],  v: [[-0.5,-0.5,-0.5],[-0.5,-0.5,0.5],[-0.5,0.5,0.5],[-0.5,0.5,-0.5]] },
+    { n: [0, 1, 0],  v: [[-0.5,0.5,0.5],[0.5,0.5,0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5]] },
+    { n: [0,-1, 0],  v: [[-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,-0.5,0.5],[-0.5,-0.5,0.5]] }
+  ];
+  var p = [], n = [], c = [], t = [], ix = [];
+  faces.forEach(function (f) {
+    var base = p.length / 3;
+    f.v.forEach(function (v, i) {
+      p.push(v[0], v[1], v[2]);
+      n.push(f.n[0], f.n[1], f.n[2]);
+      c.push(1, 1, 1, 1);
+      t.push(i === 1 || i === 2 ? 1 : 0, i >= 2 ? 1 : 0);
+    });
+    ix.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  });
+  meshes.RiftWorldProxy = {
+    p: buffer(gl.ARRAY_BUFFER, new Float32Array(p)),
+    n: buffer(gl.ARRAY_BUFFER, new Float32Array(n)),
+    c: buffer(gl.ARRAY_BUFFER, new Float32Array(c)),
+    t: buffer(gl.ARRAY_BUFFER, new Float32Array(t)),
+    i: buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix)),
+    count: ix.length,
+    big: false,
+    hasUV: false
+  };
+}
+
+var riftWorldLatestPlayers = [];
+var riftWorldLatestEntities = [];
+var riftWorldLocalIdentity = null;
+var riftWorldLayoutSignature = "";
+
+function riftWorldIdentityText(value) {
+  if (value && typeof value.toHexString === 'function') return value.toHexString();
+  if (value && typeof value.toString === 'function') return value.toString();
+  return String(value || '');
+}
+
+function riftWorldCurrentCell() {
+  if (!scene) return { x: 0, y: 0 };
+  var cam = scene.camera;
+  var px = cam ? cam.pos[0] : 0;
+  var pz = cam ? cam.pos[2] : 0;
+  if (stream) {
+    return {
+      x: stream.ax + Math.floor(px / W.cell + 0.5),
+      y: stream.ay + Math.floor(pz / W.cell + 0.5)
+    };
+  }
+  var anchor = chunkOf(scene.name);
+  return anchor ? {
+    x: anchor.x + Math.floor(px / W.cell + 0.5),
+    y: anchor.y + Math.floor(pz / W.cell + 0.5)
+  } : { x: 0, y: 0 };
+}
+
+function riftWorldApplyLayout(rows) {
+  if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(W.chunks)) return { applied: false, reason: 'empty-manifest' };
+
+  var knownScenes = new Set(Object.keys(byName));
+  var merged = new Map(W.chunks.map(function (c) { return [String(c.scene).toLowerCase(), { scene: c.scene, x: c.x, y: c.y }]; }));
+  var missing = [];
+  var maxCell = 10;
+
+  rows.forEach(function (row) {
+    if (!row || !row.scene) return;
+    var name = String(row.scene);
+    var key = name.toLowerCase();
+    if (!knownScenes.has(key)) { missing.push(name); return; }
+    if (row.enabled === false) { merged.delete(key); return; }
+    var x = Number(row.x), y = Number(row.y);
+    var width = Number(row.width), depth = Number(row.depth);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    merged.set(key, { scene: name, x: x | 0, y: y | 0 });
+    if (Number.isFinite(width) && width > 0) maxCell = Math.max(maxCell, width);
+    if (Number.isFinite(depth) && depth > 0) maxCell = Math.max(maxCell, depth);
+  });
+
+  // Keep the currently opened scene in the grid, even if a bad admin manifest disables it.
+  if (scene && !merged.has(scene.name.toLowerCase())) {
+    var anchor = chunkOf(scene.name);
+    if (anchor) merged.set(scene.name.toLowerCase(), { scene: anchor.scene, x: anchor.x, y: anchor.y });
+  }
+
+  var next = Array.from(merged.values());
+  var cellSize = maxCell > 10 ? maxCell : Number(W.cell) || 60;
+  var signature = cellSize + '|' + next.map(function (c) { return c.scene.toLowerCase() + ':' + c.x + ':' + c.y; }).sort().join('|');
+  if (signature === riftWorldLayoutSignature) {
+    return { applied: true, changed: false, chunks: next.length, missingScenes: missing };
+  }
+
+  // W is the same object as GAME.world. Mutate the current array so all existing player.js
+  // closures continue to use it; no replacement of GAME, player.js, or data.js is needed.
+  W.chunks.splice.apply(W.chunks, [0, W.chunks.length].concat(next));
+  W.cell = cellSize;
+  if (!Number.isFinite(Number(W.radius))) W.radius = 1;
+  riftWorldLayoutSignature = signature;
+
+  // Reset only streamed-in objects and restart the existing streamer against the updated map.
+  if (scene) {
+    scene.objects = scene.objects.filter(function (o) { return !o.chunk; });
+    stream = null;
+    try { initStream(); }
+    catch (err) { stream = null; console.error('[RiftWorld] Could not apply database chunk layout:', err); }
+  }
+
+  return { applied: true, changed: true, chunks: next.length, missingScenes: missing };
+}
+
+function riftWorldMakeActor(key, label, row, actorType) {
+  riftWorldEnsureProxyMesh();
+  var state = {};
+  if (row.stateJson) {
+    try { state = JSON.parse(row.stateJson) || {}; }
+    catch (e) { console.warn('[RiftWorld] Invalid entity StateJson for ' + key, e); }
+  }
+
+  var primitiveName = state.primitiveName && meshes[state.primitiveName] ? state.primitiveName : 'RiftWorldProxy';
+  var modelPath = typeof state.modelPath === 'string' ? state.modelPath : '';
+  var modelPart = typeof state.modelPart === 'string' ? state.modelPart : '';
+  var modelKey = modelPath ? 'model:' + modelPath + (modelPart ? '#' + modelPart : '') : primitiveName;
+  if (!meshes[modelKey]) { modelPath = ''; modelPart = ''; primitiveName = 'RiftWorldProxy'; }
+
+  var tint = actorType === 'player' ? [70, 165, 255, 255]
+    : actorType === 'monster' ? [245, 70, 65, 255]
+    : actorType === 'npc' ? [90, 220, 130, 255]
+    : [245, 185, 65, 255];
+  if (Array.isArray(state.tint) && state.tint.length >= 3) {
+    tint = [Number(state.tint[0]) || 0, Number(state.tint[1]) || 0, Number(state.tint[2]) || 0, Number(state.tint[3] ?? 255)];
+  }
+
+  var scale = Array.isArray(state.scale) && state.scale.length >= 3
+    ? state.scale.slice(0, 3).map(function (v) { return Number.isFinite(Number(v)) ? Number(v) : 1; })
+    : (actorType === 'player' ? [0.65, 1.7, 0.55] : [0.9, 0.9, 0.9]);
+  // Database X/Z are chunk-local coordinates, not client-anchor coordinates.
+  // Convert them into this browser's currently opened anchor-scene coordinates,
+  // so two players who opened different starting scenes still meet in one world.
+  var anchor = stream ? { x: stream.ax, y: stream.ay } : (chunkOf(scene.name) || { x: 0, y: 0 });
+  var x = (Number(row.chunkX) - anchor.x) * W.cell + (Number(row.x) || 0);
+  var y = Number(row.y) || 0;
+  var z = (Number(row.chunkY) - anchor.y) * W.cell + (Number(row.z) || 0);
+  var yaw = Number(row.yaw) || 0;
+  var centeredY = state.centered === true;
+  var render = {
+    Enabled: true,
+    ModelPath: modelPath,
+    ModelPart: modelPart,
+    TexturePath: typeof state.texturePath === 'string' ? state.texturePath : '',
+    TileU: 1,
+    TileV: 1,
+    PrimitiveName: primitiveName,
+    Tint: tint,
+    Unlit: state.unlit === true,
+    DoubleSided: true,
+    Specular: 0.05,
+    Shininess: 24
+  };
+
+  var obj = makeObj({
+    name: label,
+    active: true,
+    position: [x, y + (centeredY ? 0 : Math.abs(scale[1]) * 0.5), z],
+    rotation: [0, yaw, 0],
+    scale: scale,
+    components: [{ type: 'MeshRenderer', properties: render }]
+  }, 0, 0, null);
+  obj.__riftWorldRemoteKey = key;
+  return obj;
+}
+
+function riftWorldRefreshActors() {
+  if (!scene || !Array.isArray(scene.objects)) return;
+  var nextActors = [];
+  var cell = riftWorldCurrentCell();
+  var radius = Math.max(0, Number(W.radius) || 0) + 1;
+
+  riftWorldLatestPlayers.forEach(function (row) {
+    var identity = riftWorldIdentityText(row.identity);
+    if (!identity || (riftWorldLocalIdentity && identity.toLowerCase() === riftWorldLocalIdentity.toLowerCase())) return;
+    var dx = Math.abs((Number(row.chunkX) || 0) - cell.x);
+    var dy = Math.abs((Number(row.chunkY) || 0) - cell.y);
+    if (Math.max(dx, dy) > radius) return;
+    var key = 'player:' + identity;
+    var label = 'Player: ' + (row.displayName || identity.slice(0, 8));
+    nextActors.push(riftWorldMakeActor(key, label, row, 'player'));
+  });
+
+  riftWorldLatestEntities.forEach(function (row) {
+    var dx = Math.abs((Number(row.chunkX) || 0) - cell.x);
+    var dy = Math.abs((Number(row.chunkY) || 0) - cell.y);
+    if (Math.max(dx, dy) > radius) return;
+    var kind = String(row.kind || 'object').toLowerCase();
+    var actorType = kind.indexOf('monster') >= 0 ? 'monster' : kind.indexOf('npc') >= 0 ? 'npc' : 'entity';
+    var key = 'entity:' + String(row.entityId);
+    var label = (row.archetype || row.kind || 'World entity') + ' [' + row.entityId + ']';
+    nextActors.push(riftWorldMakeActor(key, label, row, actorType));
+  });
+
+  scene.objects = scene.objects.filter(function (o) { return !o.__riftWorldRemoteKey; }).concat(nextActors);
+}
+
+window.RiftWorldRuntime = {
+  applySnapshot: function (snapshot) {
+    snapshot = snapshot || {};
+    riftWorldLocalIdentity = snapshot.identity || riftWorldLocalIdentity;
+    var layoutResult = riftWorldApplyLayout(snapshot.chunks || []);
+    riftWorldLatestPlayers = snapshot.players || [];
+    riftWorldLatestEntities = snapshot.entities || [];
+    riftWorldRefreshActors();
+    window.dispatchEvent(new CustomEvent('riftworld:runtime-applied', {
+      detail: {
+        layout: layoutResult,
+        remotePlayers: riftWorldLatestPlayers.length,
+        remoteEntities: riftWorldLatestEntities.length
+      }
+    }));
+    return layoutResult;
+  },
+  refreshActors: riftWorldRefreshActors,
+  currentCell: riftWorldCurrentCell,
+  localState: function () {
+    if (!scene || !scene.camera) return null;
+    var cam = scene.camera;
+    var cell = riftWorldCurrentCell();
+    var anchor = stream ? { x: stream.ax, y: stream.ay } : (chunkOf(scene.name) || { x: 0, y: 0 });
+    // Persist X/Z relative to the cell, not to this browser's initial scene.
+    // That makes player positions portable between clients with different anchors.
+    return {
+      scene: stream && stream.current ? stream.current : scene.name,
+      chunkX: cell.x,
+      chunkY: cell.y,
+      x: cam.pos[0] - (cell.x - anchor.x) * W.cell,
+      y: cam.pos[1],
+      z: cam.pos[2] - (cell.y - anchor.y) * W.cell,
+      yaw: cam.rot[1]
+    };
+  },
+  setRadius: function (radius) {
+    radius = Math.max(0, Math.min(4, Math.floor(Number(radius) || 0)));
+    W.radius = radius;
+    if (scene) {
+      scene.objects = scene.objects.filter(function (o) { return !o.chunk; });
+      stream = null;
+      initStream();
+      riftWorldRefreshActors();
+    }
+    return W.radius;
+  }
+};
 
 // ---------- input ----------
 var keys = {}, keyHit = {}, rmb = false, lookDX = 0, lookDY = 0;

@@ -12,10 +12,8 @@ namespace SharpEngine.Graphics3D.Editor;
 // ====================================================================================================================
 
 /// <summary>
-/// One thing a tool adds to the editor. A closed set: <see cref="ToolbarButton"/>, <see cref="MenuCommand"/>, <see cref="PanelItem"/>,
-/// <see cref="ObjectInspector"/> or <see cref="ShortcutItem"/>. In C# 15 this is exactly
-/// <c>union EditorItem(ToolbarButton, MenuCommand, PanelItem, ObjectInspector, ShortcutItem)</c>; the engine uses a closed record
-/// hierarchy so it builds on every SDK, and the editor handles every case with one exhaustive <c>switch</c>.
+/// One thing a tool adds to the editor: toolbar buttons, menu commands, inspector panels, object inspectors,
+/// shortcuts, or standalone editor windows. The editor uses a closed record hierarchy and handles every item kind.
 /// </summary>
 public abstract record EditorItem
 {
@@ -38,6 +36,14 @@ public sealed record MenuCommand(string Name, Action<World> Run) : EditorItem;
 public sealed record PanelItem(string Title, Action<PanelBuilder> Draw) : EditorItem
 {
     public bool Collapsed { get; set; }
+}
+
+/// <summary>A standalone modal editor window. Unlike PanelItem, this is drawn over the editor viewport.</summary>
+public sealed record EditorWindowItem(string Title, Action<PanelBuilder> Draw) : EditorItem
+{
+    public bool IsOpen { get; set; }
+    internal float Scroll { get; set; }
+    internal float ContentHeight { get; set; }
 }
 
 /// <summary>
@@ -117,6 +123,10 @@ public sealed class EditorApi
 
     /// <summary>A section at the bottom of the Inspector. Its <paramref name="draw"/> runs every frame, so it can show live values.</summary>
     public PanelItem AddPanel(string title, Action<PanelBuilder> draw) => Add(new PanelItem(title, draw));
+
+    /// <summary>Registers a standalone dynamic editor window. Set openOnRegister to show it immediately.</summary>
+    public EditorWindowItem AddWindow(string title, Action<PanelBuilder> draw, bool openOnRegister = false) =>
+        Add(new EditorWindowItem(title, draw) { IsOpen = openOnRegister });
 
     /// <summary>A section in the Inspector for every selected object.</summary>
     public ObjectInspector AddObjectInspector(string title, Action<PanelBuilder, GameObject> draw) => Add(new ObjectInspector(null, title, draw));
@@ -223,7 +233,9 @@ public sealed class PanelBuilder
 public static class EditorExtensions
 {
     private static readonly List<EditorItem> _items = new();
+    private static readonly Dictionary<string, Action<PanelBuilder>> _adminManagerPages = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorScript> _scripts = new();
+    private static readonly HashSet<System.Reflection.Assembly> _externalAssemblies = new();
     private static bool _dirty = true;
     private static World? _world;
     private static GameObject? _lastSelected;
@@ -232,7 +244,31 @@ public static class EditorExtensions
     static EditorExtensions() => ScriptManager.Applied += () => _dirty = true;
 
     public static IReadOnlyList<EditorItem> Items => _items;
+
+    /// <summary>Registers a page inside a host admin manager (not a separate Inspector panel or window).</summary>
+    public static void RegisterAdminManagerPage(string key, Action<PanelBuilder> draw)
+    {
+        if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A page key is required.", nameof(key));
+        if (draw is null) throw new ArgumentNullException(nameof(draw));
+        _adminManagerPages[key.Trim()] = draw;
+    }
+
+    /// <summary>Draws one dynamically registered page inside the existing manager panel.</summary>
+    public static bool DrawAdminManagerPage(string key, PanelBuilder ui)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return false;
+        if (!_adminManagerPages.TryGetValue(key.Trim(), out var draw))
+        {
+            ui.Dim("The " + key + " module is not registered. Reload Editor Scripts and try again.");
+            return false;
+        }
+        draw(ui);
+        return true;
+    }
     public static IReadOnlyList<EditorScript> Scripts => _scripts;
+
+    internal static bool HasOpenWindows =>
+        _items.OfType<EditorWindowItem>().Any(w => w.IsOpen && !w.Faulted);
 
     /// <summary>Forget everything and register all tools again on the next frame.</summary>
     public static void Reload() => _dirty = true;
@@ -240,17 +276,35 @@ public static class EditorExtensions
     internal static void AddItem(EditorItem item) => _items.Add(item);
 
     /// <summary>Every EditorScript class: the engine's own and the ones compiled from Scripts/.</summary>
+    /// <summary>Register public EditorScript types from a host application assembly.</summary>
+    public static void RegisterAssembly(System.Reflection.Assembly assembly)
+    {
+        if (assembly is null) throw new ArgumentNullException(nameof(assembly));
+        if (_externalAssemblies.Add(assembly)) _dirty = true;
+    }
     public static IReadOnlyList<Type> ScriptTypes()
     {
         var found = new List<Type>(typeof(EditorScript).Assembly.GetTypes()
             .Where(t => t.IsPublic && !t.IsAbstract && typeof(EditorScript).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) is not null));
-        found.AddRange(ScriptManager.EditorTypes);
-        return found.OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        foreach (var assembly in _externalAssemblies)
+        {
+            Type[] externalTypes;
+            try { externalTypes = assembly.GetTypes(); }
+            catch (System.Reflection.ReflectionTypeLoadException ex)
+            {
+                externalTypes = ex.Types.Where(t => t is not null).Cast<Type>().ToArray();
+            }
+            found.AddRange(externalTypes.Where(t => t.IsPublic && !t.IsAbstract
+                && typeof(EditorScript).IsAssignableFrom(t)
+                && t.GetConstructor(Type.EmptyTypes) is not null));
+        }        found.AddRange(ScriptManager.EditorTypes);
+        return found.Distinct().OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
     }
 
     private static void Rebuild(World world)
     {
         _items.Clear();
+        _adminManagerPages.Clear();
         _scripts.Clear();
         _dirty = false;
         _world = world;
@@ -323,6 +377,7 @@ public static class EditorExtensions
         ToolbarButton b => $"toolbar button '{b.Label}'",
         MenuCommand c => $"Tools command '{c.Name}'",
         PanelItem p => $"inspector panel '{p.Title}'",
+        EditorWindowItem w => $"editor window '{w.Title}'",
         ObjectInspector o => $"object inspector '{o.Title}'" + (o.Component is null ? "" : $" for {o.Component.Name}"),
         ShortcutItem s => $"shortcut {(s.Ctrl ? "Ctrl+" : "")}{(s.Shift ? "Shift+" : "")}{s.Key}",
         _ => item.GetType().Name,
@@ -348,13 +403,57 @@ public static class EditorExtensions
                 case PanelItem p:
                     y = Section(p.Title, p.Collapsed, c => p.Collapsed = c, x, y, w, scope++, ui => Run(p, () => p.Draw(ui)));
                     break;
-                case ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
+                case EditorWindowItem or ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
                     break;   // not drawn in the inspector
             }
         }
         return y;
     }
 
+    /// <summary>Draws standalone dynamic editor windows above the regular editor UI.</summary>
+    internal static void DrawWindows()
+    {
+        var windows = _items.OfType<EditorWindowItem>()
+            .Where(w => w.IsOpen && !w.Faulted)
+            .ToList();
+        if (windows.Count == 0) return;
+
+        int scope = 42000;
+        foreach (var window in windows)
+        {
+            float sw = Gui.ScreenWidth;
+            float sh = Gui.ScreenHeight;
+            float width = MathF.Min(960f, MathF.Max(360f, sw - 40f));
+            float height = MathF.Min(820f, MathF.Max(280f, sh - 40f));
+            var d = new Rectangle((sw - width) * 0.5f, (sh - height) * 0.5f, width, height);
+
+            Rl.DrawRectangle(0, 0, (int)sw, (int)sh, new Color(0, 0, 0, 155));
+            Rl.DrawRectangleRec(new Rectangle(d.X + 5, d.Y + 6, d.Width, d.Height), new Color(0, 0, 0, 100));
+            Rl.DrawRectangleRec(d, Gui.PanelBg);
+            Rl.DrawRectangleLinesEx(d, 1f, Gui.Border);
+
+            var header = new Rectangle(d.X, d.Y, d.Width, 40f);
+            Rl.DrawRectangleRec(header, Gui.PanelHeader);
+            Gui.TextSized(d.X + 14f, d.Y + 8f, window.Title, 18, Gui.TextCol);
+
+            var close = new Rectangle(d.X + d.Width - 38f, d.Y + 6f, 28f, 28f);
+            if (Gui.Button(close, "X"))
+            {
+                window.IsOpen = false;
+                continue;
+            }
+
+            var view = new Rectangle(d.X + 14f, d.Y + 48f, d.Width - 28f, d.Height - 62f);
+            float scroll = window.Scroll;
+            Gui.BeginScroll(view, ref scroll, MathF.Max(window.ContentHeight, view.Height));
+            window.Scroll = scroll;
+            float contentY = view.Y - scroll;
+            var ui = new PanelBuilder(view.X + 2f, contentY, view.Width - 4f, scope++);
+            Run(window, () => window.Draw(ui));
+            window.ContentHeight = MathF.Max(view.Height, ui.Y - contentY + 6f);
+            Gui.EndScroll(view);
+        }
+    }
     private static float Section(string title, bool collapsed, Action<bool> setCollapsed, float x, float y, float w, int scope, Action<PanelBuilder> draw)
     {
         y += 6;

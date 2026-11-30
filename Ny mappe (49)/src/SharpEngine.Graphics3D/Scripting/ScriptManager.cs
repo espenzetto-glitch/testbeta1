@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -366,6 +366,38 @@ public static class ScriptManager
         foreach (var asm in new[] { typeof(Component).Assembly, typeof(Raylib_cs.Color).Assembly })
             if (!asm.IsDynamic && asm.Location.Length > 0 && seen.Add(Path.GetFileName(asm.Location)))
                 list.Add(MetadataReference.CreateFromFile(asm.Location));
+
+        // Also expose the running game and its loaded plugin/client assemblies to editor scripts.
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (asm.IsDynamic) continue;
+
+            string location;
+            try { location = asm.Location; }
+            catch (NotSupportedException) { continue; }
+
+            if (string.IsNullOrWhiteSpace(location) || !File.Exists(location))
+                continue;
+
+            if (!seen.Add(Path.GetFileName(location)))
+                continue;
+
+            try { list.Add(MetadataReference.CreateFromFile(location)); }
+            catch (Exception ex) when (ex is IOException or BadImageFormatException or UnauthorizedAccessException or ArgumentException) { }
+        }
+
+        // Add assemblies shipped beside the native SharpEngine executable.
+        // This exposes generated Game3D bindings and SpacetimeDB SDK types
+        // to dynamically compiled editor scripts.
+        foreach (var path in System.IO.Directory.EnumerateFiles(AppContext.BaseDirectory, "*.dll"))
+        {
+            var name = Path.GetFileName(path);
+            if (!seen.Add(name)) continue;
+
+            try { list.Add(MetadataReference.CreateFromFile(path)); }
+            catch (Exception ex) when (ex is IOException or BadImageFormatException or UnauthorizedAccessException or ArgumentException) { }
+        }
+
         return _references = list;
     }
 

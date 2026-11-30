@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Reflection;
 using Raylib_cs;
 using SharpEngine.Graphics3D.Scripting;
@@ -91,7 +91,7 @@ public static class AdminEditor
     }
 
     /// <summary>True while a dialog covers the editor.</summary>
-    public static bool ModalOpen => BuildSettingsWindow.IsOpen || SceneManagerWindow.IsOpen || FileBrowserWindow.IsOpen || WorldMapWindow.IsOpen || CodeEditorWindow.IsOpen || ConsoleWindow.IsOpen || _confirm is not null;
+    public static bool ModalOpen => BuildSettingsWindow.IsOpen || SceneManagerWindow.IsOpen || FileBrowserWindow.IsOpen || WorldMapWindow.IsOpen || CodeEditorWindow.IsOpen || ConsoleWindow.IsOpen || EditorExtensions.HasOpenWindows || _confirm is not null;
 
     // ================================================================================ update ==
 
@@ -706,6 +706,7 @@ public static class AdminEditor
         Gui.Disabled = false;
         CodeEditorWindow.Draw(world);
         ConsoleWindow.Draw(world);
+        EditorExtensions.DrawWindows();
         if (ConsoleWindow.TakeOpenRequest() is { } consoleScene) _pending = () => OpenScene(world, consoleScene);
         if (ConsoleWindow.TakePlayRequest()) _pending = () => TogglePlay(world);
         DrawConfirm(world);
