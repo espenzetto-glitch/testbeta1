@@ -1,25 +1,46 @@
-<<<<<<< Updated upstream
-﻿/// <summary>
-/// Additive RiftWorld administration panel for SharpEngine.
-/// This tool monitors the local editor world. SpacetimeDB remains
-/// explicitly disconnected until a real client adapter is integrated.
+#nullable enable
+
+/// <summary>
+/// Native SharpEngine editor tool for RiftWorld. The window is available in edit mode
+/// before Play is pressed, remains visible while testing in editor Play mode, and uses
+/// the shared C# 15 command union/service registry rather than direct database calls.
 /// </summary>
 public sealed class RiftWorldAdminEditorTool : EditorScript
 {
+    private enum Page { Overview, World, Waves, Abilities, Layout }
     private int _refreshCount;
+
+    private FloatingPanel? _panel;
+    private Page _page = Page.Overview;
+    private int _waveCount = 5;
+    private int _damageMultiplier = 100;
+    private bool _bossesEnabled = true;
+    private bool _respawnEnabled = true;
+    private bool _abilityEnabled = true;
+    private bool _lockWindow;
+    private string _abilityCode = "mend";
+    private string _monsterId = "0";
+    private string _playerName = "Player";
+    private string _className = "Mage";
+    private string _lastAction = "Ready. This panel works before Play mode.";
+    private float _layoutWidth = 440f;
+    private float _layoutHeight = 520f;
 
     public override void OnRegister(EditorApi editor)
     {
+
         // Add a command to the existing Tools menu.
         editor.AddCommand("RiftWorld Admin - Show Status", world =>
         {
             int objects = world.Objects.Count(o => !o.IsScene && !o.Destroyed);
             int active = world.Objects.Count(o => !o.IsScene && !o.Destroyed && o.Active);
+            IRiftWorldAdminCommandSink? service = RiftWorldAdminServiceRegistry.Current;
+            bool online = service is { IsDisposed: false };
 
             editor.Say(
                 $"RiftWorld Admin | Scene: {SceneManager.CurrentName} | " +
                 $"Objects: {objects} | Active: {active} | " +
-                "SpacetimeDB: Not connected"
+                $"SpacetimeDB: {(online ? "Connected" : "Waiting for host")}"
             );
         });
 
@@ -27,6 +48,8 @@ public sealed class RiftWorldAdminEditorTool : EditorScript
         editor.AddPanel("RiftWorld Admin", ui =>
         {
             var world = editor.World;
+            IRiftWorldAdminCommandSink? panelService = RiftWorldAdminServiceRegistry.Current;
+            bool panelOnline = panelService is { IsDisposed: false };
 
             int objects = world.Objects.Count(
                 o => !o.IsScene && !o.Destroyed
@@ -54,15 +77,15 @@ public sealed class RiftWorldAdminEditorTool : EditorScript
             ui.Separator();
             ui.Heading("SPACETIMEDB");
 
-            ui.Dim("Connection: NOT CONFIGURED");
-            ui.Dim("Client adapter: Not installed");
-            ui.Dim("Admin reducers: Not connected");
+            ui.Dim(panelOnline ? "Connection: CONNECTED" : "Connection: WAITING FOR HOST");
+            ui.Dim("Client adapter: Shared Game3D connection");
+            ui.Dim(panelOnline ? "Admin command bridge: Available" : "Admin command bridge: Waiting");
 
             ui.Separator();
             ui.Heading("ADMINISTRATION");
 
             ui.Dim("This panel currently monitors the local world.");
-            ui.Dim("No remote server changes are being sent.");
+            ui.Dim("Remote admin actions are available in the floating admin window.");
 
             if (ui.Button("Refresh World Statistics"))
             {
@@ -73,36 +96,7 @@ public sealed class RiftWorldAdminEditorTool : EditorScript
             ui.Dim("Manual refreshes: " + _refreshCount);
             ui.Dim("Panel updates automatically every frame.");
         });
-=======
-#nullable enable
 
-/// <summary>
-/// Native SharpEngine editor tool for RiftWorld. The window is available in edit mode
-/// before Play is pressed, remains visible while testing in editor Play mode, and uses
-/// the shared C# 15 command union/service registry rather than direct database calls.
-/// </summary>
-public sealed class RiftWorldAdminEditorTool : EditorScript
-{
-    private enum Page { Overview, World, Waves, Abilities, Layout }
-
-    private FloatingPanel? _panel;
-    private Page _page = Page.Overview;
-    private int _waveCount = 5;
-    private int _damageMultiplier = 100;
-    private bool _bossesEnabled = true;
-    private bool _respawnEnabled = true;
-    private bool _abilityEnabled = true;
-    private bool _lockWindow;
-    private string _abilityCode = "mend";
-    private string _monsterId = "0";
-    private string _playerName = "Player";
-    private string _className = "Mage";
-    private string _lastAction = "Ready. This panel works before Play mode.";
-    private float _layoutWidth = 440f;
-    private float _layoutHeight = 520f;
-
-    public override void OnRegister(EditorApi editor)
-    {
         _panel = editor.AddFloatingPanel("RIFTWORLD ADMIN", DrawPanel, 440f, 520f);
         _lockWindow = _panel.Locked;
         _layoutWidth = _panel.Size.X;
@@ -180,7 +174,7 @@ public sealed class RiftWorldAdminEditorTool : EditorScript
         }
         ui.Separator();
         ui.Heading("WORLD CONTROL");
-        ui.Label("Scene: " + CurrentScene);
+        ui.Label("Scene: " + SceneManager.CurrentName);
         ui.Label("Mode: " + (World.PlayMode ? "Playing" : "Editing"));
         ui.Label("Admin runtime: " + (service is { IsDisposed: false } ? "Ready" : "Offline"));
         ui.Space(8f);
@@ -329,6 +323,5 @@ public sealed class RiftWorldAdminEditorTool : EditorScript
         _lastAction = service.Enqueue(command)
             ? success
             : "Command not accepted: runtime unavailable or queue full.";
->>>>>>> Stashed changes
     }
 }

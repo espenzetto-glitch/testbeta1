@@ -1,6 +1,6 @@
 ﻿SharpEngine log report
 ======================
-Created : 2026-11-30 19:52:40
+Created : 2026-11-30 20:26:49
 Scene   : Untitled
 Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
 System  : .NET 11.0.0, Microsoft Windows 10.0.26200
@@ -40,4 +40,4 @@ COMPILE PROBLEMS (latest build)
 
 LOG (oldest first)
 ------------------
-[19:52:40] ERROR   compiler: RiftWorldAdminEditorTool.cs(1,1)  CS8300: Merge conflict marker encountered
+[20:26:49] ERROR   compiler: RiftWorldAdminEditorTool.cs(1,1)  CS8300: Merge conflict marker encountered

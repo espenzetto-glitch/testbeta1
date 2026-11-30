@@ -34,7 +34,7 @@
     }
   ],
   "StreamWorld": true,
-  "StreamRadius": 0,
+  "StreamRadius": 1,
   "ProductName": "SharpEngine Demo",
   "WindowWidth": 1280,
   "WindowHeight": 720,
