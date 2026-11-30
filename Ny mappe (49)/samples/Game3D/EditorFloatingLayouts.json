@@ -1,0 +1,20 @@
+{
+  "RiftWorldAdminEditorTool::RIFTWORLD ADMIN": {
+    "x": 1071.1656,
+    "y": 184.76956,
+    "width": 539.8899,
+    "height": 445.73044,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldActionBarControllerTool::MMORPG ACTION BAR CONTROLLER": {
+    "x": 70.27777,
+    "y": 188.5,
+    "width": 520,
+    "height": 544,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  }
+}

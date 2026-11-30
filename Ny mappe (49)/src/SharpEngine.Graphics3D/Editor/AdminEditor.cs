@@ -104,7 +104,7 @@ public static class AdminEditor
         if (action is not null) ErrorLog.Try("editor action", action);
 
         if (Selected is { Destroyed: true }) Selected = null;
-        MouseOverUi = Visible && (ModalOpen || (Layout(out var tb, out var hi, out var ins, out var st) &&
+        MouseOverUi = Visible && (ModalOpen || EditorExtensions.MouseOverFloatingUi || (Layout(out var tb, out var hi, out var ins, out var st) &&
                       (Hit(tb) || Hit(hi) || Hit(ins) || Hit(st))));
 
         Gui.KeyboardCaptured = ModalOpen;
@@ -693,6 +693,7 @@ public static class AdminEditor
         DrawHierarchy(world, hi);
         DrawInspector(world, ins);
         DrawStatus(world, st);
+        EditorExtensions.DrawFloatingPanels(world);
         Gui.Disabled = false;
 
         UpdateDrag(world);

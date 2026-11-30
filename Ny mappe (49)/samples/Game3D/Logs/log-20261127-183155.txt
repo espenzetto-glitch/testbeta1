@@ -1,0 +1,42 @@
+﻿SharpEngine log report
+======================
+Created : 2026-11-27 18:31:55
+Scene   : NewScene
+Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+System  : .NET 11.0.0, Microsoft Windows 10.0.26200
+Summary : 0 error(s), 3 warning(s), 23 message(s)
+
+COMPILE PROBLEMS (latest build)
+-------------------------------
+1. WARNING CS8632   PlayerController.cs  line 29, column 23
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      29 |     private GameObject? _camera;
+                                 ^
+
+2. WARNING CS0162   _1.cs  line 190, column 31
+   Unreachable code detected
+     190 |                     if (Is2D) dy = fx.DirB * step;
+                                         ^
+
+3. WARNING CS0162   _1.cs  line 212, column 27
+   Unreachable code detected
+     212 |                 if (Is2D) obj.Transform.Rotate(new Vector3(0f, 0f, spin));
+                                     ^
+
+LOG (oldest first)
+------------------
+[18:18:42] WARNING compiler: PlayerController.cs(29,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[18:18:42] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
+[18:18:42] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
+[18:18:42] info    compiler: Compiled 4 file(s) in 529 ms: PlayerController, RiftWorldAdminComponent, test
+[18:18:42] info    editor: Editor started. Script output, compiler results and errors appear here (Code window > Log).
+[18:18:42] info    RIFTWORLD CONNECTION ERROR: [RIFTWORLD CONNECTION ERROR] WebSocket handshake failed with HTTP status 503.
+[18:18:50] info    Player: [Player] Third-person controller started
+[18:18:50] info    RIFTWORLD ADMIN: [RIFTWORLD ADMIN] Service not installed. Install it from Game3D Program.cs after connecting.
+[18:18:50] info    Kingdom Social: [Kingdom Social] System started (v3 - visual effects + player)
+[18:18:50] info    Kingdom Social: [Kingdom Social] Loaded. Personal Bonds: 0 | Kingdom Relations: 0 | NPCs tracked: 0
+[18:18:50] info    Kingdom: [Kingdom] Scene loaded: NewScene
+[18:18:50] info    Player: [Player] Third-person controller started
+[18:19:51] info    Kingdom Social: [Kingdom Social] Saved -> E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\bin\Debug\net11.0\relationships.json   (x12)
+[18:31:48] info    RIFTWORLD ADMIN: [RIFTWORLD ADMIN] Service not installed. Install it from Game3D Program.cs after connecting.
+[18:31:51] info    Kingdom Social: [Kingdom Social] Saved -> E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\bin\Debug\net11.0\relationships.json

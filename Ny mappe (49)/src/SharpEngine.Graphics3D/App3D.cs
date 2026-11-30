@@ -34,9 +34,10 @@ public static class App3D
                 ok &= Guard("update", world, () =>
                 {
                     KeyEvents.Poll();
+                    RiftWorldActionBarHud.Update(world);
                     if (editor) Editor.AdminEditor.Update(world);
                     SceneManager.Process(world);
-                    if (world.PlayMode && !Editor.Gui.WantsKeyboard) SceneManager.HandleHotkeys();
+                    if (world.PlayMode && !Editor.Gui.WantsKeyboard && !RiftWorldActionBarHud.ConsumedSceneHotkey) SceneManager.HandleHotkeys();
                     world.Streamer.Enabled = SceneManager.Config.StreamWorld;
                     world.Streamer.Radius = SceneManager.Config.StreamRadius;
                     ScenePortal.ResetPrompt();
@@ -55,6 +56,7 @@ public static class App3D
                     });
                     if (editor) ok &= Guard("editor", world, () => Editor.AdminEditor.DrawGui(world));
                     if (onGui is not null) ok &= Guard("onGui", world, () => onGui(world));
+                    ok &= Guard("RiftWorld action bar", world, () => RiftWorldActionBarHud.Draw(world));
                     ok &= Guard("portal prompt", world, () => DrawPortalPrompt(world));
                 }
                 finally

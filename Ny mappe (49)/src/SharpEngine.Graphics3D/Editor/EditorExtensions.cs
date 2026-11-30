@@ -37,6 +37,40 @@ public sealed record PanelItem(string Title, Action<PanelBuilder> Draw) : Editor
 {
     public bool Collapsed { get; set; }
 }
+/// <summary>A draggable, resizable tool window rendered over the editor viewport.</summary>
+public sealed record FloatingPanel : EditorItem
+{
+    public FloatingPanel(string title, Action<PanelBuilder> draw, float width, float height)
+    {
+        Title = title;
+        DrawPanel = draw;
+        DefaultSize = new Vector2(width, height);
+        Size = DefaultSize;
+    }
+
+    public string Title { get; }
+    public Action<PanelBuilder> DrawPanel { get; }
+    public Vector2 Position { get; set; } = new(float.NaN, float.NaN);
+    public Vector2 Size { get; set; }
+    public bool Visible { get; set; } = true;
+    public bool Locked { get; set; }
+    public bool Collapsed { get; set; }
+    public bool EditModeOnly { get; set; }
+
+    internal Vector2 DefaultSize { get; }
+    internal bool Dragging { get; set; }
+    internal bool Resizing { get; set; }
+    internal Vector2 GrabOffset { get; set; }
+    internal Vector2 ResizeStartMouse { get; set; }
+    internal Vector2 ResizeStartSize { get; set; }
+    // A field is required because Gui.BeginScroll takes the scroll value by ref.
+    internal float Scroll;
+    internal float ContentHeight { get; set; } = 480f;
+
+    public void SaveLayout() => EditorExtensions.SaveFloatingLayout(this);
+    public void ResetLayout() => EditorExtensions.ResetFloatingLayout(this);
+}
+
 
 /// <summary>A standalone modal editor window. Unlike PanelItem, this is drawn over the editor viewport.</summary>
 public sealed record EditorWindowItem(string Title, Action<PanelBuilder> Draw) : EditorItem
@@ -123,6 +157,8 @@ public sealed class EditorApi
 
     /// <summary>A section at the bottom of the Inspector. Its <paramref name="draw"/> runs every frame, so it can show live values.</summary>
     public PanelItem AddPanel(string title, Action<PanelBuilder> draw) => Add(new PanelItem(title, draw));
+    /// <summary>Adds an independently draggable and resizable editor viewport window.</summary>
+    public FloatingPanel AddFloatingPanel(string title, Action<PanelBuilder> draw, float width = 440f, float height = 520f) => Add(new FloatingPanel(title, draw, width, height));
 
     /// <summary>Registers a standalone dynamic editor window. Set openOnRegister to show it immediately.</summary>
     public EditorWindowItem AddWindow(string title, Action<PanelBuilder> draw, bool openOnRegister = false) =>
@@ -273,7 +309,11 @@ public static class EditorExtensions
     /// <summary>Forget everything and register all tools again on the next frame.</summary>
     public static void Reload() => _dirty = true;
 
-    internal static void AddItem(EditorItem item) => _items.Add(item);
+    internal static void AddItem(EditorItem item)
+    {
+        if (item is FloatingPanel floating) RestoreFloatingLayout(floating);
+        _items.Add(item);
+    }
 
     /// <summary>Every EditorScript class: the engine's own and the ones compiled from Scripts/.</summary>
     /// <summary>Register public EditorScript types from a host application assembly.</summary>
@@ -376,8 +416,12 @@ public static class EditorExtensions
     {
         ToolbarButton b => $"toolbar button '{b.Label}'",
         MenuCommand c => $"Tools command '{c.Name}'",
+<<<<<<< Updated upstream
         PanelItem p => $"inspector panel '{p.Title}'",
         EditorWindowItem w => $"editor window '{w.Title}'",
+=======
+        PanelItem p => $"inspector panel '{p.Title}'",        FloatingPanel f => $"floating panel '{f.Title}'",
+>>>>>>> Stashed changes
         ObjectInspector o => $"object inspector '{o.Title}'" + (o.Component is null ? "" : $" for {o.Component.Name}"),
         ShortcutItem s => $"shortcut {(s.Ctrl ? "Ctrl+" : "")}{(s.Shift ? "Shift+" : "")}{s.Key}",
         _ => item.GetType().Name,
@@ -403,13 +447,20 @@ public static class EditorExtensions
                 case PanelItem p:
                     y = Section(p.Title, p.Collapsed, c => p.Collapsed = c, x, y, w, scope++, ui => Run(p, () => p.Draw(ui)));
                     break;
+<<<<<<< Updated upstream
                 case EditorWindowItem or ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
+=======
+                case FloatingPanel:
+                    break;   // drawn in the editor viewport, not the Inspector
+                case ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
+>>>>>>> Stashed changes
                     break;   // not drawn in the inspector
             }
         }
         return y;
     }
 
+<<<<<<< Updated upstream
     /// <summary>Draws standalone dynamic editor windows above the regular editor UI.</summary>
     internal static void DrawWindows()
     {
@@ -452,6 +503,260 @@ public static class EditorExtensions
             Run(window, () => window.Draw(ui));
             window.ContentHeight = MathF.Max(view.Height, ui.Y - contentY + 6f);
             Gui.EndScroll(view);
+=======
+
+    // ---- draggable floating editor windows ----------------------------------------------------
+
+    public static bool MouseOverFloatingUi { get; private set; }
+    private static System.Text.Json.Nodes.JsonObject? _floatingLayouts;
+    private static bool _floatingLayoutsLoaded;
+    private static string FloatingLayoutPath => System.IO.Path.Combine(GameProject.Root, "EditorFloatingLayouts.json");
+
+    private static System.Text.Json.Nodes.JsonObject FloatingLayouts
+    {
+        get
+        {
+            if (_floatingLayoutsLoaded && _floatingLayouts is not null) return _floatingLayouts;
+            _floatingLayoutsLoaded = true;
+            try
+            {
+                if (System.IO.File.Exists(FloatingLayoutPath) &&
+                    System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(FloatingLayoutPath)) is System.Text.Json.Nodes.JsonObject parsed)
+                    _floatingLayouts = parsed;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                System.Diagnostics.Debug.WriteLine("Could not read editor floating layouts: " + ex.Message);
+            }
+            return _floatingLayouts ??= new System.Text.Json.Nodes.JsonObject();
+        }
+    }
+
+    private static string FloatingKey(FloatingPanel panel) => panel.Owner + "::" + panel.Title;
+
+    private static float ReadLayoutFloat(System.Text.Json.Nodes.JsonObject node, string key, float fallback)
+    {
+        return float.TryParse(node[key]?.ToString(), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float value) && float.IsFinite(value) ? value : fallback;
+    }
+
+    private static bool ReadLayoutBool(System.Text.Json.Nodes.JsonObject node, string key, bool fallback)
+    {
+        return bool.TryParse(node[key]?.ToString(), out bool value) ? value : fallback;
+    }
+
+    private static void RestoreFloatingLayout(FloatingPanel panel)
+    {
+        if (FloatingLayouts[FloatingKey(panel)] is not System.Text.Json.Nodes.JsonObject saved) return;
+        float x = ReadLayoutFloat(saved, "x", float.NaN);
+        float y = ReadLayoutFloat(saved, "y", float.NaN);
+        panel.Position = new Vector2(x, y);
+        panel.Size = new Vector2(
+            ReadLayoutFloat(saved, "width", panel.DefaultSize.X),
+            ReadLayoutFloat(saved, "height", panel.DefaultSize.Y));
+        panel.Visible = ReadLayoutBool(saved, "visible", true);
+        panel.Locked = ReadLayoutBool(saved, "locked", false);
+        panel.Collapsed = ReadLayoutBool(saved, "collapsed", false);
+    }
+
+    internal static void SaveFloatingLayout(FloatingPanel panel)
+    {
+        try
+        {
+            var saved = new System.Text.Json.Nodes.JsonObject
+            {
+                ["x"] = float.IsFinite(panel.Position.X) ? panel.Position.X : 0f,
+                ["y"] = float.IsFinite(panel.Position.Y) ? panel.Position.Y : 0f,
+                ["width"] = panel.Size.X,
+                ["height"] = panel.Size.Y,
+                ["visible"] = panel.Visible,
+                ["locked"] = panel.Locked,
+                ["collapsed"] = panel.Collapsed
+            };
+            FloatingLayouts[FloatingKey(panel)] = saved;
+            System.IO.Directory.CreateDirectory(GameProject.Root);
+            System.IO.File.WriteAllText(FloatingLayoutPath,
+                FloatingLayouts.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            System.Diagnostics.Debug.WriteLine("Could not save editor floating layout: " + ex.Message);
+        }
+    }
+
+    internal static void ResetFloatingLayout(FloatingPanel panel)
+    {
+        FloatingLayouts.Remove(FloatingKey(panel));
+        panel.Position = new Vector2(float.NaN, float.NaN);
+        panel.Size = panel.DefaultSize;
+        panel.Visible = true;
+        panel.Locked = false;
+        panel.Collapsed = false;
+        panel.Dragging = false;
+        panel.Resizing = false;
+        try
+        {
+            System.IO.Directory.CreateDirectory(GameProject.Root);
+            System.IO.File.WriteAllText(FloatingLayoutPath,
+                FloatingLayouts.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            System.Diagnostics.Debug.WriteLine("Could not reset editor floating layout: " + ex.Message);
+        }
+    }
+
+    /// <summary>Draw registered floating panels after the normal editor docks. Called every editor frame.</summary>
+    internal static void DrawFloatingPanels(World world)
+    {
+        MouseOverFloatingUi = false;
+        if (AdminEditor.ModalOpen) return;
+
+        float screenW = Gui.ScreenWidth;
+        float screenH = Gui.ScreenHeight;
+        foreach (var panel in _items.OfType<FloatingPanel>().ToList())
+        {
+            if (panel.Faulted || !panel.Visible || (panel.EditModeOnly && world.PlayMode)) continue;
+
+            Vector2 oldPosition = panel.Position;
+            Vector2 oldSize = panel.Size;
+            bool oldVisible = panel.Visible;
+            bool oldLocked = panel.Locked;
+            bool oldCollapsed = panel.Collapsed;
+
+            float minW = MathF.Min(320f, MathF.Max(240f, screenW - 16f));
+            float minH = MathF.Min(180f, MathF.Max(140f, screenH - 16f));
+            float width = Math.Clamp(panel.Size.X, minW, MathF.Max(minW, screenW - 16f));
+            float height = Math.Clamp(panel.Size.Y, minH, MathF.Max(minH, screenH - 16f));
+            panel.Size = new Vector2(width, height);
+
+            if (!float.IsFinite(panel.Position.X) || !float.IsFinite(panel.Position.Y))
+            {
+                const float editorLeftDock = 238f;
+                const float editorRightDock = 350f;
+                float viewportWidth = screenW - editorLeftDock - editorRightDock;
+                float startX = viewportWidth >= width
+                    ? editorLeftDock + (viewportWidth - width) * 0.5f
+                    : MathF.Max(8f, (screenW - width) * 0.5f);
+                panel.Position = new Vector2(startX, MathF.Max(46f, (screenH - height) * 0.5f));
+            }
+
+            float x = Math.Clamp(panel.Position.X, 8f, MathF.Max(8f, screenW - width - 8f));
+            float y = Math.Clamp(panel.Position.Y, 8f, MathF.Max(8f, screenH - (panel.Collapsed ? 34f : height) - 8f));
+            panel.Position = new Vector2(x, y);
+            float drawnHeight = panel.Collapsed ? 34f : height;
+            var bounds = new Rectangle(x, y, width, drawnHeight);
+            var header = new Rectangle(x, y, width, 34f);
+            var closeRect = new Rectangle(x + width - 27f, y + 6f, 19f, 20f);
+            var collapseRect = new Rectangle(x + width - 51f, y + 6f, 19f, 20f);
+            var resizeRect = new Rectangle(x + width - 16f, y + height - 16f, 14f, 14f);
+
+            if (!panel.Locked && !Gui.Busy && Gui.LeftPressed && !panel.Collapsed &&
+                Rl.CheckCollisionPointRec(Gui.Mouse, resizeRect))
+            {
+                panel.Resizing = true;
+                panel.ResizeStartMouse = Gui.Mouse;
+                panel.ResizeStartSize = panel.Size;
+            }
+            else if (!panel.Locked && !Gui.Busy && Gui.LeftPressed &&
+                     Rl.CheckCollisionPointRec(Gui.Mouse, header) &&
+                     !Rl.CheckCollisionPointRec(Gui.Mouse, closeRect) &&
+                     !Rl.CheckCollisionPointRec(Gui.Mouse, collapseRect))
+            {
+                panel.Dragging = true;
+                panel.GrabOffset = Gui.Mouse - panel.Position;
+            }
+
+            if (panel.Dragging)
+            {
+                if (Gui.LeftDown)
+                {
+                    x = Math.Clamp(Gui.Mouse.X - panel.GrabOffset.X, 8f, MathF.Max(8f, screenW - width - 8f));
+                    y = Math.Clamp(Gui.Mouse.Y - panel.GrabOffset.Y, 8f, MathF.Max(8f, screenH - drawnHeight - 8f));
+                    panel.Position = new Vector2(x, y);
+                }
+                else if (Gui.LeftReleased)
+                {
+                    panel.Dragging = false;
+                    SaveFloatingLayout(panel);
+                }
+            }
+
+            if (panel.Resizing)
+            {
+                if (Gui.LeftDown)
+                {
+                    Vector2 delta = Gui.Mouse - panel.ResizeStartMouse;
+                    float newW = Math.Clamp(panel.ResizeStartSize.X + delta.X, minW, MathF.Max(minW, screenW - x - 8f));
+                    float newH = Math.Clamp(panel.ResizeStartSize.Y + delta.Y, minH, MathF.Max(minH, screenH - y - 8f));
+                    panel.Size = new Vector2(newW, newH);
+                    width = newW;
+                    height = newH;
+                }
+                else if (Gui.LeftReleased)
+                {
+                    panel.Resizing = false;
+                    SaveFloatingLayout(panel);
+                }
+            }
+
+            x = panel.Position.X;
+            y = panel.Position.Y;
+            width = panel.Size.X;
+            height = panel.Size.Y;
+            drawnHeight = panel.Collapsed ? 34f : height;
+            bounds = new Rectangle(x, y, width, drawnHeight);
+            header = new Rectangle(x, y, width, 34f);
+            closeRect = new Rectangle(x + width - 27f, y + 6f, 19f, 20f);
+            collapseRect = new Rectangle(x + width - 51f, y + 6f, 19f, 20f);
+
+            Rl.DrawRectangleRec(new Rectangle(x + 5f, y + 6f, width, drawnHeight), new Color(0, 0, 0, 110));
+            Rl.DrawRectangleRec(bounds, new Color(12, 14, 19, 246));
+            Rl.DrawRectangleLinesEx(bounds, 1.4f, new Color(127, 96, 48, 255));
+            Rl.DrawRectangleRec(header, new Color(27, 29, 36, 255));
+            Rl.DrawRectangleRec(new Rectangle(x, y + 32f, width, 2f), new Color(190, 145, 65, 255));
+            Gui.TextSized(x + 12f, y + 9f, panel.Title, 15, new Color(235, 197, 121, 255), bold: true);
+
+            int scope = (System.HashCode.Combine(panel.Owner, panel.Title) & 0x3ffffffe);
+            Gui.SetScope(scope);
+            if (Gui.Button(closeRect, "x"))
+            {
+                panel.Visible = false;
+                SaveFloatingLayout(panel);
+            }
+            else if (Gui.Button(collapseRect, panel.Collapsed ? "+" : "-"))
+            {
+                panel.Collapsed = !panel.Collapsed;
+                SaveFloatingLayout(panel);
+            }
+
+            if (!panel.Collapsed)
+            {
+                var body = new Rectangle(x + 8f, y + 40f, width - 16f, height - 48f);
+                Rl.DrawRectangleRec(body, new Color(18, 21, 28, 248));
+                Rl.DrawRectangleLinesEx(body, 1f, new Color(72, 60, 42, 255));
+                Gui.BeginScroll(body, ref panel.Scroll, panel.ContentHeight);
+                float contentStart = body.Y + 7f - panel.Scroll;
+                var builder = new PanelBuilder(body.X + 8f, contentStart, body.Width - 16f, scope + 1);
+                Run(panel, () => panel.DrawPanel(builder));
+                panel.ContentHeight = MathF.Max(body.Height, builder.Y - contentStart + 8f);
+                Gui.EndScroll(body);
+
+                Rl.DrawLineEx(new Vector2(x + width - 12f, y + height - 4f), new Vector2(x + width - 4f, y + height - 12f), 1.5f, new Color(190, 145, 65, 255));
+                Rl.DrawLineEx(new Vector2(x + width - 8f, y + height - 4f), new Vector2(x + width - 4f, y + height - 8f), 1.5f, new Color(190, 145, 65, 255));
+            }
+
+            if (Rl.CheckCollisionPointRec(Gui.Mouse, bounds) || panel.Dragging || panel.Resizing)
+                MouseOverFloatingUi = true;
+
+            if (panel.Position != oldPosition || panel.Size != oldSize || panel.Visible != oldVisible ||
+                panel.Locked != oldLocked || panel.Collapsed != oldCollapsed)
+            {
+                // Persist edits made by the tool UI; active drags save on release to avoid disk writes every frame.
+                if (!panel.Dragging && !panel.Resizing)
+                    SaveFloatingLayout(panel);
+            }
+>>>>>>> Stashed changes
         }
     }
     private static float Section(string title, bool collapsed, Action<bool> setCollapsed, float x, float y, float w, int scope, Action<PanelBuilder> draw)

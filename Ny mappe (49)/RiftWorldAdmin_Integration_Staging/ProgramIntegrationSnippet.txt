@@ -1,0 +1,34 @@
+// ADDITIVE Program.cs HAND-OFF.
+// This code belongs in the Game3D HOST APPLICATION, not in test.cs.
+// The SpacetimeDB SDK and your generated module binding source files must be
+// referenced by this host project. RiftWorldAdminEngineApi.cs must be compiled
+// into the shared SharpEngine runtime assembly used by both host and script compiler.
+
+private static RiftWorldAdminRuntime? _riftWorldAdminRuntime;
+
+// Inside your EXISTING successful-connect path, reuse the existing live connection:
+_riftWorldAdminRuntime = new RiftWorldAdminRuntime(
+    existingConnection,
+    Console.WriteLine,
+    driveConnectionFrameTick: false); // false when your existing loop already calls FrameTick()
+
+_riftWorldAdminRuntime.RegisterCallbacks();
+RiftWorldAdminServiceRegistry.Install(_riftWorldAdminRuntime);
+
+// KEEP your original Program.cs table callback registrations exactly as they are:
+// PlayerCharacter, Monster, RiftInstance, InventoryItem, MmoEventLog.
+// KEEP the one existing SubscribeToAllTables() call. Do not register it twice.
+
+// FRAME TICK REQUIREMENT:
+// SpacetimeDB C# requires DbConnection.FrameTick() to be called regularly on the
+// main/application thread. If your existing game/client loop already calls it,
+// leave driveConnectionFrameTick:false. Otherwise choose ONE owner:
+//   A) call existingConnection.FrameTick() exactly once from the game loop; OR
+//   B) set driveConnectionFrameTick:true above, in which case the single attached
+//      RiftWorldAdminComponent calls it via Runtime.Pump() each frame.
+// Never do A and B at the same time.
+
+// In your EXISTING shutdown path, before disconnecting the connection:
+_riftWorldAdminRuntime?.Dispose();
+_riftWorldAdminRuntime = null;
+// Program.cs still owns and disconnects/disposes existingConnection.

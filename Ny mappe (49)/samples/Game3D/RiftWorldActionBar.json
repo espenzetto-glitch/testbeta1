@@ -1,0 +1,42 @@
+[
+  {
+    "AbilityCode": "mend",
+    "KeyboardKey": "One",
+    "GamepadButton": "RightFaceDown"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Two",
+    "GamepadButton": "RightFaceRight"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Three",
+    "GamepadButton": "RightFaceLeft"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Four",
+    "GamepadButton": "RightFaceUp"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Five",
+    "GamepadButton": "LeftTrigger1"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Six",
+    "GamepadButton": "RightTrigger1"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Seven",
+    "GamepadButton": "LeftTrigger2"
+  },
+  {
+    "AbilityCode": "",
+    "KeyboardKey": "Eight",
+    "GamepadButton": "RightTrigger2"
+  }
+]
