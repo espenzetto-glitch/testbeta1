@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -18,19 +18,16 @@
     <ProjectReference Include="../../src/SharpEngine.Graphics3D/SharpEngine.Graphics3D.csproj" />
   </ItemGroup>
 
-<<<<<<< Updated upstream
-
-  <ItemGroup>
-    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.16.3" />
+<ItemGroup>
+    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.16.3" />
+    <PackageReference Include="SpacetimeDB.BSATN.Runtime" Version="2.16.3" />
   </ItemGroup>
   <ItemGroup>
     <!-- Legacy bindings are preserved on disk but not compiled alongside refreshed bindings. -->
     <Compile Remove="RiftWorldAdmin/ModuleBindings/**/*.cs" />
   </ItemGroup>
-=======
   <ItemGroup>
-    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.16.3" />
+    <!-- Keep legacy generated bindings on disk, but do not compile them beside WorldStreamCSharpBindings. -->
+    <Compile Remove="module_bindings/**/*.cs" />
   </ItemGroup>
-
->>>>>>> Stashed changes
 </Project>

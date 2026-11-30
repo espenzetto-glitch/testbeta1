@@ -92,9 +92,20 @@ public sealed class NetClient
 
         try
         {
-            Conn.Reducers.RiftWorldStreamUpsertMyEntity(
+            try
+            {
+                Conn.Reducers.@WorldStream.UpsertMyEntity(
                 entityId, scene, chunkX, chunkY, "player", "Cylinder",
                 x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
+            }
+            catch
+            {
+                // Compatibility path for servers that still expose the root reducer.
+                Conn.Reducers.RiftWorldStreamUpsertMyEntity(
+                entityId, scene, chunkX, chunkY, "player", "Cylinder",
+                x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
+            }
+
             WorldStreamStatus = "PLAYER SAVE REQUESTED";
             WorldStreamLastSync = DateTime.Now.ToString("HH:mm:ss");
             return true;

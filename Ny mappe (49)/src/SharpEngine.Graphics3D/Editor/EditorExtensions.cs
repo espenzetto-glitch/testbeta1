@@ -416,13 +416,9 @@ public static class EditorExtensions
     {
         ToolbarButton b => $"toolbar button '{b.Label}'",
         MenuCommand c => $"Tools command '{c.Name}'",
-<<<<<<< Updated upstream
         PanelItem p => $"inspector panel '{p.Title}'",
         EditorWindowItem w => $"editor window '{w.Title}'",
-=======
-        PanelItem p => $"inspector panel '{p.Title}'",        FloatingPanel f => $"floating panel '{f.Title}'",
->>>>>>> Stashed changes
-        ObjectInspector o => $"object inspector '{o.Title}'" + (o.Component is null ? "" : $" for {o.Component.Name}"),
+        FloatingPanel f => $"floating panel '{f.Title}'",        ObjectInspector o => $"object inspector '{o.Title}'" + (o.Component is null ? "" : $" for {o.Component.Name}"),
         ShortcutItem s => $"shortcut {(s.Ctrl ? "Ctrl+" : "")}{(s.Shift ? "Shift+" : "")}{s.Key}",
         _ => item.GetType().Name,
     };
@@ -447,20 +443,17 @@ public static class EditorExtensions
                 case PanelItem p:
                     y = Section(p.Title, p.Collapsed, c => p.Collapsed = c, x, y, w, scope++, ui => Run(p, () => p.Draw(ui)));
                     break;
-<<<<<<< Updated upstream
-                case EditorWindowItem or ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
-=======
+                case EditorWindowItem:
+                    break;   // drawn as a standalone editor window, not in the Inspector
                 case FloatingPanel:
                     break;   // drawn in the editor viewport, not the Inspector
                 case ObjectInspector or ToolbarButton or MenuCommand or ShortcutItem:
->>>>>>> Stashed changes
-                    break;   // not drawn in the inspector
+                    break;   // not drawn in the Inspector                    break;   // not drawn in the inspector
             }
         }
         return y;
     }
 
-<<<<<<< Updated upstream
     /// <summary>Draws standalone dynamic editor windows above the regular editor UI.</summary>
     internal static void DrawWindows()
     {
@@ -503,9 +496,10 @@ public static class EditorExtensions
             Run(window, () => window.Draw(ui));
             window.ContentHeight = MathF.Max(view.Height, ui.Y - contentY + 6f);
             Gui.EndScroll(view);
-=======
+        }
+    }
 
-    // ---- draggable floating editor windows ----------------------------------------------------
+// ---- draggable floating editor windows ----------------------------------------------------
 
     public static bool MouseOverFloatingUi { get; private set; }
     private static System.Text.Json.Nodes.JsonObject? _floatingLayouts;
@@ -756,7 +750,7 @@ public static class EditorExtensions
                 if (!panel.Dragging && !panel.Resizing)
                     SaveFloatingLayout(panel);
             }
->>>>>>> Stashed changes
+
         }
     }
     private static float Section(string title, bool collapsed, Action<bool> setCollapsed, float x, float y, float w, int scope, Action<PanelBuilder> draw)

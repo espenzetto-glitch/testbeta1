@@ -1,11 +1,6 @@
-<<<<<<< Updated upstream
-// Standalone 3D client connected to SpacetimeDB, with the in-game RiftWorld UI.
-=======
-﻿// Standalone 3D client (no server needed).
+// Standalone 3D client with RiftWorld, SpacetimeDB and in-game administration integrations.
 //   dotnet run --project samples\Game3D
-// Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.
->>>>>>> Stashed changes
-using Game3D;
+// Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.using Game3D;
 using Raylib_cs;
 using RiftWorld.Net;
 using SharpEngine.Graphics3D;
@@ -24,7 +19,7 @@ if (player)
 }
 else
 {
-    SampleScenes.EnsureExist();
+    global::Game3D.SampleScenes.EnsureExist();
     var first = SceneManager.AvailableScenes().Contains("MainScene") ? "MainScene" : SceneManager.AvailableScenes().FirstOrDefault();
     if (first is null) SceneManager.CreateEmpty(world, "NewScene");
     else SceneManager.Open(world, first);
@@ -35,14 +30,11 @@ string title = player ? cfg.ProductName : "SharpEngine 3D (OpenGL) - editor";
 int width = player ? cfg.WindowWidth : 1280;
 int height = player ? cfg.WindowHeight : 720;
 
-<<<<<<< Updated upstream
 var net = new NetClient();
 net.Connect();
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
 
-App3D.Run(title, width, height, world, DrawHud, editor: !player);
-=======
 var riftWorldAdminHost = new RiftWorldAdminGameHost();
 riftWorldAdminHost.Connect();
 var diskShapeJsonBridge = new DiskShapeJsonBridge(
@@ -77,20 +69,16 @@ finally
 {
     riftWorldAdminHost.Dispose();
 }
->>>>>>> Stashed changes
 return 0;
 
 void DrawHud(World w)
 {
-<<<<<<< Updated upstream
     net.Tick();   // pumps SpacetimeDB callbacks on the game thread
     worldStream.Tick(w, net, SceneManager.CurrentName);
 
     ui.Frame(net);
 
-=======
     RiftWorldAdminHud.Draw(w);
->>>>>>> Stashed changes
     if (SharpEngine.Graphics3D.Editor.AdminEditor.Visible) return; // the editor has its own panels
 
     var scenes = SceneManager.BuildScenes;
@@ -103,8 +91,4 @@ void DrawHud(World w)
     Rl.DrawText($"Server: {net.Status}", 10, 82, 20, Color.Yellow);
 }
 
-<<<<<<< Updated upstream
-=======
 
-
->>>>>>> Stashed changes

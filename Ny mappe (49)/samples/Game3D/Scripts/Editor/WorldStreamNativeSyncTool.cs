@@ -208,6 +208,51 @@ public sealed class WorldStreamNativeSyncTool : EditorScript
         }
 
         ui.Separator();
+        ui.Separator();
+        ui.Heading("AUTO CALIBRATION / STREAMER EDITOR");
+        ui.Dim("Uses the existing WorldMap.json and SharpEngine WorldStreamer. Runtime sliders apply to the current World instance.");
+
+        var calibrationChunks = global::SharpEngine.Graphics3D.WorldLayout.Chunks;
+        float calculatedCellSize = global::SharpEngine.Graphics3D.WorldLayout.CellSize();
+        var calculatedWorldSize = global::SharpEngine.Graphics3D.WorldLayout.WorldSize();
+        var calculatedExtent = global::SharpEngine.Graphics3D.WorldLayout.Extent();
+        ui.Label("WorldMap chunks: " + calibrationChunks.Count);
+        ui.Label("Calculated cell size: " + calculatedCellSize.ToString("0.##"));
+        ui.Label("Calculated world size: " + calculatedWorldSize.Width.ToString("0.##") + " x " + calculatedWorldSize.Depth.ToString("0.##"));
+        ui.Label("Chunk extent: X " + calculatedExtent.MinX + ".." + calculatedExtent.MaxX + " / Y " + calculatedExtent.MinY + ".." + calculatedExtent.MaxY);
+        ui.Label("Runtime streamer: " + (editor.World.Streamer.Active ? "ACTIVE" : "INACTIVE") + (editor.World.Streamer.Failed ? " / FAILED" : ""));
+        ui.Label("Runtime chunk: " + (editor.World.Streamer.CurrentChunk ?? "-") + " | pending loads: " + editor.World.Streamer.PendingCount);
+
+        bool streamEnabled = editor.World.Streamer.Enabled;
+        if (ui.Toggle("STREAMING ENABLED", ref streamEnabled))
+            editor.World.Streamer.Enabled = streamEnabled;
+
+        int streamRadius = editor.World.Streamer.Radius;
+        if (ui.Slider("STREAM RADIUS", ref streamRadius, 0, 4))
+            editor.World.Streamer.Radius = streamRadius;
+
+        int objectBudget = editor.World.Streamer.ObjectsPerFrame;
+        if (ui.Slider("OBJECTS CREATED PER FRAME", ref objectBudget, 1, 500))
+            editor.World.Streamer.ObjectsPerFrame = objectBudget;
+
+        bool backgroundParsing = editor.World.Streamer.Background;
+        if (ui.Toggle("BACKGROUND SCENE PARSING", ref backgroundParsing))
+            editor.World.Streamer.Background = backgroundParsing;
+
+        float blendSpeed = editor.World.Streamer.BlendSpeed;
+        if (ui.Slider("LIGHT / SKY BLEND SPEED", ref blendSpeed, 0.1f, 10f))
+            editor.World.Streamer.BlendSpeed = blendSpeed;
+
+        int calibrationAction = ui.Buttons("SCAN / CALIBRATE WORLD MAP", "PUBLISH CHUNKS TO SUBMODULE");
+        if (calibrationAction == 0)
+        {
+            bool changed = global::SharpEngine.Graphics3D.WorldLayout.Sync();
+            editor.Say(changed
+                ? "WorldMap calibrated: scene list and chunk layout were synchronized."
+                : "WorldMap checked: no missing or deleted scene chunks were found.");
+        }
+        if (calibrationAction == 1)
+            PublishCalibrationChunks(editor);
         ui.Heading("WORLDSTREAM SYSTEM STATUS");
         ui.Label("Save requests: " + _savedCount);
         ui.Label("Last sync: " + _lastSyncTime);
@@ -545,7 +590,9 @@ public sealed class WorldStreamNativeSyncTool : EditorScript
             }
             else
             {
-                _connection.Reducers.RiftWorldStreamUpsertWorldEntity(
+                try
+                {
+                    _connection.Reducers.@WorldStream.UpsertWorldEntity(
                     link.EntityId,
                     link.Scene,
                     link.ChunkX,
@@ -557,6 +604,24 @@ public sealed class WorldStreamNativeSyncTool : EditorScript
                     pose.Position.Z,
                     pose.Rotation.Y,
                     stateJson);
+                }
+                catch
+                {
+                    // Compatibility path for servers that still expose the root reducer.
+                    _connection.Reducers.RiftWorldStreamUpsertWorldEntity(
+                    link.EntityId,
+                    link.Scene,
+                    link.ChunkX,
+                    link.ChunkY,
+                    link.Kind,
+                    link.Archetype,
+                    pose.Position.X,
+                    pose.Position.Y,
+                    pose.Position.Z,
+                    pose.Rotation.Y,
+                    stateJson);
+                }
+
             }
 
             _lastSentPose[link.EntityId] = pose;
@@ -935,4 +1000,61 @@ public sealed class WorldStreamNativeSyncTool : EditorScript
         }
         return "Cube";
     }
-}
+
+    /// <summary>
+    /// Publishes the local, automatically measured WorldMap chunks through the existing
+    /// namespaced WorldStream submodule SetChunk reducer. The scene name is used as the
+    /// portable asset identifier; a machine-specific absolute disk path is never sent.
+    /// </summary>
+    private void PublishCalibrationChunks(EditorApi editor)
+    {
+        if (_connection == null || !_connection.IsActive)
+        {
+            editor.Say("Connect the native WorldStream client before publishing calibration.");
+            return;
+        }
+
+        try
+        {
+            global::SharpEngine.Graphics3D.WorldLayout.Sync();
+            int published = 0;
+            foreach (global::SharpEngine.Graphics3D.Chunk chunk in global::SharpEngine.Graphics3D.WorldLayout.Chunks)
+            {
+                var measuredSize = global::SharpEngine.Graphics3D.WorldLayout.SizeOf(chunk.Scene);
+                try
+                {
+                    _connection.Reducers.@WorldStream.SetChunk(
+                        chunk.Scene,
+                        chunk.X,
+                        chunk.Y,
+                        measuredSize.X,
+                        measuredSize.Z,
+                        chunk.Scene,
+                        true);
+                }
+                catch
+                {
+                    // Retain compatibility with the previous root reducer implementation.
+                    _connection.Reducers.RiftWorldStreamSetChunk(
+                        chunk.Scene,
+                        chunk.X,
+                        chunk.Y,
+                        measuredSize.X,
+                        measuredSize.Z,
+                        chunk.Scene,
+                        true);
+                }
+                published++;
+            }
+
+            _lastError = "";
+            _status = "CALIBRATION PUBLISH REQUESTED: " + published;
+            editor.Say("Submitted " + published + " calibrated WorldChunk records to world_stream.");
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _status = "CALIBRATION PUBLISH ERROR";
+            editor.Say("WorldStream calibration publish failed: " + ex.Message);
+        }
+    }}

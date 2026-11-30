@@ -306,13 +306,28 @@ function invokeReducer(name: string, args: any): any {
     throw new Error("WorldStream is not connected.");
   }
 
-  const reducer = findNamedMember(connection.reducers, name);
+  const reducerNamespace =
+    findNamedMember(connection.reducers, "worldStream") ??
+    findNamedMember(connection.reducers, "WorldStream");
+
+  // Preserve the old bridge method names while preferring the generated submodule API.
+  const strippedName = name.replace(/^riftWorldStream/, "");
+  const submoduleName = strippedName.length > 0
+    ? strippedName.charAt(0).toLowerCase() + strippedName.slice(1)
+    : name;
+
+  const submoduleReducer = reducerNamespace
+    ? findNamedMember(reducerNamespace, submoduleName) ?? findNamedMember(reducerNamespace, strippedName)
+    : undefined;
+  const legacyReducer = findNamedMember(connection.reducers, name);
+  const reducer = submoduleReducer ?? legacyReducer;
+  const reducerOwner = submoduleReducer ? reducerNamespace : connection.reducers;
 
   if (typeof reducer !== "function") {
-    throw new Error("Generated reducer not found: " + name);
+    throw new Error("Generated WorldStream submodule / legacy reducer not found: " + name);
   }
 
-  return reducer.call(connection.reducers, args);
+  return reducer.call(reducerOwner, args);
 }
 
 function connect(): any {
