@@ -113,6 +113,52 @@
           }
         }
       ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
     }
   ]
 }
