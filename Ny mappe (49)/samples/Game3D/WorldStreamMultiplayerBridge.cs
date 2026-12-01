@@ -4,15 +4,16 @@ using System.Linq;
 using System.Numerics;
 using Raylib_cs;
 using SharpEngine.Graphics3D;
+using SpacetimeDB;
 using SpacetimeDB.Types;
 
 namespace RiftWorld.Net;
 
 /// <summary>
 /// Connects RiftWorld characters to the dedicated WorldStream.WorldPlayer table.
-/// Player visibility is based on WorldMap chunk coordinates, not exact scene-name
-/// equality, so players in adjacent streamed scenes can see one another.
-/// The older WorldEntity player upsert remains enabled for backwards compatibility.
+/// Uses identity as the stable player key, recovers after automatic reconnects,
+/// and ignores old presence rows so disconnected players do not remain visible.
+/// The older WorldEntity upsert remains enabled for backwards compatibility.
 /// </summary>
 public sealed class WorldStreamMultiplayerBridge
 {
@@ -21,6 +22,11 @@ public sealed class WorldStreamMultiplayerBridge
     private const float PlayerScaleY = 1.8f;
     private const float PlayerScaleZ = 0.6f;
     private const long PublishIntervalMs = 500;
+
+    // Presence rows are refreshed every PublishIntervalMs. A 45-second lease
+    // tolerates reconnect/backoff delays while bounding stale remote avatars.
+    private const long PresenceTimeoutMs = 45_000;
+    private const long MaximumFutureClockSkewMs = 5_000;
 
     private string _lastIdentity = "";
     private string _lastScene = "";
@@ -32,8 +38,14 @@ public sealed class WorldStreamMultiplayerBridge
 
     private string _joinedIdentity = "";
     private ulong _positionSequence;
+    private int _lastConnectionEpoch = int.MinValue;
     private int _lastReportedRemoteCount = -1;
     private string _presenceError = "";
+
+    // WORLDSTREAM_REMOTE_PRESENCE_GRACE: retain a known remote proxy briefly
+    // across transient empty reads while streamed scenes/subscriptions settle.
+    private const long RemoteMissingGraceMs = 8_000;
+    private readonly Dictionary<string, long> _remoteLastSeenAt = new(StringComparer.Ordinal);
 
     public int RemotePlayerCount { get; private set; }
     public string Status { get; private set; } = "WAITING FOR MULTIPLAYER";
@@ -42,10 +54,21 @@ public sealed class WorldStreamMultiplayerBridge
     {
         if (world == null || net == null || !net.Ready || net.Conn == null)
         {
+            // The next successful session must issue JoinWorld again. This matters
+            // when SpacetimeDB reconnects with the same Identity after a row was
+            // removed by server lifecycle cleanup.
+            ResetPresenceSession();
             Status = "WAITING FOR CONNECTION";
             RemotePlayerCount = 0;
             if (net != null) net.SetWorldStreamOverview(Status, 0);
             return;
+        }
+
+        if (_lastConnectionEpoch != net.ConnectionEpoch)
+        {
+            ResetPresenceSession();
+            _lastConnectionEpoch = net.ConnectionEpoch;
+            Console.WriteLine("[WORLD PLAYER] Session changed; rejoining world presence.");
         }
 
         PlayerCharacter? me = net.Me();
@@ -59,7 +82,23 @@ public sealed class WorldStreamMultiplayerBridge
 
         string anchorScene = string.IsNullOrWhiteSpace(scene) ? "MainScene" : scene;
         string entityId = net.WorldStreamPlayerEntityId;
-        Vector3 localPosition = new Vector3(me.X, PlayerHeight, me.Y);
+
+        // Use the actual locally controlled Player object when the project's
+        // PlayerController script has created it. The script is compiled at
+        // runtime, so detect it by component type name rather than a compile-time
+        // PlayerController reference. Falling back to the saved RPG coordinates
+        // preserves compatibility with scenes that do not have that controller.
+        GameObject? controlledPlayer = world.Objects.FirstOrDefault(go =>
+            !go.Destroyed &&
+            string.Equals(go.Name, "Player", StringComparison.OrdinalIgnoreCase) &&
+            go.Components.Any(component =>
+                string.Equals(component.GetType().Name, "PlayerController", StringComparison.Ordinal)));
+
+        Vector3 localPosition = controlledPlayer?.Transform.Position
+            ?? (IsSharedSpawnEnabled()
+                ? GetSharedSpawnPosition()
+                : new Vector3(me.X, PlayerHeight, me.Y));
+        float localYaw = controlledPlayer?.Transform.EulerAngles.Y ?? 0f;
 
         // Use the same coordinate grid as WorldStreamer. When streaming is not
         // active yet, resolve the open scene's stored WorldMap cell instead.
@@ -73,8 +112,11 @@ public sealed class WorldStreamMultiplayerBridge
             ?? world.Streamer.CurrentChunk
             ?? anchorScene;
 
-        GameObject localObject = FindLinkedObject(world, entityId);
-        if (localObject == null)
+        GameObject? oldLocalProxy = FindLinkedObject(world, entityId);
+        GameObject? localObject = controlledPlayer ?? oldLocalProxy;
+        bool usingControllerObject = controlledPlayer != null;
+
+        if (localObject is null)
         {
             localObject = world.CreatePrimitive(
                 "Cylinder",
@@ -82,6 +124,16 @@ public sealed class WorldStreamMultiplayerBridge
                 localPosition);
             localObject.Name = "Local Player - " + me.Name;
             localObject.Transform.Scale = new Vector3(PlayerScaleX, PlayerScaleY, PlayerScaleZ);
+        }
+
+        // When the real PlayerController object becomes available, retire only
+        // the bridge-created proxy for this same local identity. This avoids two
+        // local avatars and attaches networking to the object the user moves.
+        if (usingControllerObject && oldLocalProxy != null && !ReferenceEquals(oldLocalProxy, localObject))
+            world.Destroy(oldLocalProxy);
+
+        if (localObject.GetComponent<WorldStreamEntityLink>() == null)
+        {
             localObject.AddComponent(new WorldStreamEntityLink
             {
                 EntityId = entityId,
@@ -96,7 +148,7 @@ public sealed class WorldStreamMultiplayerBridge
             });
         }
 
-        WorldStreamEntityLink localLink = localObject.GetComponent<WorldStreamEntityLink>();
+        WorldStreamEntityLink? localLink = localObject.GetComponent<WorldStreamEntityLink>();
         if (localLink != null)
         {
             localLink.EntityId = entityId;
@@ -109,8 +161,11 @@ public sealed class WorldStreamMultiplayerBridge
             localLink.IsLocalPlayer = true;
         }
 
+        // Do not overwrite the authored PlayerController scale. Only the
+        // compatibility proxy created above needs the bridge's cylinder scale.
         localObject.Transform.Position = localPosition;
-        localObject.Transform.Scale = new Vector3(PlayerScaleX, PlayerScaleY, PlayerScaleZ);
+        if (!usingControllerObject)
+            localObject.Transform.Scale = new Vector3(PlayerScaleX, PlayerScaleY, PlayerScaleZ);
 
         long now = Environment.TickCount64;
         bool identityChanged = !string.Equals(_lastIdentity, net.Identity, StringComparison.Ordinal);
@@ -128,8 +183,6 @@ public sealed class WorldStreamMultiplayerBridge
             bool presenceQueued = false;
 
             // Canonical player presence: one WorldPlayer row per SpacetimeDB identity.
-            // These generated bindings already exist locally; this script does not
-            // modify or publish the database module.
             try
             {
                 if (!string.Equals(_joinedIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
@@ -142,7 +195,7 @@ public sealed class WorldStreamMultiplayerBridge
                         localPosition.X,
                         localPosition.Y,
                         localPosition.Z,
-                        0f);
+                        localYaw);
 
                     _joinedIdentity = net.Identity;
                     _positionSequence = 0;
@@ -158,7 +211,7 @@ public sealed class WorldStreamMultiplayerBridge
                         localPosition.X,
                         localPosition.Y,
                         localPosition.Z,
-                        0f,
+                        localYaw,
                         _positionSequence);
                 }
 
@@ -169,8 +222,7 @@ public sealed class WorldStreamMultiplayerBridge
             {
                 _presenceError = ex.Message;
                 Console.Error.WriteLine("[WORLD PLAYER] Presence reducer error: " + ex);
-                if (string.Equals(_joinedIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
-                    _joinedIdentity = ""; // retry JoinWorld on the next publish interval
+                _joinedIdentity = ""; // retry JoinWorld on the next publish interval
             }
 
             // Preserve the existing WorldEntity upsert path for older clients and
@@ -183,7 +235,7 @@ public sealed class WorldStreamMultiplayerBridge
                 localPosition.X,
                 localPosition.Y,
                 localPosition.Z,
-                0f,
+                localYaw,
                 BuildPlayerStateJson());
 
             if (presenceQueued || legacyQueued)
@@ -199,26 +251,39 @@ public sealed class WorldStreamMultiplayerBridge
         }
 
         int visibilityRadius = Math.Max(1, world.Streamer.Radius);
+        long nowUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
         var visibleRemoteIds = new HashSet<string>(StringComparer.Ordinal);
-        var worldPlayerEntityIds = new HashSet<string>(StringComparer.Ordinal);
+        var worldPlayerIdentities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenRemoteIdentities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         RemotePlayerCount = 0;
 
-        // Preferred path: dedicated WorldStream.WorldPlayer records.
-        // Remember all identities, including far-away ones, so an old WorldEntity
-        // row cannot accidentally re-show a player outside the visibility radius.
+        // Preferred path: dedicated WorldStream.WorldPlayer records. The primary
+        // key is Identity, so count/render each identity at most once.
         foreach (var row in net.Conn.Db.@WorldStream.WorldPlayer.Iter())
         {
+            if (!IsFresh(row.UpdatedAt, nowUnixMs))
+                continue;
+
             string ownerIdentity = row.Identity.ToString();
-            string remoteEntityId = EntityIdForIdentity(ownerIdentity);
-            if (!string.IsNullOrWhiteSpace(remoteEntityId))
-                worldPlayerEntityIds.Add(remoteEntityId);
+            if (string.IsNullOrWhiteSpace(ownerIdentity))
+                continue;
+
+            worldPlayerIdentities.Add(ownerIdentity);
 
             if (string.Equals(ownerIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!seenRemoteIdentities.Add(ownerIdentity))
                 continue;
             if (!IsVisibleChunk(row.ChunkX, row.ChunkY, row.Scene, localCell.X, localCell.Y, visibilityRadius, world))
                 continue;
 
+            string remoteEntityId = EntityIdForIdentity(ownerIdentity);
+            if (string.IsNullOrWhiteSpace(remoteEntityId))
+                continue;
+
             visibleRemoteIds.Add(remoteEntityId);
+            _remoteLastSeenAt[remoteEntityId] = now;
             UpsertRemotePlayer(
                 world,
                 remoteEntityId,
@@ -229,27 +294,34 @@ public sealed class WorldStreamMultiplayerBridge
                 ownerIdentity,
                 new Vector3(row.X, row.Y, row.Z),
                 row.Yaw);
-            RemotePlayerCount++;
         }
 
         // Compatibility fallback for clients that still publish player records
-        // only to WorldEntity. The dedicated WorldPlayer record wins on duplicates.
+        // only to WorldEntity. Ignore an identity already represented by a fresh
+        // WorldPlayer row, and deduplicate legacy rows by owner identity (not name).
         foreach (var row in net.Conn.Db.@WorldStream.WorldEntity.Iter())
         {
             if (!string.Equals(row.Kind, "player", StringComparison.OrdinalIgnoreCase))
                 continue;
+            if (!IsFresh(row.UpdatedAt, nowUnixMs))
+                continue;
             if (string.Equals(row.EntityId, entityId, StringComparison.Ordinal))
                 continue;
-            if (visibleRemoteIds.Contains(row.EntityId) || worldPlayerEntityIds.Contains(row.EntityId))
+
+            string ownerIdentity = row.Owner.ToString();
+            if (string.IsNullOrWhiteSpace(ownerIdentity))
+                continue;
+            if (string.Equals(ownerIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (worldPlayerIdentities.Contains(ownerIdentity))
+                continue;
+            if (!seenRemoteIdentities.Add(ownerIdentity))
                 continue;
             if (!IsVisibleChunk(row.ChunkX, row.ChunkY, row.Scene, localCell.X, localCell.Y, visibilityRadius, world))
                 continue;
 
-            string ownerIdentity = row.Owner.ToString();
-            if (string.Equals(ownerIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
-                continue;
-
             visibleRemoteIds.Add(row.EntityId);
+            _remoteLastSeenAt[row.EntityId] = now;
             UpsertRemotePlayer(
                 world,
                 row.EntityId,
@@ -260,11 +332,31 @@ public sealed class WorldStreamMultiplayerBridge
                 ownerIdentity,
                 new Vector3(row.X, row.Y, row.Z),
                 row.Yaw);
-            RemotePlayerCount++;
         }
 
+        // Keep already-seen remote avatars through a short transient empty read.
+        // A missing record is not considered an actual disconnect until the grace expires.
+        foreach (KeyValuePair<string, long> cached in _remoteLastSeenAt.ToList())
+        {
+            if (visibleRemoteIds.Contains(cached.Key))
+                continue;
+
+            GameObject? existingRemote = FindLinkedObject(world, cached.Key);
+            if (now - cached.Value <= RemoteMissingGraceMs &&
+                existingRemote is not null && !existingRemote.Destroyed)
+            {
+                visibleRemoteIds.Add(cached.Key);
+            }
+            else
+            {
+                _remoteLastSeenAt.Remove(cached.Key);
+            }
+        }
+
+        RemotePlayerCount = visibleRemoteIds.Count;
         // Remove only remote player proxies owned by this bridge. Do not touch
-        // local avatars or any other streamed entity type.
+        // local avatars or any other streamed entity type. Expired presence rows
+        // naturally disappear from visibleRemoteIds and their old proxies are removed.
         foreach (GameObject go in world.Objects.ToList())
         {
             if (go.Destroyed) continue;
@@ -284,6 +376,49 @@ public sealed class WorldStreamMultiplayerBridge
 
         Status = string.IsNullOrWhiteSpace(_presenceError) ? "SYNC ACTIVE" : "SYNC ACTIVE - " + _presenceError;
         net.SetWorldStreamOverview(Status, RemotePlayerCount);
+    }
+
+    private static bool IsSharedSpawnEnabled() =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN"),
+            "1",
+            StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Fallback spawn when a scene has not created its PlayerController object yet.
+    /// Client profiles A-E receive stable offsets in the same small spawn area.
+    /// </summary>
+    private static Vector3 GetSharedSpawnPosition()
+    {
+        int slot = 0;
+        foreach (char character in NetClient.Profile)
+            slot = (slot * 31 + char.ToUpperInvariant(character)) % 5;
+
+        return new Vector3(slot * 1.5f, PlayerHeight, -4f);
+    }
+
+    private void ResetPresenceSession()
+    {
+        _joinedIdentity = "";
+        _positionSequence = 0;
+        _lastIdentity = "";
+        _lastScene = "";
+        _lastChunkX = int.MinValue;
+        _lastChunkY = int.MinValue;
+        _lastX = float.NaN;
+        _lastZ = float.NaN;
+        _lastPublishAt = 0;
+        _presenceError = "";
+    }
+
+    private static bool IsFresh(SpacetimeDB.Timestamp updatedAt, long nowUnixMs)
+    {
+        long updatedAtMs = updatedAt.MicrosecondsSinceUnixEpoch / 1_000L;
+        if (updatedAtMs <= 0)
+            return false;
+
+        long ageMs = nowUnixMs - updatedAtMs;
+        return ageMs <= PresenceTimeoutMs && ageMs >= -MaximumFutureClockSkewMs;
     }
 
     private static bool IsVisibleChunk(
@@ -312,8 +447,8 @@ public sealed class WorldStreamMultiplayerBridge
         Vector3 position,
         float yaw)
     {
-        GameObject remote = FindLinkedObject(world, entityId);
-        if (remote == null)
+        GameObject? remote = FindLinkedObject(world, entityId);
+        if (remote is null)
         {
             remote = world.CreatePrimitive(
                 "Cylinder",
@@ -335,7 +470,10 @@ public sealed class WorldStreamMultiplayerBridge
             });
         }
 
-        WorldStreamEntityLink remoteLink = remote.GetComponent<WorldStreamEntityLink>();
+        if (remote is null)
+            throw new InvalidOperationException("Failed to create the remote player proxy.");
+
+        WorldStreamEntityLink? remoteLink = remote.GetComponent<WorldStreamEntityLink>();
         if (remoteLink != null)
         {
             remoteLink.EntityId = entityId;
@@ -363,7 +501,7 @@ public sealed class WorldStreamMultiplayerBridge
         return stableIdentity.Length == 0 ? "" : "player-" + stableIdentity;
     }
 
-    private static GameObject FindLinkedObject(World world, string entityId)
+    private static GameObject? FindLinkedObject(World world, string entityId)
     {
         return world.Objects.FirstOrDefault(go =>
         {

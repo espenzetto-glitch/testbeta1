@@ -1,10 +1,6 @@
 {
   "Scenes": [
     {
-      "Path": "Scenes/NewScene",
-      "Enabled": true
-    },
-    {
       "Path": "Scenes/NewScene1",
       "Enabled": true
     },
@@ -50,10 +46,6 @@
   "Compression": "Default",
   "OutputFolder": "",
   "EnabledScenes": [
-    {
-      "Path": "Scenes/NewScene",
-      "Enabled": true
-    },
     {
       "Path": "Scenes/NewScene1",
       "Enabled": true

@@ -6,6 +6,10 @@
 /// </summary>
 public sealed class PlayerController : Component
 {
+    // WORLDSTREAM_SINGLE_LOCAL_PLAYER_GUARD: all merged scenes share one World.
+    private static readonly object LocalPlayerClaimGate = new();
+    private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
+    private static GameObject? _claimedLocalPlayerObject;
     // Movement
     public float MoveSpeed { get; set; } = 4.5f;
     public float SprintMultiplier { get; set; } = 1.7f;
@@ -43,6 +47,8 @@ public sealed class PlayerController : Component
 
     public override void Start()
     {
+        if (!TryClaimLocalPlayer()) return;
+        ApplySharedTestSpawnOffset();
         _groundY = Transform.Position.Y;
         _yaw = Transform.EulerAngles.Y;
         _pitch = CameraPitch;
@@ -51,6 +57,29 @@ public sealed class PlayerController : Component
         Console.WriteLine("[Player] Third-person controller started");
     }
 
+    private static int SharedSpawnProfileSlot()
+    {
+        string profile = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
+        int slot = 0;
+        foreach (char character in profile)
+            slot = (slot * 31 + char.ToUpperInvariant(character)) % 5;
+        return slot;
+    }
+
+    private void ApplySharedTestSpawnOffset()
+    {
+        if (!string.Equals(
+            Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN"),
+            "1",
+            StringComparison.OrdinalIgnoreCase))
+            return;
+
+        string profile = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
+        var spawn = Transform.Position;
+        spawn.X += SharedSpawnProfileSlot() * 1.5f;
+        Transform.Position = spawn;
+        Console.WriteLine($"[Player] Shared test spawn: profile={profile}, position=({spawn.X:0.0}, {spawn.Y:0.0}, {spawn.Z:0.0})");
+    }
     private void SetupCamera()
     {
         // Reuse the active scene's existing camera whenever one exists.
@@ -245,5 +274,44 @@ public sealed class PlayerController : Component
     {
         if (_looking)
             Platform.Input.CaptureMouse(false);
+
+        lock (LocalPlayerClaimGate)
+        {
+            if (ReferenceEquals(_claimedLocalPlayerWorld, World) &&
+                ReferenceEquals(_claimedLocalPlayerObject, GameObject))
+            {
+                _claimedLocalPlayerWorld = null;
+                _claimedLocalPlayerObject = null;
+            }
+        }
+    }
+
+    // A streamed scene can contain a saved Player object of its own. Do not let
+    // those copies acquire input or create competing third-person cameras.
+    private bool TryClaimLocalPlayer()
+    {
+        lock (LocalPlayerClaimGate)
+        {
+            bool ownerIsAlive =
+                ReferenceEquals(_claimedLocalPlayerWorld, World) &&
+                _claimedLocalPlayerObject is not null &&
+                !_claimedLocalPlayerObject.Destroyed &&
+                World.Objects.Any(o => ReferenceEquals(o, _claimedLocalPlayerObject));
+
+            if (!ownerIsAlive)
+            {
+                _claimedLocalPlayerWorld = World;
+                _claimedLocalPlayerObject = GameObject;
+                Console.WriteLine("[Player] Claimed the single local-player slot for this merged World");
+                return true;
+            }
+
+            if (ReferenceEquals(_claimedLocalPlayerObject, GameObject))
+                return true;
+        }
+
+        Console.WriteLine("[Player] Removing duplicate PlayerController from a streamed scene: " + GameObject.Name);
+        World.Destroy(GameObject);
+        return false;
     }
 }

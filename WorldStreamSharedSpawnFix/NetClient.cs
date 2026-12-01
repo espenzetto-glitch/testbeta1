@@ -1,0 +1,248 @@
+using System;
+using System.IO;
+using System.Threading;
+using SpacetimeDB;
+using SpacetimeDB.Types;
+
+namespace RiftWorld.Net;
+
+public sealed class NetClient
+{
+    public static NetClient? Current { get; private set; }
+
+    public string WorldStreamPlayerEntityId
+    {
+        get
+        {
+            string stableIdentity = Identity.Replace("0x", "").Replace("0X", "").ToLowerInvariant();
+            return stableIdentity.Length == 0 ? "" : "player-" + stableIdentity;
+        }
+    }
+
+    public string WorldStreamStatus { get; private set; } = "WAITING FOR CONNECTION";
+    public string WorldStreamLastSync { get; private set; } = "Never";
+    public int WorldStreamRemotePlayers { get; private set; }
+
+    // Incremented whenever the underlying session drops or is re-established.
+    // WorldStreamMultiplayerBridge uses this to force a fresh JoinWorld call.
+    private int _connectionEpoch;
+    public int ConnectionEpoch => Volatile.Read(ref _connectionEpoch);
+
+    public NetClient()
+    {
+        Current = this;
+    }
+
+    private const string ServerUri = "https://maincloud.spacetimedb.com";
+    private const string Db = "my-spacetime-app-xch90";
+    private int _gen;
+
+    public DbConnection? Conn { get; private set; }
+    public string Identity { get; private set; } = "";
+    public bool Ready { get; private set; }
+    public string Status { get; private set; } = "Not connected";
+
+    public static string Profile { get; } = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
+    public static string PlayerName => Profile == "default" ? Environment.UserName : Environment.UserName + "-" + Profile;
+
+    private static string TokenPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RiftWorld", "game-client-" + Profile + ".token");
+
+    public void Connect()
+    {
+        if (Conn != null) Logout();
+
+        int gen = ++_gen;
+        Status = "Connecting...";
+        Ready = false;
+
+        var b = DbConnection.Builder().WithUri(ServerUri).WithDatabaseName(Db).WithAutomaticReconnect();
+        try
+        {
+            if (File.Exists(TokenPath))
+                b = b.WithToken(File.ReadAllText(TokenPath).Trim());
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("[RIFTWORLD] Could not read saved token: " + ex.Message);
+        }
+
+        Conn = b.OnConnect((c, id, tok) =>
+            {
+                if (gen != _gen) return;
+
+                Interlocked.Increment(ref _connectionEpoch);
+                Identity = id.ToString();
+                Ready = false;
+                Status = "Connected, subscribing...";
+                SaveToken(tok);
+
+                Console.WriteLine("[RIFTWORLD CONNECTED] Identity: " + Identity);
+
+                // Register the table subscription once. WithAutomaticReconnect keeps
+                // this subscription and replays it after an automatic reconnect.
+                c.SubscriptionBuilder()
+                 .OnApplied(_ =>
+                 {
+                     if (gen != _gen) return;
+                     Ready = true;
+                     Status = "Online";
+                     Console.WriteLine("[RIFTWORLD READY] Subscription applied; multiplayer session is ready.");
+                 })
+                 .OnError((_, e) =>
+                 {
+                     if (gen != _gen) return;
+                     Ready = false;
+                     Status = "Sub error: " + e.Message;
+                     Console.Error.WriteLine("[RIFTWORLD SUBSCRIPTION ERROR] " + e);
+                 })
+                 .SubscribeToAllTables();
+            })
+            .OnAutomaticReconnect((c, id, tok) =>
+            {
+                if (gen != _gen) return;
+
+                // OnConnect is not called for automatic reconnects. The SDK invokes
+                // OnAutomaticReconnect, then replays the existing subscriptions.
+                // OnApplied above runs again after the refreshed cache is reconciled.
+                Interlocked.Increment(ref _connectionEpoch);
+                Identity = id.ToString();
+                Ready = false;
+                Status = "Reconnected, restoring subscriptions...";
+                SaveToken(tok);
+
+                Console.WriteLine("[RIFTWORLD RECONNECTED] Identity: " + Identity);
+            })
+            .OnConnectError((e, _) =>
+            {
+                if (gen != _gen) return;
+                Ready = false;
+                Status = "Connect error: " + e.Message;
+                Console.Error.WriteLine("[RIFTWORLD CONNECT ERROR] " + e);
+            })
+            .OnDisconnect((_, e, next) =>
+            {
+                if (gen != _gen) return;
+
+                Ready = false;
+                Interlocked.Increment(ref _connectionEpoch);
+
+                string reason = e?.Message ?? "Connection closed";
+                Status = next is null
+                    ? "Disconnected: " + reason
+                    : "Reconnecting: " + reason;
+
+                Console.WriteLine("[RIFTWORLD DISCONNECTED] " + Status);
+            })
+            .Build();
+    }
+
+    private static void SaveToken(string token)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(TokenPath)!);
+            File.WriteAllText(TokenPath, token);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("[RIFTWORLD] Could not save token: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Permanently closes this client connection. The persistent RPG character
+    /// in PlayerCharacter is intentionally retained.
+    /// </summary>
+    public void Logout()
+    {
+        _gen++;
+        Interlocked.Increment(ref _connectionEpoch);
+
+        var c = Conn;
+        Conn = null;
+        Ready = false;
+        Identity = "";
+        Status = "Logged out";
+        WorldStreamStatus = "LOGGED OUT";
+        WorldStreamRemotePlayers = 0;
+
+        try
+        {
+            c?.Disconnect();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("[RIFTWORLD LOGOUT] " + ex.Message);
+        }
+    }
+
+    /// <summary>Upserts only the caller-owned multiplayer player entity.</summary>
+    public bool SaveMyWorldStreamPlayer(
+        string entityId, string scene, int chunkX, int chunkY,
+        float x, float y, float z, float yaw, string stateJson)
+    {
+        if (Conn == null || !Ready)
+        {
+            WorldStreamStatus = "WAITING FOR CONNECTION";
+            return false;
+        }
+
+        if (!string.Equals(entityId, WorldStreamPlayerEntityId, StringComparison.Ordinal))
+        {
+            WorldStreamStatus = "IDENTITY MISMATCH - WRITE BLOCKED";
+            return false;
+        }
+
+        try
+        {
+            try
+            {
+                Conn.Reducers.@WorldStream.UpsertMyEntity(
+                    entityId, scene, chunkX, chunkY, "player", "Cylinder",
+                    x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
+            }
+            catch
+            {
+                // Compatibility path for servers that still expose the root reducer.
+                Conn.Reducers.RiftWorldStreamUpsertMyEntity(
+                    entityId, scene, chunkX, chunkY, "player", "Cylinder",
+                    x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
+            }
+
+            WorldStreamStatus = "PLAYER SAVE REQUESTED";
+            WorldStreamLastSync = DateTime.Now.ToString("HH:mm:ss");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            WorldStreamStatus = "SAVE ERROR: " + ex.Message;
+            return false;
+        }
+    }
+
+    public void SetWorldStreamOverview(string status, int remotePlayers)
+    {
+        WorldStreamStatus = status;
+        WorldStreamRemotePlayers = remotePlayers;
+    }
+
+    public void Tick() => Conn?.FrameTick();
+
+    public PlayerCharacter? Me()
+    {
+        if (Conn == null) return null;
+
+        foreach (var p in Conn.Db.PlayerCharacter.Iter())
+            if (p.Identity.ToString() == Identity)
+                return p;
+
+        return null;
+    }
+
+    public void Enter(string name) => Conn?.Reducers.EnterWorld(name, "Mage");
+    public void MoveTo(int x, int y) => Conn?.Reducers.MoveWorldPlayer(x, y);
+    public void Attack(ulong monsterId) => Conn?.Reducers.AttackMonster(monsterId);
+    public void Cast(string code, ulong monsterId) => Conn?.Reducers.CastAbility(code, monsterId);
+    public void CastPlayer(string code, SpacetimeDB.Identity targetIdentity) => Conn?.Reducers.CastPlayerAbility(code, targetIdentity);
+}

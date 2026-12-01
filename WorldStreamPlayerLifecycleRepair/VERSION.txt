@@ -1,0 +1,5 @@
+RiftWorld Player Lifecycle Repair
+Package version: 1.0.0
+Created: 2026-12-01
+Target: Windows PowerShell 5.1, .NET SDK 11, Game3D net11.0
+Patch scope: PlayerController singleton guard + WorldStream live-controller linking (when not already present) + remote presence grace cache.

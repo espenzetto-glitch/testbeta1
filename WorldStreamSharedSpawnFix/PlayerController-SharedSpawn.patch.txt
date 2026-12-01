@@ -1,0 +1,27 @@
+The installer applies this additive patch to Scripts/Player/PlayerController.cs.
+
+At PlayerController.Start(), before setting _groundY:
+    ApplySharedTestSpawnOffset();
+
+Helper methods added before SetupCamera():
+    private static int SharedSpawnProfileSlot()
+    {
+        string profile = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
+        int slot = 0;
+        foreach (char character in profile)
+            slot = (slot * 31 + char.ToUpperInvariant(character)) % 5;
+        return slot;
+    }
+
+    private void ApplySharedTestSpawnOffset()
+    {
+        if (!string.Equals(Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN"), "1", StringComparison.OrdinalIgnoreCase))
+            return;
+        string profile = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
+        var spawn = Transform.Position;
+        spawn.X += SharedSpawnProfileSlot() * 1.5f;
+        Transform.Position = spawn;
+        Console.WriteLine($"[Player] Shared test spawn: profile={profile}, position=({spawn.X:0.0}, {spawn.Y:0.0}, {spawn.Z:0.0})");
+    }
+
+Profiles A and B therefore use x offsets 0 and 1.5 respectively, while retaining the scene-authored Y/Z spawn point.
