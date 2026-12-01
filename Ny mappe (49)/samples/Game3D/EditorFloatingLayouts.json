@@ -16,5 +16,14 @@
     "visible": false,
     "locked": false,
     "collapsed": false
+  },
+  "WorldPlotsBuilderEditorTool::RIFTWORLD / WORLD PLOTS BUILDER": {
+    "x": 538,
+    "y": 65,
+    "width": 570,
+    "height": 720,
+    "visible": true,
+    "locked": false,
+    "collapsed": false
   }
 }
