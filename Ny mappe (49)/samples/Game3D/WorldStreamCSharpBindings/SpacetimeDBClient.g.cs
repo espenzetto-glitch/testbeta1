@@ -50,6 +50,10 @@ namespace SpacetimeDB.Types
             AddTable(RiftInstance = new(conn));
             AddTable(WorldAdminSettings = new(conn));
             AddTable(WorldCommandLog = new(conn));
+            AddTable(WorldPlotAudit = new(conn));
+            AddTable(WorldPlotCollaborator = new(conn));
+            AddTable(WorldPlotObject = new(conn));
+            AddTable(WorldPlotParcel = new(conn));
             @WorldStream = new(conn, AddTable);
         }
     }
@@ -560,6 +564,10 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.RiftInstance().ToSql(),
             new QueryBuilder().From.WorldAdminSettings().ToSql(),
             new QueryBuilder().From.WorldCommandLog().ToSql(),
+            new QueryBuilder().From.WorldPlotAudit().ToSql(),
+            new QueryBuilder().From.WorldPlotCollaborator().ToSql(),
+            new QueryBuilder().From.WorldPlotObject().ToSql(),
+            new QueryBuilder().From.WorldPlotParcel().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldChunk().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldEntity().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldPlayer().ToSql(),
@@ -583,6 +591,10 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<RiftInstance, RiftInstanceCols, RiftInstanceIxCols> RiftInstance() => new("rift_instance", new RiftInstanceCols("rift_instance"), new RiftInstanceIxCols("rift_instance"));
         public global::SpacetimeDB.Table<WorldAdminSettings, WorldAdminSettingsCols, WorldAdminSettingsIxCols> WorldAdminSettings() => new("world_admin_settings", new WorldAdminSettingsCols("world_admin_settings"), new WorldAdminSettingsIxCols("world_admin_settings"));
         public global::SpacetimeDB.Table<WorldCommandLog, WorldCommandLogCols, WorldCommandLogIxCols> WorldCommandLog() => new("world_command_log", new WorldCommandLogCols("world_command_log"), new WorldCommandLogIxCols("world_command_log"));
+        public global::SpacetimeDB.Table<WorldPlotAudit, WorldPlotAuditCols, WorldPlotAuditIxCols> WorldPlotAudit() => new("world_plot_audit", new WorldPlotAuditCols("world_plot_audit"), new WorldPlotAuditIxCols("world_plot_audit"));
+        public global::SpacetimeDB.Table<WorldPlotCollaborator, WorldPlotCollaboratorCols, WorldPlotCollaboratorIxCols> WorldPlotCollaborator() => new("world_plot_collaborator", new WorldPlotCollaboratorCols("world_plot_collaborator"), new WorldPlotCollaboratorIxCols("world_plot_collaborator"));
+        public global::SpacetimeDB.Table<WorldPlotObject, WorldPlotObjectCols, WorldPlotObjectIxCols> WorldPlotObject() => new("world_plot_object", new WorldPlotObjectCols("world_plot_object"), new WorldPlotObjectIxCols("world_plot_object"));
+        public global::SpacetimeDB.Table<WorldPlotParcel, WorldPlotParcelCols, WorldPlotParcelIxCols> WorldPlotParcel() => new("world_plot_parcel", new WorldPlotParcelCols("world_plot_parcel"), new WorldPlotParcelIxCols("world_plot_parcel"));
     }
 
     public sealed class TypedSubscriptionBuilder
@@ -670,21 +682,27 @@ namespace SpacetimeDB.Types
                 Reducer.AdminDeleteRow args => Reducers.InvokeAdminDeleteRow(eventContext, args),
                 Reducer.AdminEditRow args => Reducers.InvokeAdminEditRow(eventContext, args),
                 Reducer.AdminSetAbilityEnabled args => Reducers.InvokeAdminSetAbilityEnabled(eventContext, args),
+                Reducer.AdminSetWorldPlot args => Reducers.InvokeAdminSetWorldPlot(eventContext, args),
                 Reducer.AdminSetWorldRules args => Reducers.InvokeAdminSetWorldRules(eventContext, args),
                 Reducer.AdminSpawnExtraWave args => Reducers.InvokeAdminSpawnExtraWave(eventContext, args),
                 Reducer.AttackMonster args => Reducers.InvokeAttackMonster(eventContext, args),
                 Reducer.BootstrapWorldStreamAdmin args => Reducers.InvokeBootstrapWorldStreamAdmin(eventContext, args),
                 Reducer.CastAbility args => Reducers.InvokeCastAbility(eventContext, args),
                 Reducer.CastPlayerAbility args => Reducers.InvokeCastPlayerAbility(eventContext, args),
+                Reducer.CreateWorldPlot args => Reducers.InvokeCreateWorldPlot(eventContext, args),
                 Reducer.DeleteDiskShapeFromJson args => Reducers.InvokeDeleteDiskShapeFromJson(eventContext, args),
+                Reducer.DeleteWorldPlotObject args => Reducers.InvokeDeleteWorldPlotObject(eventContext, args),
                 Reducer.EnterWorld args => Reducers.InvokeEnterWorld(eventContext, args),
                 Reducer.InitializeAdminEditor args => Reducers.InvokeInitializeAdminEditor(eventContext, args),
+                Reducer.InviteWorldPlotCollaborator args => Reducers.InvokeInviteWorldPlotCollaborator(eventContext, args),
                 Reducer.LearnAbility args => Reducers.InvokeLearnAbility(eventContext, args),
                 Reducer.LogMmoEvents args => Reducers.InvokeLogMmoEvents(eventContext, args),
                 Reducer.LogShapes args => Reducers.InvokeLogShapes(eventContext, args),
                 Reducer.LogWorldCommands args => Reducers.InvokeLogWorldCommands(eventContext, args),
                 Reducer.MoveWorldPlayer args => Reducers.InvokeMoveWorldPlayer(eventContext, args),
                 Reducer.OpenDemoRift args => Reducers.InvokeOpenDemoRift(eventContext, args),
+                Reducer.PurchaseWorldPlot args => Reducers.InvokePurchaseWorldPlot(eventContext, args),
+                Reducer.RemoveWorldPlotCollaborator args => Reducers.InvokeRemoveWorldPlotCollaborator(eventContext, args),
                 Reducer.RiftWorldStreamDeleteMyEntity args => Reducers.InvokeRiftWorldStreamDeleteMyEntity(eventContext, args),
                 Reducer.RiftWorldStreamDeleteWorldEntity args => Reducers.InvokeRiftWorldStreamDeleteWorldEntity(eventContext, args),
                 Reducer.RiftWorldStreamJoinWorld args => Reducers.InvokeRiftWorldStreamJoinWorld(eventContext, args),
@@ -694,7 +712,10 @@ namespace SpacetimeDB.Types
                 Reducer.RiftWorldStreamUpdateMyPosition args => Reducers.InvokeRiftWorldStreamUpdateMyPosition(eventContext, args),
                 Reducer.RiftWorldStreamUpsertMyEntity args => Reducers.InvokeRiftWorldStreamUpsertMyEntity(eventContext, args),
                 Reducer.RiftWorldStreamUpsertWorldEntity args => Reducers.InvokeRiftWorldStreamUpsertWorldEntity(eventContext, args),
+                Reducer.SeedWorldPlotAdmin args => Reducers.InvokeSeedWorldPlotAdmin(eventContext, args),
+                Reducer.SetWorldPlotSale args => Reducers.InvokeSetWorldPlotSale(eventContext, args),
                 Reducer.UpsertDiskShapeFromJson args => Reducers.InvokeUpsertDiskShapeFromJson(eventContext, args),
+                Reducer.UpsertWorldPlotObject args => Reducers.InvokeUpsertWorldPlotObject(eventContext, args),
                 Reducer.SendRiftChat args => Reducers.InvokeSendRiftChat(eventContext, args),
                 global::SpacetimeDB.Types.@WorldStream.Reducer.DeleteMyEntity args => Reducers.@WorldStream.InvokeDeleteMyEntity(eventContext, args),
                 global::SpacetimeDB.Types.@WorldStream.Reducer.DeleteWorldEntity args => Reducers.@WorldStream.InvokeDeleteWorldEntity(eventContext, args),

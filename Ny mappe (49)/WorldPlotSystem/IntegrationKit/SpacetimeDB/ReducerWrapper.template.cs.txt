@@ -1,0 +1,19 @@
+// TEMPLATE ONLY — merge these methods into the EXISTING public static partial class Module.
+// Do not create another Module class. Implement IPlotTransaction with existing DB tables.
+// The wallet adapter must update the same existing gold/balance row in this reducer transaction.
+
+/*
+[SpacetimeDB.Reducer]
+public static void PurchasePlayerPlot(ReducerContext ctx, string plotId)
+{
+    var tx = new ExistingRiftWorldPlotTransaction(ctx); // implement against current tables
+    var result = PlotPurchaseService.Purchase(
+        tx,
+        ctx.Sender.ToString(),
+        plotId,
+        DateTime.UtcNow.Ticks); // replace with a deterministic module timestamp conversion if available
+
+    if (!result.Success)
+        throw new InvalidOperationException(result.Message);
+}
+*/

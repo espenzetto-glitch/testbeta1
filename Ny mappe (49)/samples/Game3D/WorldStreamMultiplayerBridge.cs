@@ -360,7 +360,7 @@ public sealed class WorldStreamMultiplayerBridge
         foreach (GameObject go in world.Objects.ToList())
         {
             if (go.Destroyed) continue;
-            WorldStreamEntityLink link = go.GetComponent<WorldStreamEntityLink>();
+            WorldStreamEntityLink? link = go.GetComponent<WorldStreamEntityLink>();
             if (link == null || link.IsLocalPlayer
                 || !string.Equals(link.Kind, "player", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -506,7 +506,7 @@ public sealed class WorldStreamMultiplayerBridge
         return world.Objects.FirstOrDefault(go =>
         {
             if (go.Destroyed) return false;
-            WorldStreamEntityLink link = go.GetComponent<WorldStreamEntityLink>();
+            WorldStreamEntityLink? link = go.GetComponent<WorldStreamEntityLink>();
             return link != null && string.Equals(link.EntityId, entityId, StringComparison.Ordinal);
         });
     }

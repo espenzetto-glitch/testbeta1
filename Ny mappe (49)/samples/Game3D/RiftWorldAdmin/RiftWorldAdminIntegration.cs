@@ -105,7 +105,7 @@ public sealed class RiftWorldAdminIntegration
     {
         var ability = _connection.Db.AbilityDefinition.Iter().FirstOrDefault(a =>
             string.Equals(a.Code, abilityCode, StringComparison.OrdinalIgnoreCase));
-        if (string.IsNullOrWhiteSpace(ability.Code))
+        if (ability is null || string.IsNullOrWhiteSpace(ability.Code))
         {
             _log($"Ability '{abilityCode}' was not found in the subscribed cache.");
             return;

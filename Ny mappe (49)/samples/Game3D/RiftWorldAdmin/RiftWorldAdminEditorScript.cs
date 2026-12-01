@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Raylib_cs;
 using SharpEngine.Graphics3D;
 using SharpEngine.Graphics3D.Editor;
@@ -92,6 +92,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         // The full manager remains visible in the Inspector. The selected helper object
         // also exposes the original RiftWorldAdminComponent-style request controls.
         editor.AddPanel("RIFTWORLD ONLINE  /  ADMIN MANAGER", DrawManager);
+        editor.AddPanel("RIFTWORLD PLOTS  /  LAND & BUILDING", WorldPlotsGame3DIntegration.DrawPanel);
         editor.AddObjectInspector<RiftWorldAdminComponent>(
             "RiftWorldAdminComponent", (ui, go) => DrawComponentControls(ui, go.GetComponent<RiftWorldAdminComponent>()));
 
@@ -104,10 +105,12 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         RiftWorldAdminSession.Start();
         RiftWorldAdminSession.FrameTick();
         SynchronizeComponentFromServer();
+        WorldPlotsGame3DIntegration.Tick(_editor);
     }
 
     public override void OnSceneLoaded(string scene)
     {
+        WorldPlotsGame3DIntegration.SetActiveScene(scene);
         if (_editor is not null) EnsureAdminObject(_editor);
     }
 
@@ -157,7 +160,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
     private void DrawManager(PanelBuilder ui)
     {
         ui.Heading("RIFTWORLD  /  WORLD ADMINISTRATION");
-        ui.Dim("ATAVISM-INSPIRED MODULAR MANAGER  ·  SHARPENGINE 2D / 3D");
+        ui.Dim("ATAVISM-INSPIRED MODULAR MANAGER  Â·  SHARPENGINE 2D / 3D");
         ui.Label("SERVER  " + RiftWorldAdminSession.ServerUri);
         ui.Label("DATABASE  " + RiftWorldAdminSession.DatabaseName);
         ui.Label("STATUS  " + RiftWorldAdminSession.StatusText);
@@ -284,7 +287,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         if (component is null) return;
         ui.Heading("SERVER REQUEST ACTIONS");
         ui.Dim($"World rules draft: waves={component.WaveSpawnCount}, bosses={component.BossesEnabled}, respawn={component.RespawnEnabled}, damage={component.AbilityDamage}%");
-        ui.Dim($"Ability: {component.AbilityCode}  ·  Enabled={component.AbilityEnabled}  ·  Monster ID={component.MonsterId}");
+        ui.Dim($"Ability: {component.AbilityCode}  Â·  Enabled={component.AbilityEnabled}  Â·  Monster ID={component.MonsterId}");
 
         if (!component.Enabled)
         {
@@ -385,7 +388,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         ui.Separator();
         ui.Heading("LEARNED ABILITIES");
         foreach (var learned in RiftWorldAdminSession.LearnedAbilities.Take(10))
-            ui.Dim($"{ShortIdentity(learned.Owner.ToString())}  ·  {learned.AbilityCode}  rank {learned.Rank}");
+            ui.Dim($"{ShortIdentity(learned.Owner.ToString())}  Â·  {learned.AbilityCode}  rank {learned.Rank}");
     }
 
     private void LoadAbilityDraft(AbilityDefinition a)
@@ -405,7 +408,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         var rows = RiftWorldAdminSession.Players;
         if (rows.Count == 0) { ui.Dim("No player characters are currently in the subscribed world cache."); return; }
         if (_playerIndex >= rows.Count) _playerIndex = 0;
-        string[] options = rows.Select(p => $"{p.Name}  ·  {p.ClassName}  ·  Lv {p.Level}").ToArray();
+        string[] options = rows.Select(p => $"{p.Name}  Â·  {p.ClassName}  Â·  Lv {p.Level}").ToArray();
         if (ui.Dropdown("Player", options, ref _playerIndex)) _playerIdentity = "";
         var selected = rows[_playerIndex];
         if (_playerIdentity != selected.Identity.ToString()) LoadPlayerDraft(selected);
@@ -461,7 +464,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
 
     private void DrawMonstersPage(PanelBuilder ui)
     {
-        ui.Heading("MOB / NPC  ·  MONSTER CONTROL");
+        ui.Heading("MOB / NPC  Â·  MONSTER CONTROL");
         var rows = RiftWorldAdminSession.Monsters;
         if (rows.Count == 0) { ui.Dim("No monsters are currently spawned in this database."); return; }
         if (_monsterIndex >= rows.Count) _monsterIndex = 0;
@@ -646,3 +649,4 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
     private static string ShortIdentity(string value) =>
         string.IsNullOrEmpty(value) ? "--" : value.Length <= 12 ? value : value[..6] + "..." + value[^4..];
 }
+
