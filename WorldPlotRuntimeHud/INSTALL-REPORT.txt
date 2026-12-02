@@ -1,0 +1,10 @@
+World Plots Runtime HUD package
+
+Target: Ny mappe (49)/samples/Game3D/GameUi.cs
+Method: additive exact-anchor patch
+Runtime hook: existing Program.DrawHud -> GameUi.Frame(NetClient)
+Database: existing NetClient connection and SubscribeToAllTables cache
+Purchase reducer: PurchaseWorldPlot(plotId)
+Scene entry: SceneManager.LoadScene(sceneId), gated by local scene file + Build Settings membership
+
+Installer has not been executed against the user's Windows project and no Windows/.NET build has been performed here.

@@ -621,6 +621,8 @@ public static class AdminEditor
     }
 
     internal static void OpenSceneFromMap(World world, string name) => OpenScene(world, name);
+    /// <summary>Opens a plot scene through the normal editor unsaved-changes flow.</summary>
+    public static void OpenSceneFromWorldPlots(World world, string name) => OpenScene(world, name);
 
     private static void OpenScene(World world, string name)
     {

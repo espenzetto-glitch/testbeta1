@@ -1,6 +1,7 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Numerics;
 using Raylib_cs;
+using SharpEngine.Graphics3D;
 using SpacetimeDB.Types;
 using Rl = Raylib_cs.Raylib;
 
@@ -53,11 +54,14 @@ public sealed class GameUi
     string _sel = "", _confirm = "", _msg = "", _name = NetClient.PlayerName; double _msgT;
     ulong _target; string _targetPlayerIdentity = ""; long _lastMove, _lastAtk;
     Win? _drag; Vector2 _dOff; string _chat = ""; bool _chatFocus;
+    bool _plots, _myPlotsOnly;
+    string _selectedPlotId = "";
+    int _plotScroll;
 
     public GameUi()
     {
         Add("player", 280, 74, false); Add("target", 280, 74, false); Add("bar", 594, 72, false);
-        Add("spell", 360, 460, true); Add("admin", 760, 530, true); Add("menu", 330, 34, false); Add("chat", 420, 220, false);
+        Add("spell", 360, 460, true); Add("admin", 760, 530, true); Add("menu", 410, 34, false); Add("chat", 420, 220, false); Add("plots", 640, 500, true);
     }
     void Add(string n, float w, float h, bool title) { _w[n] = new Win { Name = n, W = w, H = h, TitleDrag = title }; _order.Add(n); }
 
@@ -134,6 +138,7 @@ public sealed class GameUi
                     case "target": w.X = sw / 2f + 10; w.Y = 10; break;
                     case "bar": w.X = (sw - w.W) / 2f; w.Y = sh - w.H - 24; break;
                     case "spell": w.X = 20; w.Y = 90; break;
+                    case "plots": w.X = Math.Max(20, (sw - w.W) * 0.5f); w.Y = Math.Max(45, (sh - w.H) * 0.5f); break;
                     case "admin": w.X = (sw - w.W) / 2f; w.Y = 60; break;
                     case "menu": w.X = 10; w.Y = sh - 44; break;
                     case "chat": w.X = 10; w.Y = sh - 290; break;
@@ -357,9 +362,10 @@ public sealed class GameUi
         if (admin && Rl.IsKeyPressed(KeyboardKey.F10)) _admin = !_admin;
         if (inWorld && _rebind < 0 && Rl.IsKeyPressed(KeyboardKey.B)) _spell = !_spell;
         if (!inWorld) _spell = false;
+        if (!inWorld) _plots = false;
 
         _w["player"].Show = _w["target"].Show = _w["bar"].Show = inWorld;
-        _w["chat"].Show = inWorld; _w["spell"].Show = _spell; _w["admin"].Show = _admin; _w["menu"].Show = true;
+        _w["chat"].Show = inWorld; _w["spell"].Show = _spell; _w["admin"].Show = _admin; _w["menu"].Show = true; _w["plots"].Show = _plots;
         HandleDrag(sw, sh);
         Plain();
 
@@ -397,6 +403,7 @@ public sealed class GameUi
             Begin(_w["target"]); DrawTargetFrame(net, me!); End();
             Begin(_w["bar"]); DrawActionBar(net, me!); End();
             Begin(_w["chat"]); DrawChat(net); End();
+            if (_plots) { Begin(_w["plots"]); DrawPlotMarketplace(net, me!); End(); }
             if (_spell) { Begin(_w["spell"]); DrawSpellbook(net, me!, learned); End(); }
         }
         else DrawEnter(net, sw, sh);
@@ -598,8 +605,8 @@ public sealed class GameUi
     void DrawMenu(bool inWorld, bool admin)
     {
         var w = _w["menu"];
-        var labels = new List<string> { "Spells", "Edit UI", "Log out" };
-        if (admin) labels.Insert(1, "Admin");
+        var labels = new List<string> { "Spells", "Plots", "Edit UI", "Log out" };
+        if (admin) labels.Insert(2, "Admin");
         w.W = 10 + labels.Count * 80;
         Begin(w);
         Panel(new Rectangle(0, 0, w.W, 34), null);
@@ -607,10 +614,11 @@ public sealed class GameUi
         {
             string l = labels[i];
             bool on = l != "Spells" || inWorld;
-            bool active = (l == "Spells" && _spell) || (l == "Admin" && _admin) || (l == "Edit UI" && _edit);
+            bool active = (l == "Spells" && _spell) || (l == "Plots" && _plots) || (l == "Admin" && _admin) || (l == "Edit UI" && _edit);
             if (Btn(new Rectangle(8 + i * 80, 5, 76, 24), l, on, active))
             {
                 if (l == "Spells") _spell = !_spell;
+                else if (l == "Plots") _plots = !_plots;
                 else if (l == "Admin") _admin = !_admin;
                 else if (l == "Edit UI") _edit = !_edit;
                 else _logoutReq = true;
@@ -619,6 +627,154 @@ public sealed class GameUi
         End();
     }
 
+    // WORLD PLOTS / RUNTIME HUD BEGIN
+    // This window is rendered by GameUi.Frame, the same Play Mode path as player,
+    // target, action bar, chat and spellbook. It reuses NetClient's existing subscription.
+    void DrawPlotMarketplace(NetClient net, PlayerCharacter me)
+    {
+        var win = new Rectangle(0, 0, 640, 500);
+        Panel(win, "RIFTWORLD / PLOT MARKETPLACE   (MENU: PLOTS)");
+        if (Btn(new Rectangle(win.Width - 30, 4, 22, 22), "X")) { _plots = false; return; }
+
+        var connection = net.Conn;
+        if (connection is null || !net.Ready)
+        {
+            Rl.DrawText("Connect to RiftWorld to browse player plots.", 18, 48, 15, CDim);
+            return;
+        }
+        List<WorldPlotParcel> allPlots;
+        try
+        {
+            allPlots = connection.Db.WorldPlotParcel.Iter()
+                .OrderBy(p => p.PlotId, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Rl.DrawText("Could not load plots: " + (ex.Message.Length > 64 ? ex.Message.Substring(0, 64) : ex.Message), 18, 48, 13, CRed);
+            return;
+        }
+
+        bool Mine(WorldPlotParcel p) => p.Owned &&
+            string.Equals(p.Owner.ToString(), net.Identity, StringComparison.OrdinalIgnoreCase);
+
+        if (Btn(new Rectangle(12, 38, 112, 25), "ALL PLOTS", !_myPlotsOnly, !_myPlotsOnly))
+        { _myPlotsOnly = false; _plotScroll = 0; }
+        if (Btn(new Rectangle(130, 38, 112, 25), "MY PLOTS", true, _myPlotsOnly))
+        { _myPlotsOnly = true; _plotScroll = 0; }
+
+        var plots = (_myPlotsOnly ? allPlots.Where(Mine) : allPlots).ToList();
+        Rl.DrawText(plots.Count + " PLOTS", 252, 44, 12, CGold);
+        Rl.DrawText("YOUR GOLD  " + me.Gold.ToString(CultureInfo.InvariantCulture), 420, 44, 13, CGold);
+
+        var list = new Rectangle(12, 70, 276, 416);
+        var detail = new Rectangle(300, 70, 328, 416);
+        Rl.DrawRectangleRec(list, CDark);
+        Rl.DrawRectangleLinesEx(list, 1, CGoldDim);
+        Rl.DrawRectangleRec(detail, CDark);
+        Rl.DrawRectangleLinesEx(detail, 1, CGoldDim);
+        Rl.DrawText("LAND DIRECTORY", 22, 78, 12, CGold);
+        Rl.DrawText("PLOT DETAILS", 310, 78, 12, CGold);
+
+        const int perPage = 12;
+        if (Hit(list) && !_edit) _plotScroll -= (int)_wheel;
+        _plotScroll = Math.Clamp(_plotScroll, 0, Math.Max(0, plots.Count - perPage));
+        if (plots.Count == 0)
+        {
+            Rl.DrawText(_myPlotsOnly ? "You do not own any plots yet." : "No plots have been created yet.", 22, 116, 13, CDim);
+        }
+
+        for (int i = 0; i < perPage && i + _plotScroll < plots.Count; i++)
+        {
+            var plot = plots[i + _plotScroll];
+            var row = new Rectangle(list.X + 5, list.Y + 27 + i * 31, list.Width - 10, 28);
+            bool selected = string.Equals(_selectedPlotId, plot.PlotId, StringComparison.Ordinal);
+            if (selected) Rl.DrawRectangleRec(row, CBtnOn);
+            else if (Hit(row)) Rl.DrawRectangleRec(row, CBtnHot);
+
+            string id = plot.PlotId.Length > 22 ? plot.PlotId.Substring(0, 20) + ".." : plot.PlotId;
+            string state = Mine(plot) ? "YOURS" : plot.Owned ? "OWNED" : plot.IsLocked ? "LOCKED" : plot.IsForSale ? "SALE" : "OFF";
+            Rl.DrawText(id, (int)row.X + 6, (int)row.Y + 3, 12, selected ? CGold : CTxt);
+            Rl.DrawText(state, (int)(row.X + row.Width - 56), (int)row.Y + 3, 11,
+                Mine(plot) ? CGreen : (plot.IsForSale && !plot.IsLocked && !plot.Owned) ? CGold : CDim);
+            if (_lmb && Hit(row)) _selectedPlotId = plot.PlotId;
+        }
+
+        var selectedPlot = plots.FirstOrDefault(p =>
+            string.Equals(p.PlotId, _selectedPlotId, StringComparison.Ordinal));
+        if (selectedPlot is null && plots.Count > 0)
+        {
+            selectedPlot = plots[0];
+            _selectedPlotId = selectedPlot.PlotId;
+        }
+
+        if (selectedPlot is null)
+            Rl.DrawText("Select a plot to inspect its price, owner, scene and bounds.", 312, 110, 12, CDim);
+        else
+        {
+            bool mine = Mine(selectedPlot);
+            int objectCount = connection.Db.WorldPlotObject.Iter()
+                .Count(o => string.Equals(o.PlotId, selectedPlot.PlotId, StringComparison.Ordinal));
+            float y = 108;
+            void Line(string label, string value, Color? color = null)
+            {
+                Rl.DrawText(label, 312, (int)y, 11, CDim);
+                string shown = value.Length > 39 ? value.Substring(0, 36) + "..." : value;
+                Rl.DrawText(shown, 418, (int)y, 12, color ?? CTxt);
+                y += 27;
+            }
+
+            Rl.DrawText(selectedPlot.PlotId, 312, 98, 17, CGold);
+            y = 130;
+            Line("SCENE", selectedPlot.SceneId);
+            Line("OWNER", mine ? "YOU" : selectedPlot.Owned ? selectedPlot.Owner.ToString() : "UNOWNED", mine ? CGreen : CTxt);
+            Line("PRICE", selectedPlot.Price.ToString(CultureInfo.InvariantCulture) + " GOLD", CGold);
+            Line("SALE STATUS", selectedPlot.IsLocked ? "LOCKED" : selectedPlot.IsForSale ? "FOR SALE" : "NOT FOR SALE");
+            Line("OBJECTS", objectCount + " / " + selectedPlot.MaxObjects);
+            Line("REVISION", selectedPlot.Revision.ToString(CultureInfo.InvariantCulture));
+            Line("X BOUNDS", selectedPlot.MinX.ToString("0.##", CultureInfo.InvariantCulture) + " .. " + selectedPlot.MaxX.ToString("0.##", CultureInfo.InvariantCulture));
+            Line("Y BOUNDS", selectedPlot.MinY.ToString("0.##", CultureInfo.InvariantCulture) + " .. " + selectedPlot.MaxY.ToString("0.##", CultureInfo.InvariantCulture));
+            Line("Z BOUNDS", selectedPlot.MinZ.ToString("0.##", CultureInfo.InvariantCulture) + " .. " + selectedPlot.MaxZ.ToString("0.##", CultureInfo.InvariantCulture));
+
+            bool canBuy = !selectedPlot.Owned && selectedPlot.IsForSale && !selectedPlot.IsLocked;
+            if (Btn(new Rectangle(312, 394, 300, 30), "BUY PLOT  /  " + selectedPlot.Price + " GOLD", canBuy))
+            {
+                try
+                {
+                    // The existing player NetClient owns this subscription and identity.
+                    // The server reducer remains authoritative for price, gold and ownership.
+                    connection.Reducers.PurchaseWorldPlot(selectedPlot.PlotId);
+                    Say("Purchase request sent for " + selectedPlot.PlotId + ". Waiting for server confirmation.");
+                }
+                catch (Exception ex) { Say("Purchase failed to submit: " + ex.Message); }
+            }
+
+            bool sceneExists = SceneManager.Exists(selectedPlot.SceneId);
+            bool sceneInBuild = SceneManager.BuildScenes.Any(s =>
+                string.Equals(s, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase));
+            bool canVisit = !selectedPlot.IsLocked || mine;
+            if (sceneExists && sceneInBuild)
+            {
+                if (Btn(new Rectangle(312, 432, 300, 30),
+                    string.Equals(SceneManager.CurrentName, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase)
+                        ? "ALREADY IN THIS SCENE" : "ENTER PLOT SCENE",
+                    canVisit && !string.Equals(SceneManager.CurrentName, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    SceneManager.LoadScene(selectedPlot.SceneId);
+                    Say("Loading plot scene " + selectedPlot.SceneId + ".");
+                }
+            }
+            else
+            {
+                string why = !sceneExists ? "SCENE FILE NOT PRESENT ON THIS CLIENT" : "SCENE NOT INCLUDED IN BUILD SETTINGS";
+                Rl.DrawText(why, 312, 441, 10, CRed);
+            }
+        }
+
+        Rl.DrawText("Purchases are validated by SpacetimeDB. Scene entry requires the scene asset in this client build.",
+            16, 472, 10, CDim);
+    }
+    // WORLD PLOTS / RUNTIME HUD END
     void DrawEditOverlay(int sw, int sh)
     {
         Plain();

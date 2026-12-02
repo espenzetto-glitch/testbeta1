@@ -1,0 +1,9 @@
+PACKAGE CONTENTS
+- Install/INSTALL-WorldPlotCSharp15PerPlotScenes.ps1
+- Source/Game3DWorldPlotCommandDispatcher.cs
+- BUILD-AND-TEST.ps1
+- README.md
+
+Target branch: espenzetto-glitch/testbeta1 / beta1a
+Patch model: exact-anchor additive edits with timestamped backups.
+No GitHub commit or Maincloud publish is performed.

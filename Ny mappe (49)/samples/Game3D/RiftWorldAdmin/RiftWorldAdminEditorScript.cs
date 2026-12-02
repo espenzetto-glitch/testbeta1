@@ -13,9 +13,10 @@ namespace Game3D;
 /// </summary>
 public sealed class RiftWorldAdminEditorScript : EditorScript
 {
-    private enum Page { Overview, World, Abilities, Players, Monsters, Rifts, Inventory, Events, WorldStream }
+    private enum Page { Overview, World, Abilities, Players, Monsters, Rifts, Inventory, Events, WorldStream, PlotMarketplace, PlotDebugger }
 
     private EditorApi? _editor;
+    private FloatingPanel? _worldPlotsWindow;
     private GameObject? _host;
     private Page _page;
     private int _spatialMode; // 0 = 2D XY, 1 = 3D XZ (server Y field maps to scene Z)
@@ -82,7 +83,14 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
             _page = Page.Overview;
             ReSelectAdminObject();
             editor.Say("RiftWorld Manager opened.");
+        });        editor.AddToolbarButton("Plots", _ =>
+        {
+            _page = Page.PlotMarketplace;
+            ReSelectAdminObject();
+            editor.Say("World Plot Marketplace opened.");
         });
+        editor.AddCommand("RiftWorld Manager / Plot Marketplace", _ => _page = Page.PlotMarketplace);
+        editor.AddCommand("RiftWorld Manager / Plot Physical Debugger", _ => _page = Page.PlotDebugger);
         editor.AddCommand("RiftWorld Manager / Dashboard", _ => _page = Page.Overview);
         editor.AddCommand("RiftWorld Manager / World Settings", _ => _page = Page.World);
         editor.AddCommand("RiftWorld Manager / WorldStream", _ => _page = Page.WorldStream);
@@ -92,7 +100,20 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         // The full manager remains visible in the Inspector. The selected helper object
         // also exposes the original RiftWorldAdminComponent-style request controls.
         editor.AddPanel("RIFTWORLD ONLINE  /  ADMIN MANAGER", DrawManager);
-        editor.AddPanel("RIFTWORLD PLOTS  /  LAND & BUILDING", WorldPlotsGame3DIntegration.DrawPanel);
+        // A real floating workspace makes plots discoverable without scrolling the Inspector.
+        // The engine restores its saved position, size and visibility automatically.
+        _worldPlotsWindow = editor.AddFloatingPanel(
+            "WORLD PLOTS  /  LAND & BUILDING",
+            WorldPlotsGame3DIntegration.DrawPanel,
+            width: 620f,
+            height: 720f);
+
+        editor.AddToolbarButton("World Plots", _ => OpenWorldPlots());
+        editor.AddCommand("RiftWorld Manager / World Plots", _ => OpenWorldPlots());
+        editor.AddShortcut(KeyboardKey.F9, _ => OpenWorldPlots(), name: "Open World Plots");
+
+        // Keep the previous Inspector section as a fallback, collapsed to avoid duplicate UI.
+        editor.AddPanel("RIFTWORLD PLOTS  /  LAND & BUILDING", WorldPlotsGame3DIntegration.DrawPanel).Collapsed = true;
         editor.AddObjectInspector<RiftWorldAdminComponent>(
             "RiftWorldAdminComponent", (ui, go) => DrawComponentControls(ui, go.GetComponent<RiftWorldAdminComponent>()));
 
@@ -114,6 +135,18 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         if (_editor is not null) EnsureAdminObject(_editor);
     }
 
+    private void OpenWorldPlots()
+    {
+        if (_worldPlotsWindow is null)
+        {
+            _editor?.Say("World Plots window is not registered. Reload Editor Scripts and try again.");
+            return;
+        }
+
+        _worldPlotsWindow.Visible = true;
+        _worldPlotsWindow.Collapsed = false;
+        _editor?.Say("World Plots window opened. Use the toolbar button or F9 to reopen it later.");
+    }
     private void EnsureAdminObject(EditorApi editor)
     {
         var host = editor.World.Objects.FirstOrDefault(o =>
@@ -165,6 +198,7 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         ui.Label("DATABASE  " + RiftWorldAdminSession.DatabaseName);
         ui.Label("STATUS  " + RiftWorldAdminSession.StatusText);
         ui.Label("ADMIN ID  " + ShortIdentity(RiftWorldAdminSession.Identity));
+        if (ui.Button("OPEN WORLD PLOTS / LAND & BUILDING")) OpenWorldPlots();
         if (!string.IsNullOrWhiteSpace(RiftWorldAdminSession.LastError))
             ui.Dim("LAST ERROR  " + RiftWorldAdminSession.LastError);
 
@@ -184,6 +218,9 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         if (nav >= 0) _page = (Page)(nav + 4);
         nav = ui.Buttons("WORLDSTREAM  /  SCENE SYNC");
         if (nav >= 0) _page = Page.WorldStream;
+        nav = ui.Buttons("PLOT MARKETPLACE", "PHYSICAL DEBUGGER");
+        if (nav == 0) _page = Page.PlotMarketplace;
+        if (nav == 1) _page = Page.PlotDebugger;
         ui.Separator();
 
         switch (_page)
@@ -197,6 +234,8 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
             case Page.Inventory: DrawInventoryPage(ui); break;
             case Page.Events: DrawEventsPage(ui); break;
             case Page.WorldStream: EditorExtensions.DrawAdminManagerPage("WORLDSTREAM", ui); break;
+            case Page.PlotMarketplace: WorldPlotsGame3DIntegration.DrawPanel(ui); break;
+            case Page.PlotDebugger: WorldPlotsGame3DIntegration.DrawDebuggerPanel(ui); break;
         }
 
         ui.Separator();

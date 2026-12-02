@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -7,6 +7,8 @@ using System.Numerics;
 using System.Reflection;
 using Raylib_cs;
 using RiftWorld.Net;
+using RiftWorld.WorldPlots.Runtime;
+using RiftWorld.WorldPlots;
 using SharpEngine.Graphics3D;
 using SharpEngine.Graphics3D.Editor;
 using SpacetimeDB.Types;
@@ -21,13 +23,17 @@ namespace Game3D;
 /// </summary>
 public static class WorldPlotsGame3DIntegration
 {
+    private static EditorApi? _lastEditor;
     private static string _activeScene = "MainScene";
+    // WORLD_PLOT_CSHARP15_PER_PLOT_SCENES_V1
+    private static World? _commandWorld;
+    private static WorldPlotCommandBridge<WorldPlotCommand>? _commandBridge;
     private static string _selectedPlotId = "";
     private static string _status = "Waiting for RiftWorld subscription.";
 
     // Admin create-plot draft.
     private static string _newPlotId = "plot-001";
-    private static string _newSceneId = "MainScene";
+    private static string _newSceneId = "Plot_plot-001";
     private static string _minX = "-10";
     private static string _minY = "-2";
     private static string _minZ = "-10";
@@ -70,8 +76,18 @@ public static class WorldPlotsGame3DIntegration
     /// </summary>
     public static void Tick(EditorApi? editor)
     {
-        if (editor is null || !RiftWorldAdminSession.IsSubscribed)
+        if (editor is null)
             return;
+        _lastEditor = editor;
+        if (!RiftWorldAdminSession.IsSubscribed)
+            return;
+
+        if (!ReferenceEquals(_commandWorld, editor.World) || _commandBridge is null)
+        {
+            _commandWorld = editor.World;
+            _commandBridge = new WorldPlotCommandBridge<WorldPlotCommand>(
+                new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand));
+        }
 
         DbConnection? connection = RiftWorldAdminSession.Connection;
         if (connection is null)
@@ -90,20 +106,51 @@ public static class WorldPlotsGame3DIntegration
 
     public static void DrawPanel(PanelBuilder ui)
     {
-        ui.Heading("RIFTWORLD  /  PERSISTENT PLAYER PLOTS");
-        ui.Dim("SERVER-AUTHORITATIVE LAND OWNERSHIP  ·  SAVED BUILD OBJECTS  ·  MULTIPLAYER CACHE");
-        ui.Label("SCENE  " + _activeScene);
+        ui.Heading("WORLD PLOTS  /  LAND & BUILDING");
+        ui.Dim("PERSISTENT PLAYER LAND  ·  SAVED BUILD OBJECTS  ·  SHARED MULTIPLAYER WORLD");
+        ui.Label("ACTIVE SCENE  " + _activeScene);
         ui.Label("ADMIN SESSION  " + RiftWorldAdminSession.StatusText);
+        ui.Label("ADMIN IDENTITY CHECK  " + (RiftWorldAdminSession.CanAdmin
+            ? "MATCH / ACTIONS ENABLED"
+            : RiftWorldAdminSession.IsConnected ? "MISMATCH / READ-ONLY" : "WAITING FOR CONNECTION"));
         ui.Label("PLAYER SESSION  " + (NetClient.Current?.Status ?? "Not started"));
         ui.Dim(_status);
 
         DbConnection? adminConnection = RiftWorldAdminSession.Connection;
-        if (adminConnection is null || !RiftWorldAdminSession.IsSubscribed)
+        if (!RiftWorldAdminSession.IsConnected || !RiftWorldAdminSession.IsSubscribed || adminConnection is null)
         {
-            ui.Dim("Waiting for the existing RiftWorld admin/editor table subscription.");
+            if (!RiftWorldAdminSession.IsConnected)
+            {
+                ui.Separator();
+                ui.Heading("ADMIN CONNECTION");
+                ui.Dim("The existing RiftWorld editor connection is offline. Plot data will appear after it reconnects and subscribes.");
+                if (ui.Button("CONNECT / RETRY ADMIN SESSION"))
+                    RiftWorldAdminSession.RetryConnection();
+            }
+            else
+            {
+                ui.Separator();
+                ui.Heading("SYNCHRONIZING WORLD DATA");
+                ui.Dim("Connected to SpacetimeDB. Waiting for the shared table subscription to finish.");
+                ui.Dim("The plot manager reuses the existing RiftWorld connection; it does not create a second connection.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(RiftWorldAdminSession.LastError))
+                ui.Dim("LAST ERROR  " + RiftWorldAdminSession.LastError);
             return;
         }
 
+        if (!RiftWorldAdminSession.CanAdmin)
+        {
+            ui.Separator();
+            ui.Heading("READ-ONLY MODE");
+            ui.Dim("This client identity does not match RIFTWORLD_ADMIN_IDENTITY. Plot data can be viewed, but admin controls stay disabled.");
+            ui.Dim("The server-side reducers remain the final authority and still validate every requested operation.");
+        }
+        else
+        {
+            ui.Dim("Admin client identity check passed. The server still validates each admin request.");
+        }
         List<WorldPlotParcel> plots;
         try
         {
@@ -122,7 +169,11 @@ public static class WorldPlotsGame3DIntegration
         ui.Heading("AVAILABLE LAND / PLOT DIRECTORY");
         ui.Label("PLOTS  " + plots.Count.ToString(CultureInfo.InvariantCulture));
         if (plots.Count == 0)
-            ui.Dim("No plots have been created yet. An authorized administrator can create the first parcel below.");
+        {
+            ui.Dim(RiftWorldAdminSession.CanAdmin
+                ? "No plots exist yet. Create the first parcel in the administrator section below."
+                : "No plots exist yet. An administrator must create the first parcel; this session is currently read-only.");
+        }
 
         foreach (WorldPlotParcel plot in plots.Take(40))
         {
@@ -155,6 +206,65 @@ public static class WorldPlotsGame3DIntegration
         }
     }
 
+    /// <summary>Dedicated 3D physical debugger page for database-backed plot scenes.</summary>
+    public static void DrawDebuggerPanel(PanelBuilder ui)
+    {
+        ui.Heading("RIFTWORLD  /  PLOT PHYSICAL DEBUGGER");
+        ui.Dim("INSPECT NATIVE SCENES, WORLDMAP CELLS, STREAMING STATE, BOUNDS AND DATABASE OBJECT POSITIONS");
+
+        EditorApi? editor = _lastEditor;
+        DbConnection? connection = RiftWorldAdminSession.Connection;
+        if (editor is null)
+        {
+            ui.Dim("Open the Game3D editor and wait for RiftWorldAdminEditorScript to register.");
+            return;
+        }
+        if (connection is null || !RiftWorldAdminSession.IsSubscribed)
+        {
+            ui.Dim("Waiting for the existing RiftWorld admin/editor database subscription.");
+            return;
+        }
+
+        List<WorldPlotParcel> plots = connection.Db.WorldPlotParcel.Iter()
+            .OrderBy(p => p.SceneId, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(p => p.PlotId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        int forSale = plots.Count(p => p.IsForSale && !p.Owned && !p.IsLocked);
+        int owned = plots.Count(p => p.Owned);
+        int locked = plots.Count(p => p.IsLocked);
+        ui.Label($"TOTAL PLOTS  {plots.Count}  Â·  FOR SALE  {forSale}  Â·  OWNED  {owned}  Â·  LOCKED  {locked}");
+        ui.Label("EDITOR SCENE  " + SceneManager.CurrentName);
+
+        if (plots.Count == 0)
+        {
+            ui.Dim("No WorldPlotParcel rows are currently subscribed.");
+            return;
+        }
+
+        WorldPlotParcel? selected = plots.FirstOrDefault(p =>
+            string.Equals(p.PlotId, _selectedPlotId, StringComparison.Ordinal));
+        if (selected is null)
+        {
+            selected = plots[0];
+            _selectedPlotId = selected.PlotId;
+        }
+
+        ui.Separator();
+        ui.Heading("PLOT / SCENE SELECTOR");
+        foreach (WorldPlotParcel plot in plots.Take(40))
+        {
+            string state = plot.Owned ? "OWNED" : plot.IsLocked ? "LOCKED" : plot.IsForSale ? "FOR SALE" : "NOT LISTED";
+            ui.Label($"{plot.PlotId}  Â·  {plot.SceneId}  Â·  {state}");
+            if (ui.Button("INSPECT  " + plot.PlotId))
+                _selectedPlotId = plot.PlotId;
+        }
+
+        selected = plots.FirstOrDefault(p => string.Equals(p.PlotId, _selectedPlotId, StringComparison.Ordinal));
+        if (selected is not null)
+            WorldPlotPhysicalDebugger.DrawPanel(ui, editor.World, connection, selected,
+                (plotId, sceneId) => DispatchCommand(new OpenPlotScene(plotId, sceneId)));
+    }
     private static void DrawSelectedPlot(PanelBuilder ui, WorldPlotParcel plot, DbConnection adminConnection)
     {
         ui.Separator();
@@ -163,6 +273,8 @@ public static class WorldPlotsGame3DIntegration
         ui.Label("OWNER  " + (plot.Owned ? plot.Owner.ToString() : "Unowned"));
         ui.Label($"BOUNDS  X[{plot.MinX}, {plot.MaxX}]  Y[{plot.MinY}, {plot.MaxY}]  Z[{plot.MinZ}, {plot.MaxZ}]");
         ui.Label($"OBJECTS LIMIT  {plot.MaxObjects}  ·  REVISION  {plot.Revision}");
+        if (ui.Button("OPEN PLOT SCENE IN SHARPENGINE EDITOR"))
+            DispatchCommand(new OpenPlotScene(plot.PlotId, plot.SceneId));
 
         NetClient? net = NetClient.Current;
         if (net is not null && net.Ready && net.Conn is not null)
@@ -177,7 +289,7 @@ public static class WorldPlotsGame3DIntegration
                 {
                     try
                     {
-                        net.Conn.Reducers.PurchaseWorldPlot(plot.PlotId);
+                        DispatchCommand(new BuyPlot(plot.PlotId));
                         _status = "PurchaseWorldPlot request sent. Awaiting authoritative table update.";
                     }
                     catch (Exception ex) { SetError("Purchase failed to submit: " + ex.Message); }
@@ -206,7 +318,7 @@ public static class WorldPlotsGame3DIntegration
                 {
                     try
                     {
-                        adminConnection.Reducers.AdminSetWorldPlot(plot.PlotId, _plotForSale, _plotLocked, price);
+                        DispatchCommand(new AdminConfigurePlot(plot.PlotId, _plotForSale, _plotLocked, price));
                         _status = "AdminSetWorldPlot request sent.";
                     }
                     catch (Exception ex) { SetError("Plot settings failed to submit: " + ex.Message); }
@@ -335,11 +447,11 @@ public static class WorldPlotsGame3DIntegration
 
         try
         {
-            connection.Reducers.UpsertWorldPlotObject(
+            DispatchCommand(new UpsertPlotObject(
                 plotId, _objectId.Trim(), _prefabId.Trim(),
-                x, y, z, rx, ry, rz, sx, sy, sz,
+                new PlotTransform(x, y, z, rx, ry, rz, sx, sy, sz),
                 string.IsNullOrWhiteSpace(_jsonData) ? "{}" : _jsonData,
-                expectedRevision);
+                expectedRevision));
             _status = "UpsertWorldPlotObject request sent. Awaiting table replication.";
         }
         catch (Exception ex) { SetError("Object save failed to submit: " + ex.Message); }
@@ -364,7 +476,7 @@ public static class WorldPlotsGame3DIntegration
 
         try
         {
-            connection.Reducers.DeleteWorldPlotObject(plotId, existing.ObjectId, existing.Revision);
+            DispatchCommand(new DeletePlotObject(plotId, existing.ObjectId, checked((long)existing.Revision)));
             _status = "DeleteWorldPlotObject request sent. Awaiting table replication.";
         }
         catch (Exception ex) { SetError("Object delete failed to submit: " + ex.Message); }
@@ -375,7 +487,7 @@ public static class WorldPlotsGame3DIntegration
         ui.Separator();
         ui.Heading("ADMIN  /  CREATE PARCEL");
         ui.Text("Plot ID", ref _newPlotId);
-        ui.Text("Scene ID", ref _newSceneId);
+        ui.Text("Plot Scene Name", ref _newSceneId);
         ui.Text("Minimum X", ref _minX);
         ui.Text("Minimum Y", ref _minY);
         ui.Text("Minimum Z", ref _minZ);
@@ -404,13 +516,37 @@ public static class WorldPlotsGame3DIntegration
 
             try
             {
-                adminConnection.Reducers.CreateWorldPlot(
+                DispatchCommand(new CreatePlotParcel(
                     _newPlotId.Trim(), _newSceneId.Trim(),
-                    minX, minY, minZ, maxX, maxY, maxZ, price, maxObjects);
+                    minX, minY, minZ, maxX, maxY, maxZ, price, maxObjects));
                 _selectedPlotId = _newPlotId.Trim();
                 _status = "CreateWorldPlot request sent.";
             }
             catch (Exception ex) { SetError("Plot creation failed to submit: " + ex.Message); }
+        }
+    }
+
+    private static DbConnection? ResolveBuildConnectionForCommand(string plotId)
+    {
+        DbConnection? admin = RiftWorldAdminSession.Connection;
+        return admin is null ? null : GetBuildConnection(plotId, admin);
+    }
+
+    private static void DispatchCommand(WorldPlotCommand command)
+    {
+        if (_commandBridge is null)
+        {
+            SetError("The C# 15 WorldPlotCommand bridge is not initialized yet.");
+            return;
+        }
+        try
+        {
+            _commandBridge.SendAsync(command).AsTask().GetAwaiter().GetResult();
+            _status = "WorldPlotCommand submitted: " + command.GetType().Name + ". Awaiting authoritative SpacetimeDB table replication.";
+        }
+        catch (Exception ex)
+        {
+            SetError(command.GetType().Name + " failed: " + ex.Message);
         }
     }
 

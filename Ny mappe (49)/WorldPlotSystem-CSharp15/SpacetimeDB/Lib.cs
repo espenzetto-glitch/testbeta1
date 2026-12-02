@@ -47,6 +47,13 @@ public static partial class Module
     {
         [SpacetimeDB.PrimaryKey] public Identity Identity;
     }
+    // Private singleton row holding the real module publisher/owner identity.
+    [SpacetimeDB.Table(Accessor = "WorldPlotModuleOwner", Public = false)]
+    public partial struct WorldPlotModuleOwner
+    {
+        [SpacetimeDB.PrimaryKey] public byte Id;
+        public Identity OwnerIdentity;
+    }
 
     [SpacetimeDB.Table(Accessor = "WorldPlotAudit", Public = true)]
     public partial struct WorldPlotAudit
@@ -167,11 +174,45 @@ public static partial class Module
         Audit(ctx, plotId, "admin_updated", $"sale={isForSale};locked={isLocked};price={price}", plot.Revision);
     }
 
+    // On a new database SpacetimeDB supplies the publisher identity to Init.
+    [SpacetimeDB.Reducer(SpacetimeDB.ReducerKind.Init)]
+    public static void InitializeWorldPlotOwner(ReducerContext ctx)
+    {
+        if (!ctx.Db.WorldPlotModuleOwner.Iter().Any(o => o.Id == 0))
+        {
+            ctx.Db.WorldPlotModuleOwner.Insert(new WorldPlotModuleOwner
+            {
+                Id = 0,
+                OwnerIdentity = ctx.Sender
+            });
+        }
+    }
     [SpacetimeDB.Reducer]
     public static void SeedWorldPlotAdmin(ReducerContext ctx, Identity identity)
     {
-        // Bootstrap must be run by the database owner identity only.
-        if (ctx.Sender != ctx.DatabaseIdentity) throw new Exception("Database owner only.");
-        if (!ctx.Db.WorldPlotAdmin.Iter().Any(a => a.Identity == identity)) ctx.Db.WorldPlotAdmin.Insert(new WorldPlotAdmin { Identity = identity });
+        // Existing database migration: this database predates the private owner table.
+        // Only the verified database publisher identity may create the first owner row.
+        if (!ctx.Db.WorldPlotModuleOwner.Iter().Any(o => o.Id == 0))
+        {
+            if (!System.String.Equals(
+                    ctx.Sender.ToString(),
+                    "c2008cbaa3fae2378212f005d46fe4bc8bc83bc309760b37fa3fe93a61b886ca",
+                    System.StringComparison.OrdinalIgnoreCase))
+            {
+                throw new System.Exception("Only the existing database owner can initialize WorldPlot administration.");
+            }
+
+            ctx.Db.WorldPlotModuleOwner.Insert(new WorldPlotModuleOwner
+            {
+                Id = 0,
+                OwnerIdentity = ctx.Sender
+            });
+        }
+
+        if (!ctx.Db.WorldPlotModuleOwner.Iter().Any(o => o.Id == 0 && o.OwnerIdentity == ctx.Sender))
+            throw new System.Exception("Database owner only.");
+
+        if (!ctx.Db.WorldPlotAdmin.Iter().Any(a => a.Identity == identity))
+            ctx.Db.WorldPlotAdmin.Insert(new WorldPlotAdmin { Identity = identity });
     }
 }

@@ -25,7 +25,11 @@ public union WorldPlotCommand(
     SetPlotPrice,
     SetPlotBounds,
     RefreshPlotChunk,
-    RollbackPlotRevision);
+    RollbackPlotRevision,
+    CreatePlotParcel,
+    AdminConfigurePlot,
+    UpsertPlotObject,
+    OpenPlotScene);
 
 public sealed record BuyPlot(string PlotId);
 public sealed record PlacePlotObject(string PlotId, string ObjectId, string PrefabId, PlotTransform Transform, string JsonData);
@@ -41,6 +45,10 @@ public sealed record SetPlotPrice(string PlotId, long Price);
 public sealed record SetPlotBounds(string PlotId, PlotBounds Bounds);
 public sealed record RefreshPlotChunk(string SceneId, int ChunkX, int ChunkZ);
 public sealed record RollbackPlotRevision(string PlotId, long TargetRevision);
+public sealed record CreatePlotParcel(string PlotId, string SceneName, float MinX, float MinY, float MinZ, float MaxX, float MaxY, float MaxZ, ulong Price, uint MaxObjects);
+public sealed record AdminConfigurePlot(string PlotId, bool IsForSale, bool IsLocked, ulong Price);
+public sealed record UpsertPlotObject(string PlotId, string ObjectId, string PrefabId, PlotTransform Transform, string JsonData, ulong ExpectedRevision);
+public sealed record OpenPlotScene(string PlotId, string SceneId);
 
 public sealed record WorldPlotExecution(bool Success, string Code, string Message, long Revision = 0)
 {

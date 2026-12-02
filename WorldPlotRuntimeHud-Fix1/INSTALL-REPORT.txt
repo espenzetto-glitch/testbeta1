@@ -1,0 +1,6 @@
+Target: Game3D GameUi.cs
+Issue: Raylib-cs DrawText call used float X coordinate in plot status row.
+Fix: Explicitly convert combined row X coordinate to int.
+Scope: One exact anchored source replacement; timestamped backup.
+Unchanged: All other GameUi behavior, NetClient connection, reducers, existing HUDs and editor integrations.
+Validation: PowerShell installer text created; not executed on the user's Windows installation. User must rebuild.

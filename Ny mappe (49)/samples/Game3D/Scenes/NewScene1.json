@@ -159,6 +159,196 @@
           }
         }
       ]
+    },
+    {
+      "name": "Scene Components",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminFrameDriver",
+          "properties": {
+            "Enabled": true
+          }
+        }
+      ],
+      "scene": true
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Local Player - Espenj-mp-a",
+      "active": true,
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c200c4b8c8124779ccc3cd718f9a5156712f6842a571353b5f0bf37a8f70e2c5",
+            "Scene": "NewScene1",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 1,
+            "ChunkY": 0,
+            "OwnerIdentity": "C200C4B8C8124779CCC3CD718F9A5156712F6842A571353B5F0BF37A8F70E2C5",
+            "IsLocalPlayer": true,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Espenj-mp-b",
+      "active": true,
+      "position": [
+        -0.29430538,
+        0.9,
+        -7.7424154
+      ],
+      "rotation": [
+        0,
+        4.620001,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              205,
+              145,
+              70,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2006eb3eae9d62578a8e95cfd58e97174b1089241cbf2855b8902bc5dfa3186",
+            "Scene": "NewScene1",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 1,
+            "ChunkY": 0,
+            "OwnerIdentity": "C2006EB3EAE9D62578A8E95CFD58E97174B1089241CBF2855B8902BC5DFA3186",
+            "IsLocalPlayer": false,
+            "LoadedFromDatabase": true
+          }
+        }
+      ]
     }
   ]
 }

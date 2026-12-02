@@ -74,6 +74,7 @@ int height = player ? cfg.WindowHeight : 720;
 
 var net = new NetClient();
 net.Connect();
+world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotPhysicalDebuggerOverlay.Draw3D(renderWorld, net, camera);
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
 
@@ -119,6 +120,8 @@ void DrawHud(World w)
     worldStream.Tick(w, net, SceneManager.CurrentName);
 
     ui.Frame(net);
+    global::Game3D.WorldPlotMultiplayerProbe.Draw(net);
+    global::Game3D.WorldPlotPhysicalDebuggerOverlay.DrawOverlay();
 
     RiftWorldAdminHud.Draw(w);
     if (SharpEngine.Graphics3D.Editor.AdminEditor.Visible) return; // the editor has its own panels

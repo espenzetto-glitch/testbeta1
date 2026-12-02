@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>$(SharpTfm)</TargetFramework>
@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- Scripts/*.cs are compiled by the in-game code editor while the game runs, not by dotnet build -->
     <Compile Remove="Scripts/**" />
+    <!-- Keep timestamped source backups on disk, but never compile backup copies. -->
+    <Compile Remove="Backups/**/*.cs" />
     <None Remove="Scripts/**" />
   </ItemGroup>
   <ItemGroup>
@@ -32,4 +34,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\WorldPlotSystem\IntegrationKit\src\WorldPlotIntegration\WorldPlotIntegration.csproj" />
   </ItemGroup>
-</Project>
+  <ItemGroup Label="WorldPlotMultiplayerProbe explicit Compile inclusion">
+    <!-- Remove the implicit glob item first, then include this source exactly once. -->
+    <Compile Remove="WorldPlotMultiplayerProbe.cs" />
+    <Compile Include="WorldPlotMultiplayerProbe.cs" />
+  </ItemGroup></Project>

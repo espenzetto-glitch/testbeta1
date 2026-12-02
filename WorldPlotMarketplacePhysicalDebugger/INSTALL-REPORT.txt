@@ -1,0 +1,11 @@
+Package: WorldPlotMarketplacePhysicalDebugger
+Purpose: Add explicit marketplace and physical 3D plot diagnostics UI to Game3D.
+Target: Existing WorldPlotCSharp15PerPlotScenes integration on branch beta1a.
+
+Source files:
+- Install/INSTALL-WorldPlotMarketplacePhysicalDebugger.ps1
+- Source/WorldPlotPhysicalDebugger.cs
+- README.md
+
+No database schema changes. No generated reducer bindings replaced. No connection lifecycle replaced.
+Runtime tests and compilation must be performed on the Windows target repository.
