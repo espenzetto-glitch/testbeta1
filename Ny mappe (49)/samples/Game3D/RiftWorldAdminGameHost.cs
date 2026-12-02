@@ -61,6 +61,7 @@ public sealed class RiftWorldAdminGameHost : IDisposable
             .OnConnect((conn, identity, token) =>
             {
                 SaveAuthToken(token);
+                Game3D.RiftWorldAdminSession.AttachSharedConnection(conn, identity.ToString());
                 Console.WriteLine("[RIFTWORLD CONNECTED] Identity: " + identity);
 
                 _runtime = new RiftWorldAdminRuntime(conn, Console.WriteLine, driveConnectionFrameTick: false);
@@ -69,22 +70,34 @@ public sealed class RiftWorldAdminGameHost : IDisposable
 
                 // Game3D owns this single all-table subscription. Do not add a second one elsewhere.
                 conn.SubscriptionBuilder()
-                    .OnApplied(_ => Console.WriteLine("[RIFTWORLD] Subscription ready; MMO/admin cache synchronized."))
-                    .OnError((_, error) => Console.WriteLine("[RIFTWORLD SUBSCRIPTION ERROR] " + error.Message))
+                    .OnApplied(_ =>
+                    {
+                        Console.WriteLine("[RIFTWORLD] Subscription ready; MMO/admin cache synchronized.");
+                        Game3D.RiftWorldAdminSession.MarkSharedSubscriptionReady(conn);
+                    })
+                    .OnError((_, error) =>
+                    {
+                        Console.WriteLine("[RIFTWORLD SUBSCRIPTION ERROR] " + error.Message);
+                        Game3D.RiftWorldAdminSession.MarkSharedSubscriptionError(conn, error.Message);
+                    })
                     .SubscribeToAllTables();
             })
             .OnAutomaticReconnect((conn, identity, token) =>
             {
                 SaveAuthToken(token);
+                Game3D.RiftWorldAdminSession.AttachSharedConnection(conn, identity.ToString());
                 Console.WriteLine("[RIFTWORLD RECONNECTED] Identity: " + identity + "; subscriptions are restored by the SDK.");
             })
             .OnConnectError((error, next) =>
             {
                 Console.WriteLine("[RIFTWORLD CONNECTION ERROR] " + error.Message);
+                Game3D.RiftWorldAdminSession.MarkSharedConnectionFailed(error.Message);
             })
             .OnDisconnect((conn, error, next) =>
             {
-                Console.WriteLine("[RIFTWORLD DISCONNECTED] " + (error?.Message ?? "Connection closed"));
+                string reason = error?.Message ?? "Connection closed";
+                Console.WriteLine("[RIFTWORLD DISCONNECTED] " + reason);
+                Game3D.RiftWorldAdminSession.MarkSharedDisconnected(conn, reason);
             })
             .Build();
     }
@@ -128,6 +141,7 @@ public sealed class RiftWorldAdminGameHost : IDisposable
         _runtime = null;
         if (_connection is not null)
         {
+            Game3D.RiftWorldAdminSession.DetachSharedConnection(_connection);
             try { _connection.Disconnect(); }
             catch (Exception ex) { Console.WriteLine("[RIFTWORLD DISCONNECT ERROR] " + ex.Message); }
             _connection = null;

@@ -1,4 +1,4 @@
-﻿
+
 using System.Collections.Generic;
 using System.Linq;
 using SpacetimeDB;
@@ -34,6 +34,7 @@ public static class RiftWorldAdminSession
     private static int _snapshotRevision = -1;
     private static CacheSnapshot _snapshot = new();
     private static Action<string>? _externalLogger;
+    private static bool _sharedConnectionMode;
 
     private static readonly object LogLock = new();
     private static readonly Queue<string> LogQueue = new();
@@ -93,9 +94,101 @@ public static class RiftWorldAdminSession
 
     public static void LogMessage(string message) => Log(message);
 
+    /// <summary>Tell the editor session that Program.cs owns the one admin connection.</summary>
+    public static void UseSharedConnectionMode()
+    {
+        _sharedConnectionMode = true;
+        _startRequested = true;
+        _status = "WAITING FOR SHARED GAME3D CONNECTION";
+        Log("[CONNECTION HUB] Waiting for RiftWorldAdminGameHost; no second admin connection will be opened.");
+    }
+
+    /// <summary>Attach the editor services to the exact DbConnection owned by RiftWorldAdminGameHost.</summary>
+    public static void AttachSharedConnection(DbConnection conn, string identity)
+    {
+        ArgumentNullException.ThrowIfNull(conn);
+        bool alreadyAttached = _sharedConnectionMode && ReferenceEquals(_connection, conn);
+        _sharedConnectionMode = true;
+        _startRequested = true;
+        _connection = conn;
+        _connected = true;
+        _subscribed = false;
+        _identity = identity ?? string.Empty;
+        _authorized = NormalizeIdentity(_identity) == ExpectedAdminIdentity;
+        _status = _authorized ? "CONNECTED / ADMIN" : "CONNECTED / READ ONLY";
+        _lastError = "";
+
+        if (!alreadyAttached)
+        {
+            _admin = new RiftWorldAdminIntegration(conn, Log);
+            _admin.RegisterCallbacks();
+            RegisterCacheCallbacks(conn);
+        }
+
+        Log("[CONNECTION HUB] Editor, WorldPlots and admin services now share the Game3D admin DbConnection. Identity: " + _identity);
+        Log(_authorized
+            ? "[ADMIN AUTH] Shared connection identity matches the configured admin."
+            : "[ADMIN AUTH] Shared connection is connected read-only; configured admin identity does not match.");
+    }
+
+    public static void MarkSharedSubscriptionReady(DbConnection conn)
+    {
+        if (!_sharedConnectionMode || !ReferenceEquals(_connection, conn)) return;
+        _connected = true;
+        _subscribed = true;
+        _status = _authorized ? "ONLINE / ADMIN" : "ONLINE / READ ONLY";
+        _lastError = "";
+        InvalidateCache();
+        Log("[SUBSCRIPTION READY] Shared RiftWorld cache synchronized.");
+    }
+
+    public static void MarkSharedSubscriptionError(DbConnection conn, string error)
+    {
+        if (!_sharedConnectionMode || !ReferenceEquals(_connection, conn)) return;
+        _subscribed = false;
+        _lastError = error ?? "Unknown subscription error";
+        _status = "SUBSCRIPTION ERROR";
+        Log("[SUBSCRIPTION ERROR] " + _lastError);
+    }
+
+    public static void MarkSharedConnectionFailed(string error)
+    {
+        if (!_sharedConnectionMode) return;
+        _connected = false;
+        _subscribed = false;
+        _lastError = error ?? "Unknown connection error";
+        _status = "CONNECTION ERROR";
+        Log("[CONNECTION ERROR] " + _lastError);
+    }
+
+    public static void MarkSharedDisconnected(DbConnection conn, string reason)
+    {
+        if (!_sharedConnectionMode || !ReferenceEquals(_connection, conn)) return;
+        _connected = false;
+        _subscribed = false;
+        _status = "DISCONNECTED";
+        _lastError = reason ?? "Connection closed";
+        Log("[DISCONNECTED] " + _lastError);
+    }
+
+    public static void DetachSharedConnection(DbConnection conn)
+    {
+        if (!_sharedConnectionMode || !ReferenceEquals(_connection, conn)) return;
+        _connection = null;
+        _admin = null;
+        _connected = false;
+        _subscribed = false;
+        _authorized = false;
+        _identity = "";
+        _startRequested = false;
+        _sharedConnectionMode = false;
+        _status = "OFFLINE";
+        Log("[CONNECTION HUB] Shared Game3D admin connection detached.");
+    }
     /// <summary>Starts the connection once. Safe to call on every editor frame.</summary>
     public static void Start()
     {
+        if (_sharedConnectionMode) return;
         if (_startRequested || _connected) return;
         _startRequested = true;
         _status = "CONNECTING";
@@ -195,6 +288,7 @@ public static class RiftWorldAdminSession
     /// <summary>Process WebSocket traffic and reducer/table callbacks; call from the engine thread.</summary>
     public static void FrameTick()
     {
+        if (_sharedConnectionMode) return;
         if (_connection is null) return;
         try { _connection.FrameTick(); }
         catch (Exception ex)
@@ -207,6 +301,11 @@ public static class RiftWorldAdminSession
 
     public static void RetryConnection()
     {
+        if (_sharedConnectionMode)
+        {
+            Log("The shared Game3D admin connection is managed by RiftWorldAdminGameHost and reconnects automatically. Relaunch Game3D to force a fresh connection.");
+            return;
+        }
         if (_connected)
         {
             Log("Already connected. Automatic reconnect is enabled.");
@@ -220,21 +319,48 @@ public static class RiftWorldAdminSession
         Start();
     }
 
-    public static void InitializeAdminEditor() => WithAdmin(a => a.InitializeAdminEditor());
+    public static void InitializeAdminEditor() => ReportCommand(RiftWorldCommandBus.Dispatch(new AdminInitializeEditorCommand()));
     public static void PrintDashboard() => WithAdmin(a => a.PrintDashboard());
     public static void ApplyWorldRules(uint waves, bool bosses, bool respawn, uint damagePercent) =>
-        WithAdmin(a => a.SetWorldRules(waves, bosses, respawn, damagePercent));
-    public static void ToggleBossSpawning() => WithAdmin(a => a.ToggleBossSpawning());
-    public static void ToggleRespawnWaves() => WithAdmin(a => a.ToggleRespawnWaves());
-    public static void SpawnExtraWave() => WithAdmin(a => a.SpawnExtraWave());
-    public static void SetAbilityEnabled(string code, bool enabled) => WithAdmin(a => a.SetAbilityEnabled(code, enabled));
-    public static void ToggleAbility(string code) => WithAdmin(a => a.ToggleAbility(code));
-    public static void LearnAbility(string code) => WithAdmin(a => a.LearnAbility(code));
-    public static void CastAbility(string code, ulong monsterId) => WithAdmin(a => a.CastAbility(code, monsterId));
-    public static void CastAbilityAtFirstAliveMonster(string code) => WithAdmin(a => a.CastAbilityAtFirstAliveMonster(code));
-    public static void EditRow(string table, string key, string changes) => WithAdmin(a => a.EditRow(table, key, changes));
-    public static void DeleteRow(string table, string key) => WithAdmin(a => a.DeleteRow(table, key));
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminApplyWorldRulesCommand(waves, bosses, respawn, damagePercent)));
+    public static void ToggleBossSpawning()
+    {
+        if (Settings is not { } s) { Log("Cannot toggle bosses: WorldAdminSettings row 1 is missing."); return; }
+        ApplyWorldRules(s.WaveSpawnCount, !s.BossesEnabled, s.RespawnEnabled, s.AbilityDamageMultiplierPercent);
+    }
+    public static void ToggleRespawnWaves()
+    {
+        if (Settings is not { } s) { Log("Cannot toggle respawn: WorldAdminSettings row 1 is missing."); return; }
+        ApplyWorldRules(s.WaveSpawnCount, s.BossesEnabled, !s.RespawnEnabled, s.AbilityDamageMultiplierPercent);
+    }
+    public static void SpawnExtraWave() => ReportCommand(RiftWorldCommandBus.Dispatch(new AdminSpawnExtraWaveCommand()));
+    public static void SetAbilityEnabled(string code, bool enabled) =>
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminSetAbilityEnabledCommand(code, enabled)));
+    public static void ToggleAbility(string code)
+    {
+        var ability = Abilities.FirstOrDefault(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase));
+        if (ability is null) { Log("Ability '" + code + "' was not found in the subscribed cache."); return; }
+        SetAbilityEnabled(ability.Code, !ability.Enabled);
+    }
+    public static void LearnAbility(string code) =>
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminLearnAbilityCommand(code)));
+    public static void CastAbility(string code, ulong monsterId) =>
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminCastAbilityCommand(code, monsterId)));
+    public static void CastAbilityAtFirstAliveMonster(string code)
+    {
+        Monster? target = Monsters.FirstOrDefault(m => m.IsAlive);
+        if (target is null) { Log("No living monster is currently present in the subscribed cache."); return; }
+        CastAbility(code, target.Id);
+    }
+    public static void EditRow(string table, string key, string changes) =>
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminEditRowCommand(table, key, changes)));
+    public static void DeleteRow(string table, string key) =>
+        ReportCommand(RiftWorldCommandBus.Dispatch(new AdminDeleteRowCommand(table, key)));
 
+    private static void ReportCommand(RiftWorldCommandResult result)
+    {
+        if (!result.Accepted) Log("[COMMAND BLOCKED] " + result.Route + ": " + result.Message);
+    }
     public static string[] RecentLogs(int maximum = 10)
     {
         lock (LogLock) return LogQueue.Reverse().Take(Math.Clamp(maximum, 0, 100)).ToArray();

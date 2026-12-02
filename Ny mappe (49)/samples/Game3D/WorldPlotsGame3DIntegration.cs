@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -87,6 +87,7 @@ public static class WorldPlotsGame3DIntegration
             _commandWorld = editor.World;
             _commandBridge = new WorldPlotCommandBridge<WorldPlotCommand>(
                 new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand));
+            RiftWorldCommandBus.RegisterWorldPlotBridge(_commandBridge);
         }
 
         DbConnection? connection = RiftWorldAdminSession.Connection;
@@ -539,15 +540,14 @@ public static class WorldPlotsGame3DIntegration
             SetError("The C# 15 WorldPlotCommand bridge is not initialized yet.");
             return;
         }
-        try
+
+        RiftWorldCommandResult result = RiftWorldCommandBus.Dispatch(new WorldPlotOperationCommand(command));
+        if (!result.Accepted)
         {
-            _commandBridge.SendAsync(command).AsTask().GetAwaiter().GetResult();
-            _status = "WorldPlotCommand submitted: " + command.GetType().Name + ". Awaiting authoritative SpacetimeDB table replication.";
+            SetError(command.GetType().Name + " failed: " + result.Message);
+            return;
         }
-        catch (Exception ex)
-        {
-            SetError(command.GetType().Name + " failed: " + ex.Message);
-        }
+        _status = result.Message;
     }
 
     // ---------------------------------------------------------------------

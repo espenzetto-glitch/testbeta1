@@ -177,7 +177,7 @@ public sealed class NetClient
         }
     }
 
-    /// <summary>Upserts only the caller-owned multiplayer player entity.</summary>
+    /// <summary>Upserts only the caller-owned multiplayer player entity through the shared command union.</summary>
     public bool SaveMyWorldStreamPlayer(
         string entityId, string scene, int chunkX, int chunkY,
         float x, float y, float z, float yaw, string stateJson)
@@ -194,31 +194,19 @@ public sealed class NetClient
             return false;
         }
 
-        try
+        var result = global::Game3D.RiftWorldCommandBus.Dispatch(
+            new global::Game3D.WorldStreamUpsertMyEntityCommand(
+                entityId, scene, chunkX, chunkY, x, y, z, yaw,
+                string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson));
+        if (!result.Accepted)
         {
-            try
-            {
-                Conn.Reducers.@WorldStream.UpsertMyEntity(
-                    entityId, scene, chunkX, chunkY, "player", "Cylinder",
-                    x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
-            }
-            catch
-            {
-                // Compatibility path for servers that still expose the root reducer.
-                Conn.Reducers.RiftWorldStreamUpsertMyEntity(
-                    entityId, scene, chunkX, chunkY, "player", "Cylinder",
-                    x, y, z, yaw, string.IsNullOrWhiteSpace(stateJson) ? "{}" : stateJson);
-            }
-
-            WorldStreamStatus = "PLAYER SAVE REQUESTED";
-            WorldStreamLastSync = DateTime.Now.ToString("HH:mm:ss");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            WorldStreamStatus = "SAVE ERROR: " + ex.Message;
+            WorldStreamStatus = "SAVE ERROR: " + result.Message;
             return false;
         }
+
+        WorldStreamStatus = "PLAYER SAVE REQUESTED";
+        WorldStreamLastSync = DateTime.Now.ToString("HH:mm:ss");
+        return true;
     }
 
     public void SetWorldStreamOverview(string status, int remotePlayers)
@@ -240,9 +228,15 @@ public sealed class NetClient
         return null;
     }
 
-    public void Enter(string name) => Conn?.Reducers.EnterWorld(name, "Mage");
-    public void MoveTo(int x, int y) => Conn?.Reducers.MoveWorldPlayer(x, y);
-    public void Attack(ulong monsterId) => Conn?.Reducers.AttackMonster(monsterId);
-    public void Cast(string code, ulong monsterId) => Conn?.Reducers.CastAbility(code, monsterId);
-    public void CastPlayer(string code, SpacetimeDB.Identity targetIdentity) => Conn?.Reducers.CastPlayerAbility(code, targetIdentity);
+    public void Enter(string name) => ReportCommand(global::Game3D.RiftWorldCommandBus.Dispatch(new global::Game3D.PlayerEnterWorldCommand(name)));
+    public void MoveTo(int x, int y) => ReportCommand(global::Game3D.RiftWorldCommandBus.Dispatch(new global::Game3D.PlayerMoveWorldCommand(x, y)));
+    public void Attack(ulong monsterId) => ReportCommand(global::Game3D.RiftWorldCommandBus.Dispatch(new global::Game3D.PlayerAttackMonsterCommand(monsterId)));
+    public void Cast(string code, ulong monsterId) => ReportCommand(global::Game3D.RiftWorldCommandBus.Dispatch(new global::Game3D.PlayerCastAbilityCommand(code, monsterId)));
+    public void CastPlayer(string code, SpacetimeDB.Identity targetIdentity) => ReportCommand(global::Game3D.RiftWorldCommandBus.Dispatch(new global::Game3D.PlayerCastPlayerAbilityCommand(code, targetIdentity)));
+
+    private static void ReportCommand(global::Game3D.RiftWorldCommandResult result)
+    {
+        if (!result.Accepted)
+            Console.Error.WriteLine("[RIFTWORLD COMMAND BLOCKED] " + result.Route + ": " + result.Message);
+    }
 }

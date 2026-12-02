@@ -1,10 +1,12 @@
 // Standalone 3D client with RiftWorld, SpacetimeDB and in-game administration integrations.
 //   dotnet run --project samples\Game3D
-// Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.using Game3D;
+// Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.
+using Game3D;
 using Raylib_cs;
 using RiftWorld.Net;
 using SharpEngine.Graphics3D;
 using Rl = Raylib_cs.Raylib;
+RiftWorldAdminSession.UseSharedConnectionMode();
 
  // GAME3D CLIENT PROFILE ARGUMENTS
 string clientProfile = "default";

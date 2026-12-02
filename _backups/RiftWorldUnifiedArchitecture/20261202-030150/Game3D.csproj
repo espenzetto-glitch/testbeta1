@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(SharpTfm)</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>preview</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Scripts/*.cs are compiled by the in-game code editor while the game runs, not by dotnet build -->
+    <Compile Remove="Scripts/**" />
+    <!-- Keep timestamped source backups on disk, but never compile backup copies. -->
+    <Compile Remove="Backups/**/*.cs" />
+    <None Remove="Scripts/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SharpEngine.Graphics3D/SharpEngine.Graphics3D.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.16.3" />
+    <PackageReference Include="SpacetimeDB.BSATN.Runtime" Version="2.16.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Legacy bindings are preserved on disk but not compiled alongside refreshed bindings. -->
+    <Compile Remove="RiftWorldAdmin/ModuleBindings/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Keep legacy generated bindings on disk, but do not compile them beside WorldStreamCSharpBindings. -->
+    <Compile Remove="module_bindings/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WorldPlotSystem\Core\WorldPlotSystem.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WorldPlotSystem\IntegrationKit\src\WorldPlotIntegration\WorldPlotIntegration.csproj" />
+  </ItemGroup>
+  <ItemGroup Label="WorldPlotMultiplayerProbe explicit Compile inclusion">
+    <!-- Remove the implicit glob item first, then include this source exactly once. -->
+    <Compile Remove="WorldPlotMultiplayerProbe.cs" />
+    <Compile Include="WorldPlotMultiplayerProbe.cs" />
+  </ItemGroup></Project>

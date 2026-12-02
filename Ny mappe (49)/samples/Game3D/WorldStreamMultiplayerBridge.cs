@@ -187,15 +187,12 @@ public sealed class WorldStreamMultiplayerBridge
             {
                 if (!string.Equals(_joinedIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
                 {
-                    net.Conn.Reducers.@WorldStream.JoinWorld(
-                        displayName,
-                        playerScene,
-                        localCell.X,
-                        localCell.Y,
-                        localPosition.X,
-                        localPosition.Y,
-                        localPosition.Z,
-                        localYaw);
+                    var joinResult = global::Game3D.RiftWorldCommandBus.Dispatch(
+                        new global::Game3D.WorldStreamJoinWorldCommand(
+                            displayName, playerScene, localCell.X, localCell.Y,
+                            localPosition.X, localPosition.Y, localPosition.Z, localYaw));
+                    if (!joinResult.Accepted)
+                        throw new InvalidOperationException(joinResult.Message);
 
                     _joinedIdentity = net.Identity;
                     _positionSequence = 0;
@@ -204,15 +201,12 @@ public sealed class WorldStreamMultiplayerBridge
                 else
                 {
                     _positionSequence++;
-                    net.Conn.Reducers.@WorldStream.UpdateMyPosition(
-                        playerScene,
-                        localCell.X,
-                        localCell.Y,
-                        localPosition.X,
-                        localPosition.Y,
-                        localPosition.Z,
-                        localYaw,
-                        _positionSequence);
+                    var updateResult = global::Game3D.RiftWorldCommandBus.Dispatch(
+                        new global::Game3D.WorldStreamUpdatePositionCommand(
+                            playerScene, localCell.X, localCell.Y,
+                            localPosition.X, localPosition.Y, localPosition.Z, localYaw, _positionSequence));
+                    if (!updateResult.Accepted)
+                        throw new InvalidOperationException(updateResult.Message);
                 }
 
                 presenceQueued = true;
