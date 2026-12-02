@@ -82,19 +82,21 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
         {
             _page = Page.Overview;
             ReSelectAdminObject();
+            RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.Overview);
             editor.Say("RiftWorld Manager opened.");
         });        editor.AddToolbarButton("Plots", _ =>
         {
             _page = Page.PlotMarketplace;
             ReSelectAdminObject();
+            OpenWorldPlots();
             editor.Say("World Plot Marketplace opened.");
         });
-        editor.AddCommand("RiftWorld Manager / Plot Marketplace", _ => _page = Page.PlotMarketplace);
-        editor.AddCommand("RiftWorld Manager / Plot Physical Debugger", _ => _page = Page.PlotDebugger);
-        editor.AddCommand("RiftWorld Manager / Dashboard", _ => _page = Page.Overview);
-        editor.AddCommand("RiftWorld Manager / World Settings", _ => _page = Page.World);
-        editor.AddCommand("RiftWorld Manager / WorldStream", _ => _page = Page.WorldStream);
-        editor.AddCommand("RiftWorld Manager / Connect or Retry", _ => RiftWorldAdminSession.RetryConnection());
+        editor.AddCommand("RiftWorld Manager / Plot Marketplace", _ => OpenWorldPlots());
+        editor.AddCommand("RiftWorld Manager / Plot Physical Debugger", _ => RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.PlotDebugger));
+        editor.AddCommand("RiftWorld Manager / Dashboard", _ => RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.Overview));
+        editor.AddCommand("RiftWorld Manager / World Settings", _ => { _page = Page.World; RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.Administration); });
+        editor.AddCommand("RiftWorld Manager / WorldStream", _ => RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.WorldStream));
+        editor.AddCommand("RiftWorld Manager / Connect or Retry", _ => { RiftWorldAdminSession.RetryConnection(); RiftWorldUnifiedWorkspace.Open(RiftWorldWorkspaceTab.Administration); });
         editor.AddShortcut(KeyboardKey.F10, _ => _page = Page.Overview, name: "Open RiftWorld Manager");
 
         // The full manager remains visible in the Inspector. The selected helper object
@@ -137,15 +139,8 @@ public sealed class RiftWorldAdminEditorScript : EditorScript
 
     private void OpenWorldPlots()
     {
-        if (_worldPlotsWindow is null)
-        {
-            _editor?.Say("World Plots window is not registered. Reload Editor Scripts and try again.");
-            return;
-        }
-
-        _worldPlotsWindow.Visible = true;
-        _worldPlotsWindow.Collapsed = false;
-        _editor?.Say("World Plots window opened. Use the toolbar button or F9 to reopen it later.");
+        RiftWorldUnifiedWorkspace.OpenWorldPlots();
+        _editor?.Say("World Plots opened inside the unified RiftWorld workspace.");
     }
     private void EnsureAdminObject(EditorApi editor)
     {

@@ -86,6 +86,7 @@ var diskShapeJsonBridge = new DiskShapeJsonBridge(
     riftWorldAdminHost,
     @"E:\Ny mappe (65)\Ny mappe\DiskShapeJson",
     message => Console.WriteLine(message));
+RiftWorldUnifiedWorkspace.AttachDiskShape(diskShapeJsonBridge);
 
 // This hidden scene object drives DbConnection.FrameTick once per engine frame, even in edit mode.
 var riftWorldAdminTickObject = world.GetSceneObject();
@@ -108,6 +109,7 @@ else
 
 try
 {
+    SharpEngine.Graphics3D.Editor.EditorExtensions.RegisterAssembly(typeof(RiftWorldUnifiedWorkspaceEditorScript).Assembly);
     App3D.Run(title, width, height, world, DrawHud, editor: !player);
 }
 finally

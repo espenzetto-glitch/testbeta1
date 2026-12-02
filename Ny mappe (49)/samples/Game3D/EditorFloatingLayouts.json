@@ -25,5 +25,23 @@
     "visible": false,
     "locked": false,
     "collapsed": false
+  },
+  "RiftWorldAdminEditorScript::WORLD PLOTS  /  LAND \u0026 BUILDING": {
+    "x": 0,
+    "y": 0,
+    "width": 620,
+    "height": 720,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
+    "x": 642,
+    "y": 193,
+    "width": 850,
+    "height": 544,
+    "visible": true,
+    "locked": false,
+    "collapsed": false
   }
 }
