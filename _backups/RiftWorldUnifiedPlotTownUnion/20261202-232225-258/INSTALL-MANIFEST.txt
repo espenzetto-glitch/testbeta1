@@ -1,0 +1,8 @@
+RiftWorld unified plot + town economy C# 15 union integration
+Created: 2026-12-02T23:22:25.2809402+01:00
+ModuleRoot: E:\Ny mappe (65)\my-spacetime-app\spacetimedb
+Game3DRoot: E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+Changed files:
+ - WorldPlots.cs  - WorldPlotTownEconomy.cs  - RiftWorldAdminIntegration.cs
+Existing C# 15 union declarations and generated bindings were not replaced.
+No publish, database reset, or delete-data operation was performed.

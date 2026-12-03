@@ -97,11 +97,41 @@ public static class WorldPlotsGame3DIntegration
         try
         {
             SyncNativePlotObjects(editor.World, connection);
+            RiftWorldTownAuctionClient.ApplyVisualScale(editor.World, connection);
+            RiftWorldTownAuctionClient.HostTick();
         }
         catch (Exception ex)
         {
             _status = "Scene sync error: " + ex.Message;
             RiftWorldAdminSession.LogMessage("[WORLD PLOTS] " + _status);
+        }
+    }
+
+    // RIFTWORLD_TOWN_ECONOMY_PLAYER_WORLD_TICK_V1
+    /// <summary>Runs persisted plot-object synchronization in standalone player builds.</summary>
+    public static void TickPlayerWorld(World world, DbConnection connection, string activeScene)
+    {
+        if (world is null || connection is null) return;
+        if (!string.IsNullOrWhiteSpace(activeScene))
+            _activeScene = activeScene.Trim();
+
+        if (!ReferenceEquals(_commandWorld, world) || _commandBridge is null)
+        {
+            _commandWorld = world;
+            _commandBridge = new WorldPlotCommandBridge<WorldPlotCommand>(
+                new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand));
+            RiftWorldCommandBus.RegisterWorldPlotBridge(_commandBridge);
+        }
+
+        try
+        {
+            SyncNativePlotObjects(world, connection);
+            RiftWorldTownAuctionClient.ApplyVisualScale(world, connection);
+            RiftWorldTownAuctionClient.HostTick();
+        }
+        catch (Exception ex)
+        {
+            _status = "Player plot sync error: " + ex.Message;
         }
     }
 

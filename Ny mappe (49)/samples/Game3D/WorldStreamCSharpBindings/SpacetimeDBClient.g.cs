@@ -52,8 +52,12 @@ namespace SpacetimeDB.Types
             AddTable(WorldCommandLog = new(conn));
             AddTable(WorldPlotAudit = new(conn));
             AddTable(WorldPlotCollaborator = new(conn));
+            AddTable(WorldPlotNpcBuyer = new(conn));
             AddTable(WorldPlotObject = new(conn));
             AddTable(WorldPlotParcel = new(conn));
+            AddTable(WorldPlotTown = new(conn));
+            AddTable(WorldPlotTownAuctionBid = new(conn));
+            AddTable(WorldPlotTownAuctionListing = new(conn));
             @WorldStream = new(conn, AddTable);
         }
     }
@@ -566,8 +570,12 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.WorldCommandLog().ToSql(),
             new QueryBuilder().From.WorldPlotAudit().ToSql(),
             new QueryBuilder().From.WorldPlotCollaborator().ToSql(),
+            new QueryBuilder().From.WorldPlotNpcBuyer().ToSql(),
             new QueryBuilder().From.WorldPlotObject().ToSql(),
             new QueryBuilder().From.WorldPlotParcel().ToSql(),
+            new QueryBuilder().From.WorldPlotTown().ToSql(),
+            new QueryBuilder().From.WorldPlotTownAuctionBid().ToSql(),
+            new QueryBuilder().From.WorldPlotTownAuctionListing().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldChunk().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldEntity().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldPlayer().ToSql(),
@@ -593,8 +601,12 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<WorldCommandLog, WorldCommandLogCols, WorldCommandLogIxCols> WorldCommandLog() => new("world_command_log", new WorldCommandLogCols("world_command_log"), new WorldCommandLogIxCols("world_command_log"));
         public global::SpacetimeDB.Table<WorldPlotAudit, WorldPlotAuditCols, WorldPlotAuditIxCols> WorldPlotAudit() => new("world_plot_audit", new WorldPlotAuditCols("world_plot_audit"), new WorldPlotAuditIxCols("world_plot_audit"));
         public global::SpacetimeDB.Table<WorldPlotCollaborator, WorldPlotCollaboratorCols, WorldPlotCollaboratorIxCols> WorldPlotCollaborator() => new("world_plot_collaborator", new WorldPlotCollaboratorCols("world_plot_collaborator"), new WorldPlotCollaboratorIxCols("world_plot_collaborator"));
+        public global::SpacetimeDB.Table<WorldPlotNpcBuyer, WorldPlotNpcBuyerCols, WorldPlotNpcBuyerIxCols> WorldPlotNpcBuyer() => new("world_plot_npc_buyer", new WorldPlotNpcBuyerCols("world_plot_npc_buyer"), new WorldPlotNpcBuyerIxCols("world_plot_npc_buyer"));
         public global::SpacetimeDB.Table<WorldPlotObject, WorldPlotObjectCols, WorldPlotObjectIxCols> WorldPlotObject() => new("world_plot_object", new WorldPlotObjectCols("world_plot_object"), new WorldPlotObjectIxCols("world_plot_object"));
         public global::SpacetimeDB.Table<WorldPlotParcel, WorldPlotParcelCols, WorldPlotParcelIxCols> WorldPlotParcel() => new("world_plot_parcel", new WorldPlotParcelCols("world_plot_parcel"), new WorldPlotParcelIxCols("world_plot_parcel"));
+        public global::SpacetimeDB.Table<WorldPlotTown, WorldPlotTownCols, WorldPlotTownIxCols> WorldPlotTown() => new("world_plot_town", new WorldPlotTownCols("world_plot_town"), new WorldPlotTownIxCols("world_plot_town"));
+        public global::SpacetimeDB.Table<WorldPlotTownAuctionBid, WorldPlotTownAuctionBidCols, WorldPlotTownAuctionBidIxCols> WorldPlotTownAuctionBid() => new("world_plot_town_auction_bid", new WorldPlotTownAuctionBidCols("world_plot_town_auction_bid"), new WorldPlotTownAuctionBidIxCols("world_plot_town_auction_bid"));
+        public global::SpacetimeDB.Table<WorldPlotTownAuctionListing, WorldPlotTownAuctionListingCols, WorldPlotTownAuctionListingIxCols> WorldPlotTownAuctionListing() => new("world_plot_town_auction_listing", new WorldPlotTownAuctionListingCols("world_plot_town_auction_listing"), new WorldPlotTownAuctionListingIxCols("world_plot_town_auction_listing"));
     }
 
     public sealed class TypedSubscriptionBuilder
@@ -686,10 +698,12 @@ namespace SpacetimeDB.Types
                 Reducer.AdminSetWorldRules args => Reducers.InvokeAdminSetWorldRules(eventContext, args),
                 Reducer.AdminSpawnExtraWave args => Reducers.InvokeAdminSpawnExtraWave(eventContext, args),
                 Reducer.AttackMonster args => Reducers.InvokeAttackMonster(eventContext, args),
+                Reducer.AwardWorldPlotTownExperience args => Reducers.InvokeAwardWorldPlotTownExperience(eventContext, args),
                 Reducer.BootstrapWorldStreamAdmin args => Reducers.InvokeBootstrapWorldStreamAdmin(eventContext, args),
                 Reducer.CastAbility args => Reducers.InvokeCastAbility(eventContext, args),
                 Reducer.CastPlayerAbility args => Reducers.InvokeCastPlayerAbility(eventContext, args),
                 Reducer.CreateWorldPlot args => Reducers.InvokeCreateWorldPlot(eventContext, args),
+                Reducer.DamageWorldPlotTownBuilding args => Reducers.InvokeDamageWorldPlotTownBuilding(eventContext, args),
                 Reducer.DeleteDiskShapeFromJson args => Reducers.InvokeDeleteDiskShapeFromJson(eventContext, args),
                 Reducer.DeleteWorldPlotObject args => Reducers.InvokeDeleteWorldPlotObject(eventContext, args),
                 Reducer.EnterWorld args => Reducers.InvokeEnterWorld(eventContext, args),
@@ -701,6 +715,8 @@ namespace SpacetimeDB.Types
                 Reducer.LogWorldCommands args => Reducers.InvokeLogWorldCommands(eventContext, args),
                 Reducer.MoveWorldPlayer args => Reducers.InvokeMoveWorldPlayer(eventContext, args),
                 Reducer.OpenDemoRift args => Reducers.InvokeOpenDemoRift(eventContext, args),
+                Reducer.PlaceWorldPlotTownBid args => Reducers.InvokePlaceWorldPlotTownBid(eventContext, args),
+                Reducer.ProcessWorldPlotTownAuctionTick args => Reducers.InvokeProcessWorldPlotTownAuctionTick(eventContext, args),
                 Reducer.PurchaseWorldPlot args => Reducers.InvokePurchaseWorldPlot(eventContext, args),
                 Reducer.RemoveWorldPlotCollaborator args => Reducers.InvokeRemoveWorldPlotCollaborator(eventContext, args),
                 Reducer.RiftWorldStreamDeleteMyEntity args => Reducers.InvokeRiftWorldStreamDeleteMyEntity(eventContext, args),
@@ -712,7 +728,10 @@ namespace SpacetimeDB.Types
                 Reducer.RiftWorldStreamUpdateMyPosition args => Reducers.InvokeRiftWorldStreamUpdateMyPosition(eventContext, args),
                 Reducer.RiftWorldStreamUpsertMyEntity args => Reducers.InvokeRiftWorldStreamUpsertMyEntity(eventContext, args),
                 Reducer.RiftWorldStreamUpsertWorldEntity args => Reducers.InvokeRiftWorldStreamUpsertWorldEntity(eventContext, args),
+                Reducer.RunWorldPlotTownNpcAuction args => Reducers.InvokeRunWorldPlotTownNpcAuction(eventContext, args),
                 Reducer.SeedWorldPlotAdmin args => Reducers.InvokeSeedWorldPlotAdmin(eventContext, args),
+                Reducer.SeedWorldPlotNpcBuyers args => Reducers.InvokeSeedWorldPlotNpcBuyers(eventContext, args),
+                Reducer.SettleExpiredWorldPlotTownAuction args => Reducers.InvokeSettleExpiredWorldPlotTownAuction(eventContext, args),
                 Reducer.SetWorldPlotSale args => Reducers.InvokeSetWorldPlotSale(eventContext, args),
                 Reducer.UpsertDiskShapeFromJson args => Reducers.InvokeUpsertDiskShapeFromJson(eventContext, args),
                 Reducer.UpsertWorldPlotObject args => Reducers.InvokeUpsertWorldPlotObject(eventContext, args),

@@ -122,6 +122,8 @@ void DrawHud(World w)
 {
     net.Tick();   // pumps SpacetimeDB callbacks on the game thread
     worldStream.Tick(w, net, SceneManager.CurrentName);
+    if (player && net.Ready && net.Conn is not null)
+        WorldPlotsGame3DIntegration.TickPlayerWorld(w, net.Conn, SceneManager.CurrentName); // RIFTWORLD_TOWN_ECONOMY_PLAYER_WORLD_TICK_V1
 
     ui.Frame(net);
     global::Game3D.WorldPlotMultiplayerProbe.Draw(net);
@@ -138,6 +140,7 @@ void DrawHud(World w)
     Rl.DrawText($"Scene: {where}", 10, 34, 20, Color.White);
     Rl.DrawText($"objects: {w.Objects.Count}   triangles: {w.TrianglesDrawn:N0}", 10, 58, 20, Color.White);
     Rl.DrawText($"Server: {net.Status}", 10, 82, 20, Color.Yellow);
+    RiftWorldTownAuctionClient.DrawPlayerHud(net); // RIFTWORLD_TOWN_AUCTION_PLAYER_HUD_V1
 }
 
 

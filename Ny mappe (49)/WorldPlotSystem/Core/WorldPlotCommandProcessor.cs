@@ -4,7 +4,7 @@ public sealed class WorldPlotCommandProcessor(
     IWorldPlotStore store,
     IWorldPlotWorld world,
     IWorldPlotAdminAudit audit,
-    int maxJsonBytes = 16_384)
+    int maxJsonBytes = 16_384, IWorldPlotTownEconomyStore? townEconomy = null /* RIFTWORLD_TOWN_ECONOMY_PROCESSOR_CTOR_V1 */)
 {
     public async ValueTask<WorldPlotExecution> ExecuteAsync(WorldPlotCommand command, PlotActor actor, CancellationToken ct = default)
     {
@@ -28,6 +28,14 @@ public sealed class WorldPlotCommandProcessor(
                 SetPlotBounds c => SetBoundsAsync(c, actor, ct),
                 RefreshPlotChunk c => RefreshChunkAsync(c, ct),
                 RollbackPlotRevision c => store.RollbackAsync(c.PlotId, c.TargetRevision, actor, ct),
+                // RIFTWORLD_TOWN_ECONOMY_PROCESSOR_SWITCH_V1
+                AwardTownExperience c => TownAdminAsync(actor, s => s.AwardExperienceAsync(c.PlotId, c.Amount, actor, ct)),
+                DamageTownBuilding c => TownAdminAsync(actor, s => s.DamageBuildingAsync(c.PlotId, c.Damage, c.Source, actor, ct)),
+                PlaceTownAuctionBid c => TownPlayerAsync(s => s.PlaceBidAsync(c.ListingId, c.Amount, actor, ct)),
+                SeedTownNpcBuyers => TownAdminAsync(actor, s => s.SeedNpcBuyersAsync(actor, ct)),
+                RunTownNpcAuction c => TownAdminAsync(actor, s => s.RunNpcAuctionAsync(c.ListingId, actor, ct)),
+                SettleTownAuction c => TownAdminAsync(actor, s => s.SettleAuctionAsync(c.ListingId, actor, ct)),
+                ProcessTownAuctionTick => TownAdminAsync(actor, s => s.ProcessAuctionTickAsync(actor, ct)),
                 _ => throw new InvalidOperationException("Unhandled WorldPlotCommand case.")
             });
         }
@@ -119,6 +127,22 @@ public sealed class WorldPlotCommandProcessor(
     {
         await world.RefreshChunkAsync(c.SceneId, c.ChunkX, c.ChunkZ, ct);
         return WorldPlotExecution.Ok("Plot chunk refreshed.");
+    }
+    // RIFTWORLD_TOWN_ECONOMY_PROCESSOR_HELPERS_V1
+    private ValueTask<WorldPlotExecution> TownAdminAsync(PlotActor actor, Func<IWorldPlotTownEconomyStore, ValueTask<WorldPlotExecution>> action)
+    {
+        if (!actor.IsAdmin)
+            return ValueTask.FromResult(WorldPlotExecution.Fail("forbidden", "Administrator permission required."));
+        if (townEconomy is null)
+            return ValueTask.FromResult(WorldPlotExecution.Fail("town_economy_unavailable", "No town-economy store adapter is registered."));
+        return action(townEconomy);
+    }
+
+    private ValueTask<WorldPlotExecution> TownPlayerAsync(Func<IWorldPlotTownEconomyStore, ValueTask<WorldPlotExecution>> action)
+    {
+        if (townEconomy is null)
+            return ValueTask.FromResult(WorldPlotExecution.Fail("town_economy_unavailable", "No town-economy store adapter is registered."));
+        return action(townEconomy);
     }
     private async ValueTask<WorldPlotExecution?> RequireBuildAccess(string plotId, PlotActor actor, CancellationToken ct)
     {

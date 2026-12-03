@@ -22,7 +22,8 @@ public enum RiftWorldWorkspaceTab
     WorldStream,
     DiskShape,
     PlotDebugger,
-    Activity
+    Activity,
+    TownAuction // RIFTWORLD_TOWN_AUCTION_TAB_ENUM_V1
 }
 
 /// <summary>
@@ -63,6 +64,7 @@ public static class RiftWorldUnifiedWorkspace
         editor.AddCommand("RiftWorld / WorldStream", _ => Open(RiftWorldWorkspaceTab.WorldStream));
         editor.AddCommand("RiftWorld / DiskShape", _ => Open(RiftWorldWorkspaceTab.DiskShape));
         editor.AddCommand("RiftWorld / Plot Physical Debugger", _ => Open(RiftWorldWorkspaceTab.PlotDebugger));
+        editor.AddCommand("RiftWorld / Town Auction House", _ => Open(RiftWorldWorkspaceTab.TownAuction)); // RIFTWORLD_TOWN_AUCTION_COMMAND_V1
         editor.AddShortcut(KeyboardKey.F8, _ => Open(RiftWorldWorkspaceTab.Overview), name: "Open RiftWorld Unified Workspace");
 
         editor.Say("RiftWorld Unified Control Center registered. All modules are available from one panel (F8).");
@@ -122,6 +124,8 @@ public static class RiftWorldUnifiedWorkspace
 
         selected = ui.Buttons("WORLDSTREAM", "DISKSHAPE", "PLOT DEBUGGER", "ACTIVITY");
         if (selected >= 0) _activeTab = (RiftWorldWorkspaceTab)(selected + 4);
+        selected = ui.Buttons("TOWN AUCTION HOUSE");
+        if (selected >= 0) _activeTab = RiftWorldWorkspaceTab.TownAuction;
 
         ui.Separator();
         switch (_activeTab)
@@ -149,6 +153,9 @@ public static class RiftWorldUnifiedWorkspace
                 break;
             case RiftWorldWorkspaceTab.Activity:
                 DrawActivity(ui);
+                break;
+            case RiftWorldWorkspaceTab.TownAuction:
+                RiftWorldTownAuctionClient.DrawPanel(ui);
                 break;
             default:
                 ui.Dim("Select a RiftWorld workspace tab.");

@@ -18,11 +18,11 @@
     "collapsed": false
   },
   "WorldPlotsBuilderEditorTool::RIFTWORLD / WORLD PLOTS BUILDER": {
-    "x": 30.5,
-    "y": 203,
+    "x": 194,
+    "y": 214.5,
     "width": 570,
     "height": 544,
-    "visible": false,
+    "visible": true,
     "locked": false,
     "collapsed": false
   },
@@ -36,11 +36,11 @@
     "collapsed": false
   },
   "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
-    "x": 642,
-    "y": 193,
+    "x": 424,
+    "y": 161.5,
     "width": 850,
     "height": 544,
-    "visible": true,
+    "visible": false,
     "locked": false,
     "collapsed": false
   }

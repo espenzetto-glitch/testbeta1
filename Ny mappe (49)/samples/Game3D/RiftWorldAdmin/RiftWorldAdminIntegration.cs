@@ -47,6 +47,13 @@ public sealed class RiftWorldAdminIntegration
         _connection.Reducers.OnAdminDeleteRow += (ctx, _, _) => LogReducerResult("AdminDeleteRow", ctx);
         _connection.Reducers.OnLearnAbility += (ctx, _) => LogReducerResult("LearnAbility", ctx);
         _connection.Reducers.OnCastAbility += (ctx, _, _) => LogReducerResult("CastAbility", ctx);
+        // RIFTWORLD_PLOT_REDUCER_DIAGNOSTICS_V1
+        _connection.Reducers.OnCreateWorldPlot += (ctx, _, _, _, _, _, _, _, _, _, _) => LogReducerResult("CreateWorldPlot", ctx);
+        _connection.Reducers.OnPurchaseWorldPlot += (ctx, _) => LogReducerResult("PurchaseWorldPlot", ctx);
+        _connection.Reducers.OnAdminSetWorldPlot += (ctx, _, _, _, _) => LogReducerResult("AdminSetWorldPlot", ctx);
+        _connection.Reducers.OnUpsertWorldPlotObject += (ctx, _, _, _, _, _, _, _, _, _, _, _, _, _, _) => LogReducerResult("UpsertWorldPlotObject", ctx);
+        _connection.Reducers.OnDeleteWorldPlotObject += (ctx, _, _, _) => LogReducerResult("DeleteWorldPlotObject", ctx);
+        _connection.Reducers.OnSeedWorldPlotAdmin += (ctx, _) => LogReducerResult("SeedWorldPlotAdmin", ctx);
 
         _log("RiftWorld admin callbacks attached to the SharpEngine connection.");
     }

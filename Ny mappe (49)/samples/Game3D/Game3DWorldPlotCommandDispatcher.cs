@@ -119,7 +119,38 @@ public sealed class Game3DWorldPlotCommandDispatcher : IWorldPlotCommandDispatch
                 AdminConnection().Reducers.AdminSetWorldPlot(c.PlotId, plot.IsForSale, plot.IsLocked, (ulong)c.Price);
                 break;
             }
-            case OpenPlotScene c:
+            // RIFTWORLD_TOWN_AUCTION_DISPATCH_V1
+            case AwardTownExperience c:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "AwardWorldPlotTownExperience", c.PlotId, c.Amount);
+                break;
+            case DamageTownBuilding c:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "DamageWorldPlotTownBuilding", c.PlotId, c.Damage, c.Source);
+                break;
+            case PlaceTownAuctionBid c:
+            {
+                NetClient bidder = NetClient.Current is { Ready: true, Conn: not null } current
+                    ? current : throw new InvalidOperationException("The normal player SpacetimeDB connection is not ready.");
+                TownAuctionReducerInvoker.Invoke(bidder.Conn!, "PlaceWorldPlotTownBid", c.ListingId, c.Amount);
+                break;
+            }
+            case SeedTownNpcBuyers:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "SeedWorldPlotNpcBuyers");
+                break;
+            case RunTownNpcAuction c:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "RunWorldPlotTownNpcAuction", c.ListingId);
+                break;
+            case SettleTownAuction c:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "SettleExpiredWorldPlotTownAuction", c.ListingId);
+                break;
+            case ProcessTownAuctionTick:
+                RequireAdmin();
+                TownAuctionReducerInvoker.Invoke(AdminConnection(), "ProcessWorldPlotTownAuctionTick");
+                break;            case OpenPlotScene c:
             {
                 WorldPlotParcel plot = FindAdminPlot(c.PlotId);
                 if (!string.Equals(plot.SceneId, c.SceneId, StringComparison.Ordinal))

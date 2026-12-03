@@ -29,7 +29,16 @@ public union WorldPlotCommand(
     CreatePlotParcel,
     AdminConfigurePlot,
     UpsertPlotObject,
-    OpenPlotScene);
+    OpenPlotScene,
+    AwardTownExperience,
+    DamageTownBuilding,
+    PlaceTownAuctionBid,
+    SeedTownNpcBuyers,
+    RunTownNpcAuction,
+    SettleTownAuction,
+    ProcessTownAuctionTick);
+
+// RIFTWORLD_TOWN_AUCTION_UNION_V1
 
 public sealed record BuyPlot(string PlotId);
 public sealed record PlacePlotObject(string PlotId, string ObjectId, string PrefabId, PlotTransform Transform, string JsonData);
@@ -49,6 +58,15 @@ public sealed record CreatePlotParcel(string PlotId, string SceneName, float Min
 public sealed record AdminConfigurePlot(string PlotId, bool IsForSale, bool IsLocked, ulong Price);
 public sealed record UpsertPlotObject(string PlotId, string ObjectId, string PrefabId, PlotTransform Transform, string JsonData, ulong ExpectedRevision);
 public sealed record OpenPlotScene(string PlotId, string SceneId);
+
+// RIFTWORLD_TOWN_AUCTION_RECORDS_V1
+public sealed record AwardTownExperience(string PlotId, uint Amount);
+public sealed record DamageTownBuilding(string PlotId, uint Damage, string Source);
+public sealed record PlaceTownAuctionBid(string ListingId, ulong Amount);
+public sealed record SeedTownNpcBuyers();
+public sealed record RunTownNpcAuction(string ListingId);
+public sealed record SettleTownAuction(string ListingId);
+public sealed record ProcessTownAuctionTick();
 
 public sealed record WorldPlotExecution(bool Success, string Code, string Message, long Revision = 0)
 {

@@ -27,6 +27,10 @@
     {
       "Path": "Scenes/NewScene7",
       "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-001",
+      "Enabled": true
     }
   ],
   "StreamWorld": true,
@@ -72,6 +76,10 @@
     },
     {
       "Path": "Scenes/NewScene7",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-001",
       "Enabled": true
     }
   ]

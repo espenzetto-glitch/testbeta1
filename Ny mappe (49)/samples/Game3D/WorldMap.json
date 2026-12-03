@@ -31,6 +31,11 @@
       "y": -1
     },
     {
+      "scene": "Plot_plot-001",
+      "x": 0,
+      "y": 0
+    },
+    {
       "scene": "NewScene1",
       "x": 1,
       "y": 0

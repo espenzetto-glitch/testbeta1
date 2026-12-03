@@ -1,0 +1,28 @@
+RiftWorld town economy generated binding merge
+Timestamp: 2026-12-02T21:39:42.2344196+01:00
+RepoRoot: E:\mmorpggo\testbeta1
+Game3DRoot: E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+BindingsTarget: E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\WorldStreamCSharpBindings
+Generator CLI: 2.16.3
+Installed or replaced: 16
+Already identical: 0
+
+Installed/replaced files:
+  SpacetimeDBClient.g.cs
+  Reducers\AwardWorldPlotTownExperience.g.cs
+  Reducers\DamageWorldPlotTownBuilding.g.cs
+  Reducers\PlaceWorldPlotTownBid.g.cs
+  Reducers\ProcessWorldPlotTownAuctionTick.g.cs
+  Reducers\RunWorldPlotTownNpcAuction.g.cs
+  Reducers\SeedWorldPlotNpcBuyers.g.cs
+  Reducers\SettleExpiredWorldPlotTownAuction.g.cs
+  Tables\WorldPlotNpcBuyer.g.cs
+  Tables\WorldPlotTown.g.cs
+  Tables\WorldPlotTownAuctionBid.g.cs
+  Tables\WorldPlotTownAuctionListing.g.cs
+  Types\WorldPlotNpcBuyer.g.cs
+  Types\WorldPlotTown.g.cs
+  Types\WorldPlotTownAuctionBid.g.cs
+  Types\WorldPlotTownAuctionListing.g.cs
+
+Already identical files:

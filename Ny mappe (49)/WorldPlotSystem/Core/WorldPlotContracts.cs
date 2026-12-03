@@ -33,3 +33,15 @@ public interface IWorldPlotAdminAudit
 {
     ValueTask WriteAsync(PlotActor actor, WorldPlotCommand command, WorldPlotExecution result, CancellationToken ct = default);
 }
+
+// RIFTWORLD_TOWN_ECONOMY_STORE_CONTRACT_V1
+public interface IWorldPlotTownEconomyStore
+{
+    ValueTask<WorldPlotExecution> AwardExperienceAsync(string plotId, uint amount, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> DamageBuildingAsync(string plotId, uint damage, string source, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> PlaceBidAsync(string listingId, ulong amount, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> SeedNpcBuyersAsync(PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> RunNpcAuctionAsync(string listingId, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> SettleAuctionAsync(string listingId, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotExecution> ProcessAuctionTickAsync(PlotActor actor, CancellationToken ct = default);
+}
