@@ -40,6 +40,7 @@ public sealed record AdminEditRowCommand(string Table, string Key, string Change
 public sealed record AdminDeleteRowCommand(string Table, string Key);
 
 public sealed record WorldPlotOperationCommand(WorldPlotCommand Command);
+public sealed record AdminPublishAsyncWorldEventCommand(string EventType, string Payload);
 
 public union RiftWorldCommand(
     PlayerEnterWorldCommand,
@@ -59,7 +60,8 @@ public union RiftWorldCommand(
     AdminCastAbilityCommand,
     AdminEditRowCommand,
     AdminDeleteRowCommand,
-    WorldPlotOperationCommand);
+    WorldPlotOperationCommand,
+    AdminPublishAsyncWorldEventCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -130,6 +132,8 @@ public static class RiftWorldCommandBus
                 AdminCastAbilityCommand c => WithAdmin("CastAbility", conn => conn.Reducers.CastAbility(c.AbilityCode, c.MonsterId)),
                 AdminEditRowCommand c => WithAdmin("AdminEditRow", conn => conn.Reducers.AdminEditRow(c.Table, c.Key, c.Changes)),
                 AdminDeleteRowCommand c => WithAdmin("AdminDeleteRow", conn => conn.Reducers.AdminDeleteRow(c.Table, c.Key)),
+                AdminPublishAsyncWorldEventCommand c => WithAdmin("PublishRiftWorldAsyncEvent", conn =>
+                    RiftWorldAsyncIdcClient.InvokePublish(conn, c.EventType, c.Payload)),
 
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
