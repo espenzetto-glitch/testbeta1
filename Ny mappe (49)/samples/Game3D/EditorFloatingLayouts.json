@@ -36,20 +36,20 @@
     "collapsed": false
   },
   "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
-    "x": 137.55554,
-    "y": 8,
-    "width": 850,
-    "height": 544,
-    "visible": true,
+    "x": 40.555542,
+    "y": 158,
+    "width": 918.5,
+    "height": 647,
+    "visible": false,
     "locked": false,
     "collapsed": false
   },
   "RiftWorldLiveQATool::RIFTWORLD LIVE QA": {
-    "x": 172.77777,
-    "y": 8,
+    "x": 1262,
+    "y": 86.5,
     "width": 650,
     "height": 544,
-    "visible": true,
+    "visible": false,
     "locked": false,
     "collapsed": false
   }

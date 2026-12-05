@@ -1,5 +1,7 @@
-#nullable enable
+﻿#nullable enable
 using System;
+using System.Linq;
+using System.Reflection;
 using RiftWorld.Net;
 using RiftWorld.WorldPlots;
 using RiftWorld.WorldPlots.Runtime;
@@ -42,6 +44,16 @@ public sealed record AdminDeleteRowCommand(string Table, string Key);
 public sealed record WorldPlotOperationCommand(WorldPlotCommand Command);
 public sealed record AdminPublishAsyncWorldEventCommand(string EventType, string Payload);
 
+// Additive WorldPlot Gate Monitor / World3D Async IDC commands.
+public sealed record WorldPlotGateConfigureCommand(string PlotId, bool Enabled);
+public sealed record WorldPlotGateUpsertRuleCommand(
+    string PlotId, string RuleId, string SubjectType, string MatchValue, string Effect, string Message, bool Enabled);
+public sealed record WorldPlotGateDeleteRuleCommand(string PlotId, string RuleId);
+public sealed record WorldPlotGateAdmissionCommand(string PlotId);
+public sealed record World3DSceneBeginUploadCommand(string SessionId, string SceneId, string PlotId, uint ChunkCount);
+public sealed record World3DSceneUploadChunkCommand(string SessionId, uint ChunkIndex, string Payload);
+public sealed record World3DSceneCommitUploadCommand(string SessionId);
+
 public union RiftWorldCommand(
     PlayerEnterWorldCommand,
     PlayerMoveWorldCommand,
@@ -61,7 +73,14 @@ public union RiftWorldCommand(
     AdminEditRowCommand,
     AdminDeleteRowCommand,
     WorldPlotOperationCommand,
-    AdminPublishAsyncWorldEventCommand);
+    AdminPublishAsyncWorldEventCommand,
+    WorldPlotGateConfigureCommand,
+    WorldPlotGateUpsertRuleCommand,
+    WorldPlotGateDeleteRuleCommand,
+    WorldPlotGateAdmissionCommand,
+    World3DSceneBeginUploadCommand,
+    World3DSceneUploadChunkCommand,
+    World3DSceneCommitUploadCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -135,6 +154,22 @@ public static class RiftWorldCommandBus
                 AdminPublishAsyncWorldEventCommand c => WithAdmin("PublishRiftWorldAsyncEvent", conn =>
                     RiftWorldAsyncIdcClient.InvokePublish(conn, c.EventType, c.Payload)),
 
+                WorldPlotGateConfigureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Configure", conn =>
+                    InvokeGeneratedReducer(conn, "ConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),
+                WorldPlotGateUpsertRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UpsertRule", conn =>
+                    InvokeGeneratedReducer(conn, "UpsertWorldPlotGateRule",
+                        c.PlotId, c.RuleId, c.SubjectType, c.MatchValue, c.Effect, c.Message, c.Enabled)),
+                WorldPlotGateDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.DeleteRule", conn =>
+                    InvokeGeneratedReducer(conn, "DeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
+                WorldPlotGateAdmissionCommand c => WithPlayer("WorldPlot.Gate.Admission", conn =>
+                    InvokeGeneratedReducer(conn, "RequestWorldPlotGateEntry", c.PlotId)),
+                World3DSceneBeginUploadCommand c => WithPlayerOrAdmin("World3D.Scene.BeginUpload", conn =>
+                    InvokeGeneratedReducer(conn, "BeginWorld3DSceneSave", c.SessionId, c.SceneId, c.PlotId, c.ChunkCount)),
+                World3DSceneUploadChunkCommand c => WithPlayerOrAdmin("World3D.Scene.UploadChunk", conn =>
+                    InvokeGeneratedReducer(conn, "PutWorld3DSceneSaveChunk", c.SessionId, c.ChunkIndex, c.Payload)),
+                World3DSceneCommitUploadCommand c => WithPlayerOrAdmin("World3D.Scene.CommitUpload", conn =>
+                    InvokeGeneratedReducer(conn, "CommitWorld3DSceneSave", c.SessionId)),
+
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
             };
@@ -168,6 +203,48 @@ public static class RiftWorldCommandBus
         return RiftWorldCommandResult.Queued(route, route + " request queued on the shared administrator connection.");
     }
 
+    private static RiftWorldCommandResult WithPlayerOrAdmin(string route, Action<DbConnection> send)
+    {
+        // Prefer the authorized shared admin session when it is active. Otherwise
+        // use the current player session, letting the server validate plot ownership.
+        if (RiftWorldAdminSession.CanAdmin && RiftWorldAdminSession.Connection is DbConnection admin)
+        {
+            send(admin);
+            return RiftWorldCommandResult.Queued(route, route + " request queued on the shared administrator connection.");
+        }
+
+        NetClient? player = NetClient.Current;
+        if (player is null || !player.Ready || player.Conn is null)
+            return RiftWorldCommandResult.Rejected(route, "Neither an authorized admin session nor a ready player connection is available.");
+
+        send(player.Conn);
+        return RiftWorldCommandResult.Queued(route, route + " request queued on the player connection.");
+    }
+
+    private static void InvokeGeneratedReducer(DbConnection connection, string reducerName, params object?[] arguments)
+    {
+        object reducers = connection.Reducers;
+        MethodInfo? reducer = reducers.GetType()
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .FirstOrDefault(method =>
+                string.Equals(method.Name, reducerName, StringComparison.Ordinal) &&
+                method.GetParameters().Length == arguments.Length);
+
+        if (reducer is null)
+            throw new InvalidOperationException(
+                "Generated bindings do not contain reducer '" + reducerName +
+                "'. Run spacetime generate after adding the new root reducers, then rebuild Game3D.");
+
+        try
+        {
+            reducer.Invoke(reducers, arguments);
+        }
+        catch (TargetInvocationException ex) when (ex.InnerException is not null)
+        {
+            throw new InvalidOperationException(ex.InnerException.Message, ex.InnerException);
+        }
+    }
+
     private static RiftWorldCommandResult DispatchWorldPlot(WorldPlotCommand command)
     {
         WorldPlotCommandBridge<WorldPlotCommand>? bridge = _worldPlotBridge;
@@ -178,3 +255,4 @@ public static class RiftWorldCommandBus
         return RiftWorldCommandResult.Queued("WorldPlots", "WorldPlotCommand " + command.GetType().Name + " was forwarded to the existing Game3D plot dispatcher.");
     }
 }
+

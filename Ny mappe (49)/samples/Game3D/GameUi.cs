@@ -57,6 +57,10 @@ public sealed class GameUi
     bool _plots, _myPlotsOnly;
     string _selectedPlotId = "";
     int _plotScroll;
+    bool _plotGateEntryPending;
+    string _pendingPlotGatePlotId = string.Empty;
+    string _pendingPlotGateSceneId = string.Empty;
+    DateTime _pendingPlotGateStartedUtc;
 
     public GameUi()
     {
@@ -403,6 +407,7 @@ public sealed class GameUi
             Begin(_w["target"]); DrawTargetFrame(net, me!); End();
             Begin(_w["bar"]); DrawActionBar(net, me!); End();
             Begin(_w["chat"]); DrawChat(net); End();
+            ProcessPendingPlotGateEntry(net);
             if (_plots) { Begin(_w["plots"]); DrawPlotMarketplace(net, me!); End(); }
             if (_spell) { Begin(_w["spell"]); DrawSpellbook(net, me!, learned); End(); }
         }
@@ -630,6 +635,55 @@ public sealed class GameUi
     // WORLD PLOTS / RUNTIME HUD BEGIN
     // This window is rendered by GameUi.Frame, the same Play Mode path as player,
     // target, action bar, chat and spellbook. It reuses NetClient's existing subscription.
+    private void ProcessPendingPlotGateEntry(NetClient net)
+    {
+        while (net.TryDequeueWorldPlotGateEntryResult(out WorldPlotGateEntryResult result))
+        {
+            if (!_plotGateEntryPending ||
+                !string.Equals(result.PlotId, _pendingPlotGatePlotId, StringComparison.Ordinal))
+                continue;
+
+            string sceneId = _pendingPlotGateSceneId;
+            _plotGateEntryPending = false;
+            _pendingPlotGatePlotId = string.Empty;
+            _pendingPlotGateSceneId = string.Empty;
+
+            if (string.Equals(result.Outcome, "committed", StringComparison.Ordinal))
+            {
+                bool sceneExists = SceneManager.Exists(sceneId);
+                bool sceneInBuild = SceneManager.BuildScenes.Any(s =>
+                    string.Equals(s, sceneId, StringComparison.OrdinalIgnoreCase));
+
+                if (sceneExists && sceneInBuild)
+                {
+                    Say("Gate approved. Loading plot scene " + sceneId + ".");
+                    SceneManager.LoadScene(sceneId);
+                }
+                else
+                {
+                    Say("Gate approved, but the plot scene is not available in this client build: " + sceneId);
+                }
+            }
+            else if (string.Equals(result.Outcome, "failed", StringComparison.Ordinal))
+            {
+                Say("PLOT ENTRY DENIED: " + result.Message);
+            }
+            else
+            {
+                Say("PLOT ENTRY NOT CONFIRMED. No scene was loaded. " + result.Message);
+            }
+        }
+
+        if (_plotGateEntryPending &&
+            (DateTime.UtcNow - _pendingPlotGateStartedUtc).TotalSeconds > 45.0)
+        {
+            _plotGateEntryPending = false;
+            _pendingPlotGatePlotId = string.Empty;
+            _pendingPlotGateSceneId = string.Empty;
+            Say("No gate-entry confirmation arrived within 45 seconds. No scene was loaded.");
+        }
+    }
+
     void DrawPlotMarketplace(NetClient net, PlayerCharacter me)
     {
         var win = new Rectangle(0, 0, 640, 500);
@@ -757,12 +811,40 @@ public sealed class GameUi
             {
                 if (Btn(new Rectangle(312, 432, 300, 30),
                     string.Equals(SceneManager.CurrentName, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase)
-                        ? "ALREADY IN THIS SCENE" : "ENTER PLOT SCENE",
-                    canVisit && !string.Equals(SceneManager.CurrentName, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase)))
+                        ? "ALREADY IN THIS SCENE"
+                        : (_plotGateEntryPending && string.Equals(_pendingPlotGatePlotId, selectedPlot.PlotId, StringComparison.Ordinal)
+                            ? "CHECKING GATE..." : "ENTER PLOT SCENE"),
+                    canVisit && !_plotGateEntryPending &&
+                    !string.Equals(SceneManager.CurrentName, selectedPlot.SceneId, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (net.Conn is null || !net.Ready)
                 {
-                    SceneManager.LoadScene(selectedPlot.SceneId);
-                    Say("Loading plot scene " + selectedPlot.SceneId + ".");
+                    Say("Connect to RiftWorld before requesting plot entry.");
                 }
+                else
+                {
+                    _plotGateEntryPending = true;
+                    _pendingPlotGatePlotId = selectedPlot.PlotId;
+                    _pendingPlotGateSceneId = selectedPlot.SceneId;
+                    _pendingPlotGateStartedUtc = DateTime.UtcNow;
+
+                    global::Game3D.RiftWorldCommandResult request =
+                        global::Game3D.RiftWorldCommandBus.Dispatch(
+                            new global::Game3D.WorldPlotGateAdmissionCommand(selectedPlot.PlotId));
+
+                    if (!request.Accepted)
+                    {
+                        _plotGateEntryPending = false;
+                        _pendingPlotGatePlotId = string.Empty;
+                        _pendingPlotGateSceneId = string.Empty;
+                        Say("Could not submit gate-entry request: " + request.Message);
+                    }
+                    else
+                    {
+                        Say("Checking plot entry with the RiftWorld server...");
+                    }
+                }
+            }
             }
             else
             {

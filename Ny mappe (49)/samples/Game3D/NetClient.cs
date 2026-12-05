@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
 using SpacetimeDB;
 using SpacetimeDB.Types;
 
 namespace RiftWorld.Net;
+
+public readonly record struct WorldPlotGateEntryResult(string PlotId, string Outcome, string Message);
 
 public sealed class NetClient
 {
@@ -36,6 +39,8 @@ public sealed class NetClient
     private const string ServerUri = "https://maincloud.spacetimedb.com";
     private const string Db = "my-spacetime-app-xch90";
     private int _gen;
+    private readonly ConcurrentQueue<WorldPlotGateEntryResult> _worldPlotGateEntryResults = new();
+    private DbConnection? _reducerCallbackConnection;
 
     public DbConnection? Conn { get; private set; }
     public string Identity { get; private set; } = "";
@@ -47,6 +52,39 @@ public sealed class NetClient
 
     private static string TokenPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RiftWorld", "game-client-" + Profile + ".token");
+
+    private void AttachWorldPlotGateCallbacks(DbConnection connection)
+    {
+        if (ReferenceEquals(_reducerCallbackConnection, connection))
+            return;
+
+        _reducerCallbackConnection = connection;
+        connection.Reducers.OnRequestWorldPlotGateEntry += (ctx, plotId) =>
+        {
+            string outcome;
+            string message = string.Empty;
+
+            if (ctx.Event.Status is Status.Committed)
+            {
+                outcome = "committed";
+            }
+            else if (ctx.Event.Status is Status.Failed(var reason))
+            {
+                outcome = "failed";
+                message = reason?.ToString() ?? "The server rejected plot entry.";
+            }
+            else
+            {
+                outcome = "unknown";
+                message = "The server did not confirm the gate-entry result.";
+            }
+
+            _worldPlotGateEntryResults.Enqueue(new WorldPlotGateEntryResult(plotId, outcome, message));
+        };
+    }
+
+    public bool TryDequeueWorldPlotGateEntryResult(out WorldPlotGateEntryResult result)
+        => _worldPlotGateEntryResults.TryDequeue(out result);
 
     public void Connect()
     {
@@ -71,6 +109,7 @@ public sealed class NetClient
             {
                 if (gen != _gen) return;
 
+                AttachWorldPlotGateCallbacks(c);
                 Interlocked.Increment(ref _connectionEpoch);
                 Identity = id.ToString();
                 Ready = false;
@@ -101,6 +140,8 @@ public sealed class NetClient
             .OnAutomaticReconnect((c, id, tok) =>
             {
                 if (gen != _gen) return;
+
+                AttachWorldPlotGateCallbacks(c);
 
                 // OnConnect is not called for automatic reconnects. The SDK invokes
                 // OnAutomaticReconnect, then replays the existing subscriptions.

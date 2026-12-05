@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -138,7 +138,7 @@ public static class WorldPlotsGame3DIntegration
     public static void DrawPanel(PanelBuilder ui)
     {
         ui.Heading("WORLD PLOTS  /  LAND & BUILDING");
-        ui.Dim("PERSISTENT PLAYER LAND  ·  SAVED BUILD OBJECTS  ·  SHARED MULTIPLAYER WORLD");
+        ui.Dim("PERSISTENT PLAYER LAND  Â·  SAVED BUILD OBJECTS  Â·  SHARED MULTIPLAYER WORLD");
         ui.Label("ACTIVE SCENE  " + _activeScene);
         ui.Label("ADMIN SESSION  " + RiftWorldAdminSession.StatusText);
         ui.Label("ADMIN IDENTITY CHECK  " + (RiftWorldAdminSession.CanAdmin
@@ -209,7 +209,8 @@ public static class WorldPlotsGame3DIntegration
         foreach (WorldPlotParcel plot in plots.Take(40))
         {
             string owner = plot.Owned ? ShortIdentity(plot.Owner.ToString()) : "UNOWNED";
-            string line = $"{plot.PlotId}  ·  {plot.SceneId}  ·  {plot.Price} Gold  ·  {owner}  ·  {(plot.IsLocked ? "LOCKED" : plot.IsForSale ? "FOR SALE" : "NOT FOR SALE")}";
+            string line = $"{plot.PlotId}  Â·  {plot.SceneId}  Â·  {plot.Price} Gold  Â·  {owner}  Â·  {(plot.IsLocked ? "LOCKED" : plot.IsForSale ? "FOR SALE" : "NOT FOR SALE")}";
+            line += "  |  " + WorldPlotGateMonitorGame3DIntegration.GetSummary(adminConnection, plot.PlotId);
             ui.Label(line, dim: !string.Equals(_selectedPlotId, plot.PlotId, StringComparison.Ordinal));
             if (ui.Button("SELECT  " + plot.PlotId))
             {
@@ -264,7 +265,7 @@ public static class WorldPlotsGame3DIntegration
         int forSale = plots.Count(p => p.IsForSale && !p.Owned && !p.IsLocked);
         int owned = plots.Count(p => p.Owned);
         int locked = plots.Count(p => p.IsLocked);
-        ui.Label($"TOTAL PLOTS  {plots.Count}  Â·  FOR SALE  {forSale}  Â·  OWNED  {owned}  Â·  LOCKED  {locked}");
+        ui.Label($"TOTAL PLOTS  {plots.Count}  Ã‚Â·  FOR SALE  {forSale}  Ã‚Â·  OWNED  {owned}  Ã‚Â·  LOCKED  {locked}");
         ui.Label("EDITOR SCENE  " + SceneManager.CurrentName);
 
         if (plots.Count == 0)
@@ -286,7 +287,7 @@ public static class WorldPlotsGame3DIntegration
         foreach (WorldPlotParcel plot in plots.Take(40))
         {
             string state = plot.Owned ? "OWNED" : plot.IsLocked ? "LOCKED" : plot.IsForSale ? "FOR SALE" : "NOT LISTED";
-            ui.Label($"{plot.PlotId}  Â·  {plot.SceneId}  Â·  {state}");
+            ui.Label($"{plot.PlotId}  Ã‚Â·  {plot.SceneId}  Ã‚Â·  {state}");
             if (ui.Button("INSPECT  " + plot.PlotId))
                 _selectedPlotId = plot.PlotId;
         }
@@ -303,7 +304,7 @@ public static class WorldPlotsGame3DIntegration
         ui.Label("SCENE  " + plot.SceneId);
         ui.Label("OWNER  " + (plot.Owned ? plot.Owner.ToString() : "Unowned"));
         ui.Label($"BOUNDS  X[{plot.MinX}, {plot.MaxX}]  Y[{plot.MinY}, {plot.MaxY}]  Z[{plot.MinZ}, {plot.MaxZ}]");
-        ui.Label($"OBJECTS LIMIT  {plot.MaxObjects}  ·  REVISION  {plot.Revision}");
+        ui.Label($"OBJECTS LIMIT  {plot.MaxObjects}  Â·  REVISION  {plot.Revision}");
         if (ui.Button("OPEN PLOT SCENE IN SHARPENGINE EDITOR"))
             DispatchCommand(new OpenPlotScene(plot.PlotId, plot.SceneId));
 
@@ -359,6 +360,8 @@ public static class WorldPlotsGame3DIntegration
 
         DrawPlotObjects(ui, plot, adminConnection);
         DrawObjectPlacement(ui, plot, adminConnection);
+        WorldPlotGateMonitorGame3DIntegration.DrawPanel(ui, plot, adminConnection);
+        RiftWorldWorld3DSceneSync.DrawPanel(ui, _lastEditor, plot);
     }
 
     private static void DrawPlotObjects(PanelBuilder ui, WorldPlotParcel plot, DbConnection adminConnection)
@@ -373,7 +376,7 @@ public static class WorldPlotsGame3DIntegration
         ui.Label("SAVED OBJECTS  " + objects.Count.ToString(CultureInfo.InvariantCulture));
         foreach (WorldPlotObject item in objects.Take(30))
         {
-            ui.Label($"{item.ObjectId}  ·  {item.PrefabId}  ·  ({item.X:0.##}, {item.Y:0.##}, {item.Z:0.##})  ·  rev {item.Revision}");
+            ui.Label($"{item.ObjectId}  Â·  {item.PrefabId}  Â·  ({item.X:0.##}, {item.Y:0.##}, {item.Z:0.##})  Â·  rev {item.Revision}");
             if (ui.Button("LOAD INTO EDIT FORM  " + item.ObjectId))
             {
                 _objectId = item.ObjectId;
@@ -744,3 +747,4 @@ public static class WorldPlotsGame3DIntegration
         RiftWorldAdminSession.LogMessage("[WORLD PLOTS] " + message);
     }
 }
+
