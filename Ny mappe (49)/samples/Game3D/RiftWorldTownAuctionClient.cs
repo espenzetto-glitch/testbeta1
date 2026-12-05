@@ -164,6 +164,18 @@ public static class RiftWorldTownAuctionClient
         if (!_playerHudOpen)
         {
             Raylib.DrawText("TOWN AUCTIONS: press F6", 12, 108, 18, new Color(225, 210, 160, 255));
+
+            // RIFTWORLD_LIVE_GOLD_HUD_V1
+            // Read the current subscribed player row instead of caching a displayed balance.
+            ulong? goldBalance = player.Ready && player.Conn is not null
+                ? player.Me()?.Gold
+                : null;
+
+            string goldText = goldBalance.HasValue
+                ? goldBalance.Value.ToString("N0", CultureInfo.InvariantCulture)
+                : "--";
+
+            Raylib.DrawText("YOUR GOLD: " + goldText, 12, 132, 18, new Color(130, 235, 160, 255));
             return;
         }
 

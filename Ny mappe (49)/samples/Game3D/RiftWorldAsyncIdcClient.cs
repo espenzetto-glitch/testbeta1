@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using SpacetimeDB;
 
+using SpacetimeDB.Types;
 namespace Game3D;
 
 /// <summary>

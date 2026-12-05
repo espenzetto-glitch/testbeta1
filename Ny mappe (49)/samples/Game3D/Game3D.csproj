@@ -38,4 +38,9 @@
     <!-- Remove the implicit glob item first, then include this source exactly once. -->
     <Compile Remove="WorldPlotMultiplayerProbe.cs" />
     <Compile Include="WorldPlotMultiplayerProbe.cs" />
-  </ItemGroup></Project>
+  </ItemGroup>
+  <!-- RIFTWORLD_EXCLUDE_BACKUP_SOURCE_FILES_V1 -->
+  <ItemGroup>
+    <Compile Remove="_backups/**/*.cs" />
+  </ItemGroup>
+</Project>
