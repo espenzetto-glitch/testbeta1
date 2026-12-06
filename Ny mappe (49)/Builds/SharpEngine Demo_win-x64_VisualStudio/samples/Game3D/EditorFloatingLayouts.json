@@ -1,0 +1,56 @@
+{
+  "RiftWorldActionBarControllerTool::MMORPG ACTION BAR CONTROLLER": {
+    "x": 1005.55554,
+    "y": 463.5,
+    "width": 520,
+    "height": 544,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "WorldPlotsBuilderEditorTool::RIFTWORLD / WORLD PLOTS BUILDER": {
+    "x": 205,
+    "y": 34.5,
+    "width": 826,
+    "height": 704,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldAdminEditorScript::WORLD PLOTS  /  LAND \u0026 BUILDING": {
+    "x": 0,
+    "y": 0,
+    "width": 620,
+    "height": 720,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
+    "x": 820.5,
+    "y": 91.5,
+    "width": 683,
+    "height": 737.5,
+    "visible": true,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldLiveQATool::RIFTWORLD LIVE QA": {
+    "x": 1262,
+    "y": 86.5,
+    "width": 650,
+    "height": 544,
+    "visible": true,
+    "locked": false,
+    "collapsed": false
+  },
+  "RiftWorldAdminEditorTool::RIFTWORLD ADMIN": {
+    "x": 684,
+    "y": 247.75,
+    "width": 440,
+    "height": 520,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  }
+}

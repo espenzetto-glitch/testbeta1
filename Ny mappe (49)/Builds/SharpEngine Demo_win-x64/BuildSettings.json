@@ -1,29 +1,93 @@
 {
   "Scenes": [
     {
-      "Path": "Scenes/NewScene",
+      "Path": "Scenes/NewScene1",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene2",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene3",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene4",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene5",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene6",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene7",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-001",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/beta",
       "Enabled": true
     }
   ],
   "StreamWorld": true,
-  "StreamRadius": 0,
+  "StreamRadius": 1,
   "ProductName": "SharpEngine Demo",
   "WindowWidth": 1280,
   "WindowHeight": 720,
   "StartFullscreen": true,
   "SelfContained": true,
   "Platform": "Standalone",
-  "WebEngine": "RealEngine",
+  "WebEngine": "Lite",
   "Target": "Windows",
   "Architecture": "X64",
   "DevelopmentBuild": true,
-  "CopyPdbFiles": false,
-  "CreateVisualStudioSolution": false,
+  "CopyPdbFiles": true,
+  "CreateVisualStudioSolution": true,
   "Compression": "Default",
   "OutputFolder": "",
   "EnabledScenes": [
     {
-      "Path": "Scenes/NewScene",
+      "Path": "Scenes/NewScene1",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene2",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene3",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene4",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene5",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene6",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/NewScene7",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-001",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/beta",
       "Enabled": true
     }
   ]

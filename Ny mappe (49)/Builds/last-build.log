@@ -1,1 +1,7 @@
-warning: Component 'RiftWorldAdminComponent' is C# code and does not run in the browser (WebGL runs Spinner, Bobber, SunOrbit, ScenePortal and FlyCamera).
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  WorldPlotIntegration -> E:\mmORPGgo\testbeta1\Ny mappe (49)\WorldPlotSystem\IntegrationKit\src\WorldPlotIntegration\bin\Debug\net11.0\WorldPlotIntegration.dll
+  WorldPlotSystem -> E:\mmORPGgo\testbeta1\Ny mappe (49)\WorldPlotSystem\Core\bin\Debug\net11.0\WorldPlotSystem.dll
+  SharpEngine.Graphics3D -> E:\mmORPGgo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\bin\Debug\net11.0\SharpEngine.Graphics3D.dll
+  Game3D -> E:\mmORPGgo\testbeta1\Ny mappe (49)\samples\Game3D\bin\Debug\net11.0\win-x64\Game3D.dll
+  Game3D -> E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\

@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>WorldPlotIntegration</name>
+    </assembly>
+    <members>
+        <member name="T:RiftWorld.WorldPlots.Admin.IWorldPlotAdminEditorHost">
+            <summary>
+            Small extension point for RiftWorldAdminEditorScript. Implement this with
+            the existing dynamic admin panel API; it does not replace the existing editor.
+            </summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.IPlotClientReducerPort">
+            <summary>
+            Adapter boundary for the generated SpacetimeDB C# bindings. Implement this
+            by forwarding to the actual generated connection.Reducers methods; the
+            generated method names are intentionally not guessed in this package.
+            </summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.IPlotReplicationSource">
+            <summary>Implemented by the existing WorldStreamer integration.</summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.IPlotNativeObjectAdapter">
+            <summary>Implemented with SharpEngine's actual native scene/object APIs.</summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.IGameThreadDispatcher">
+            <summary>Marshals SpacetimeDB callbacks onto the SharpEngine/game thread.</summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.IWorldPlotCommandDispatcher`1">
+            <summary>
+            Type-safe adapter for the project's existing WorldPlotCommand C# 15 union.
+            Instantiate WorldPlotCommandBridge&lt;WorldPlotCommand&gt; and pass the existing
+            union values. This intentionally does not declare a second command union.
+            </summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Runtime.WorldStreamerPlotBridge">
+            <summary>
+            Additive bridge for WorldStreamer chunk lifecycle callbacks. Call OnChunkLoaded
+            and OnChunkUnloading from the existing chunk lifecycle; do not replace the
+            existing loader or its player/entity synchronization.
+            </summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Server.IPlotTransaction">
+            <summary>
+            Implement this inside the existing SpacetimeDB module. Every method must use
+            the same ReducerContext/database transaction. In particular, TryDebitGold
+            must update the existing MMO wallet table, not a second plot-only wallet.
+            </summary>
+        </member>
+        <member name="M:RiftWorld.WorldPlots.Server.IPlotTransaction.TryDebitGold(System.String,System.Int64)">
+            <summary>
+            Atomically debits the caller's EXISTING gold balance. Return false when
+            the wallet is missing or has insufficient funds. Do not call an external
+            service: this must be a write in the current SpacetimeDB reducer txn.
+            </summary>
+        </member>
+        <member name="T:RiftWorld.WorldPlots.Server.PlotPurchaseService">
+            <summary>
+            Called from an existing SpacetimeDB reducer. Since SpacetimeDB reducers are
+            transactional, wallet debit and plot ownership commit or roll back together.
+            </summary>
+        </member>
+    </members>
+</doc>

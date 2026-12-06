@@ -31,6 +31,10 @@
     {
       "Path": "Scenes/Plot_plot-001",
       "Enabled": true
+    },
+    {
+      "Path": "Scenes/beta",
+      "Enabled": true
     }
   ],
   "StreamWorld": true,
@@ -45,8 +49,8 @@
   "Target": "Windows",
   "Architecture": "X64",
   "DevelopmentBuild": true,
-  "CopyPdbFiles": false,
-  "CreateVisualStudioSolution": false,
+  "CopyPdbFiles": true,
+  "CreateVisualStudioSolution": true,
   "Compression": "Default",
   "OutputFolder": "",
   "EnabledScenes": [
@@ -80,6 +84,10 @@
     },
     {
       "Path": "Scenes/Plot_plot-001",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/beta",
       "Enabled": true
     }
   ]

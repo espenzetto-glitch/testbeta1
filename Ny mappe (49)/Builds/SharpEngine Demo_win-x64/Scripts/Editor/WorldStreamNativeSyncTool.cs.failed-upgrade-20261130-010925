@@ -1,0 +1,610 @@
+/// <summary>
+/// Persistent identity attached to native SharpEngine scene objects.
+/// The public properties can be serialized with the scene.
+/// </summary>
+public sealed class WorldStreamEntityLink : Component
+{
+    public string EntityId { get; set; } = "";
+    public string Scene { get; set; } = "";
+    public string Kind { get; set; } = "editor_object";
+    public string Archetype { get; set; } = "Cube";
+    public string StateJson { get; set; } = "{}";
+
+    public int ChunkX { get; set; }
+    public int ChunkY { get; set; }
+
+    public bool LoadedFromDatabase { get; set; }
+}
+
+/// <summary>
+/// Native SharpEngine editor integration for WorldStream.
+/// Connects through the generated C# client bindings.
+/// </summary>
+public sealed class WorldStreamNativeSyncTool : EditorScript
+{
+    private const string ServerUri = "https://maincloud.spacetimedb.com";
+    private const string DatabaseName = "my-spacetime-app-xch90";
+
+    private global::SpacetimeDB.Types.DbConnection _connection = null!;
+
+    private bool _connected;
+    private bool _subscriptionReady;
+
+    private string _scene = "";
+    private string _status = "NOT CONNECTED";
+    private string _lastError = "";
+    private string _pendingEntityId = "";
+
+    private float _syncTimer;
+
+    private int _loadedCount;
+    private int _savedCount;
+    private int _conflictCount;
+
+    private readonly Dictionary<string, ulong> _lastSeenRevision =
+        new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, Pose> _lastServerPose =
+        new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, Pose> _lastSentPose =
+        new(StringComparer.Ordinal);
+
+    private struct Pose
+    {
+        public Vector3 Position;
+        public Vector3 Rotation;
+        public Vector3 Scale;
+
+        public Pose(Vector3 position, Vector3 rotation, Vector3 scale)
+        {
+            Position = position;
+            Rotation = rotation;
+            Scale = scale;
+        }
+    }
+
+    public override void OnRegister(EditorApi editor)
+    {
+        editor.AddToolbarButton("WS Connect", world =>
+        {
+            Connect(editor);
+        });
+
+        editor.AddToolbarButton("WS Sync Now", world =>
+        {
+            SyncWorld(editor.World, editor, true);
+        });
+
+        editor.AddToolbarButton("WS Save Selected", world =>
+        {
+            SaveSelected(editor);
+        });
+
+        editor.AddCommand("WorldStream - Connect Native Client", world =>
+        {
+            Connect(editor);
+        });
+
+        editor.AddPanel("WORLDSTREAM NATIVE SYNC", ui =>
+        {
+            ui.Heading("NATIVE SPACETIMEDB");
+
+            ui.Label("Connection: " + _status);
+            ui.Label("Scene: " + _scene);
+            ui.Label("Loaded entities: " + _loadedCount);
+            ui.Label("Save requests: " + _savedCount);
+            ui.Label("Conflicts resolved (local wins): " + _conflictCount);
+
+            ui.Separator();
+
+            if (ui.Button("Connect Native Client"))
+                Connect(editor);
+
+            if (ui.Button("Sync All WorldStream Entities"))
+                SyncWorld(editor.World, editor, true);
+
+            if (ui.Button("Save Selected Object"))
+                SaveSelected(editor);
+
+            ui.Separator();
+
+            if (_lastError.Length > 0)
+                ui.Label("Last error: " + _lastError);
+
+            ui.Dim("Native SharpEngine C# client");
+            ui.Dim("Uses the existing WorldStream database.");
+            ui.Dim("Position and yaw are synchronized.");
+        });
+    }
+
+    private void Connect(EditorApi editor)
+    {
+        if (_connection != null)
+        {
+            editor.Say("WorldStream connection already initialized: " + _status);
+            return;
+        }
+
+        _scene = SceneManager.CurrentName;
+        _status = "CONNECTING";
+        _lastError = "";
+
+        try
+        {
+            _connection = global::SpacetimeDB.Types.DbConnection.Builder()
+                .WithUri(ServerUri)
+                .WithDatabaseName(DatabaseName)
+                .WithAutomaticReconnect()
+                .OnConnect((connection, identity, token) =>
+                {
+                    _connected = true;
+                    _status = "CONNECTED";
+                    editor.Say("WorldStream connected. Identity: " + identity);
+
+                    string scene = _scene;
+
+                    connection.SubscriptionBuilder()
+                        .AddQuery(q =>
+                            q.From.@WorldStream.WorldEntity()
+                                .Where(row => row.Scene.Eq(scene))
+                        )
+                        .OnApplied(ctx =>
+                        {
+                            _subscriptionReady = true;
+                            _status = "CONNECTED - SUBSCRIBED";
+                            editor.Say("WorldStream scene subscription applied.");
+                        })
+                        .OnError((ctx, error) =>
+                        {
+                            _lastError = error.Message;
+                            _status = "SUBSCRIPTION ERROR";
+                        })
+                        .Subscribe();
+                })
+                .OnConnectError(error =>
+                {
+                    _lastError = error.Message;
+                    _status = "CONNECTION ERROR";
+                })
+                .Build();
+
+            _connection.OnUnhandledReducerError += (ctx, error) =>
+            {
+                _lastError = error.Message;
+                _status = "REDUCER ERROR";
+
+                if (_pendingEntityId.Length > 0)
+                    _lastSentPose.Remove(_pendingEntityId);
+
+                editor.Say("WorldStream reducer error: " + error.Message);
+            };
+
+            editor.Say("Native WorldStream client initialized.");
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _status = "CONNECTION FAILED";
+            editor.Say("WorldStream connection failed: " + ex.Message);
+        }
+    }
+
+    public override void OnUpdate(float dt)
+    {
+        if (_connection == null)
+            return;
+
+        try
+        {
+            // This must run on the editor update thread.
+            _connection.FrameTick();
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _status = "FRAME TICK ERROR";
+            return;
+        }
+
+        if (!_connected || !_subscriptionReady)
+            return;
+
+        _syncTimer += dt;
+
+        // Avoid submitting reducer calls every rendered frame.
+        if (_syncTimer < 0.5f)
+            return;
+
+        _syncTimer = 0f;
+
+        SyncWorld(World, null, false);
+    }
+
+    private void SyncWorld(World world, EditorApi editor, bool forceSave)
+    {
+        if (_connection == null || !_subscriptionReady)
+        {
+            if (editor != null)
+                editor.Say("Connect and subscribe to WorldStream first.");
+
+            return;
+        }
+
+        try
+        {
+            var rows = _connection.Db.@WorldStream.WorldEntity.Iter()
+                .Where(row =>
+                    string.Equals(
+                        row.Scene,
+                        _scene,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                .ToList();
+
+            foreach (var row in rows)
+            {
+                var serverPose = ReadRowPose(row);
+
+                GameObject go = FindLinkedObject(world, row.EntityId);
+
+                if (go == null)
+                {
+                    string primitive = PrimitiveFor(row.Archetype);
+
+                    go = world.CreatePrimitive(
+                        primitive,
+                        Color.White,
+                        serverPose.Position
+                    );
+
+                    go.Name = "WorldStream " + row.Kind + " " + row.EntityId;
+
+                    go.AddComponent(new WorldStreamEntityLink
+                    {
+                        EntityId = row.EntityId,
+                        Scene = row.Scene,
+                        Kind = row.Kind,
+                        Archetype = row.Archetype,
+                        ChunkX = row.ChunkX,
+                        ChunkY = row.ChunkY,
+                        StateJson = row.StateJson,
+                        LoadedFromDatabase = true
+                    });
+
+                    _loadedCount++;
+                }
+
+                var link = go.GetComponent<WorldStreamEntityLink>();
+
+                if (link == null)
+                    continue;
+
+                link.Scene = row.Scene;
+                link.Kind = row.Kind;
+                link.Archetype = row.Archetype;
+                link.ChunkX = row.ChunkX;
+                link.ChunkY = row.ChunkY;
+                link.StateJson = row.StateJson;
+                link.LoadedFromDatabase = true;
+
+                if (!_lastServerPose.TryGetValue(row.EntityId, out var oldServer))
+                {
+                    ApplyPose(go, serverPose);
+                    _lastServerPose[row.EntityId] = serverPose;
+                    _lastSentPose[row.EntityId] = serverPose;
+                }
+                else if (!SamePose(oldServer, serverPose))
+                {
+                    Pose currentPose = ReadPose(go);
+
+                    bool localChanged =
+                        _lastSentPose.TryGetValue(row.EntityId, out var lastSent) &&
+                        !SamePose(currentPose, lastSent);
+
+                    _lastServerPose[row.EntityId] = serverPose;
+
+                    if (localChanged && !SamePose(currentPose, serverPose))
+                    {
+                        // Keep the local editor movement and send it to the server.
+                        SaveObject(go, link);
+                    }
+                    else
+                    {
+                        // Apply the latest remote position.
+                        ApplyPose(go, serverPose);
+                        _lastSentPose[row.EntityId] = serverPose;
+                    }
+                }
+            }
+
+            // Find local editor objects with WorldStream IDs and save new or moved objects.
+            foreach (var go in world.Objects.ToList())
+            {
+                if (go.Destroyed || go.IsScene)
+                    continue;
+
+                var link = go.GetComponent<WorldStreamEntityLink>();
+
+                if (link == null)
+                    continue;
+
+                if (link.EntityId.Length == 0)
+                    link.EntityId = Guid.NewGuid().ToString("N");
+
+                if (string.IsNullOrWhiteSpace(link.Scene))
+                    link.Scene = _scene;
+
+                if (!string.Equals(
+                    link.Scene,
+                    _scene,
+                    StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                Pose currentPose = ReadPose(go);
+
+                bool needsSave =
+                    forceSave ||
+                    !_lastSentPose.TryGetValue(link.EntityId, out var lastSent) ||
+                    !SamePose(currentPose, lastSent);
+
+                if (needsSave)
+                    SaveObject(go, link);
+            }
+
+            _status = "CONNECTED - SYNC ACTIVE";
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _status = "SYNC ERROR";
+        }
+    }
+
+    private void SaveSelected(EditorApi editor)
+    {
+        var go = editor.Selected;
+
+        if (go == null)
+        {
+            editor.Say("Select a scene object first.");
+            return;
+        }
+
+        var link = go.GetComponent<WorldStreamEntityLink>();
+
+        if (link == null)
+        {
+            link = new WorldStreamEntityLink
+            {
+                EntityId = Guid.NewGuid().ToString("N"),
+                Scene = _scene.Length > 0 ? _scene : SceneManager.CurrentName,
+                Kind = "editor_object",
+                Archetype = "Cube"
+            };
+
+            go.AddComponent(link);
+        }
+
+        SaveObject(go, link);
+
+        editor.Say("WorldStream save submitted for " + go.Name);
+    }
+
+    private void SaveObject(GameObject go, WorldStreamEntityLink link)
+    {
+        if (_connection == null || !_connection.IsActive)
+            return;
+
+        if (string.IsNullOrWhiteSpace(link.EntityId))
+            link.EntityId = Guid.NewGuid().ToString("N");
+
+        if (string.IsNullOrWhiteSpace(link.Scene))
+            link.Scene = _scene;
+
+        if (string.IsNullOrWhiteSpace(link.Kind))
+            link.Kind = "editor_object";
+
+        if (string.IsNullOrWhiteSpace(link.Archetype))
+            link.Archetype = "Cube";
+
+        Pose pose = ReadPose(go);
+
+        try
+        {
+            _pendingEntityId = link.EntityId;
+
+            // Keep user state and serialize full editor transform metadata.
+            string stateJson = BuildStateJson(link, pose);
+
+            // Call the root adapter reducer. It dispatches through the
+            // existing C# 15 RiftWorldStreamCommand union on the server.
+            _connection.Reducers.RiftWorldStreamUpsertWorldEntity(
+                link.EntityId,
+                link.Scene,
+                link.ChunkX,
+                link.ChunkY,
+                link.Kind,
+                link.Archetype,
+                pose.Position.X,
+                pose.Position.Y,
+                pose.Position.Z,
+                pose.Rotation.Y,
+                stateJson
+            );
+
+            link.StateJson = stateJson;
+            _lastSentPose[link.EntityId] = pose;
+            _lastServerPose[link.EntityId] = pose;
+            _savedCount++;
+            _lastError = "";
+        }
+        catch (Exception ex)
+        {
+            _lastError = ex.Message;
+            _lastSentPose.Remove(link.EntityId);
+        }
+    }
+
+    private GameObject FindLinkedObject(World world, string entityId)
+    {
+        return world.Objects.FirstOrDefault(go =>
+        {
+            if (go.Destroyed)
+                return false;
+
+            var link = go.GetComponent<WorldStreamEntityLink>();
+
+            return link != null &&
+                   string.Equals(
+                       link.EntityId,
+                       entityId,
+                       StringComparison.Ordinal
+                   );
+        });
+    }
+
+    private static Pose ReadPose(GameObject go)
+    {
+        return new Pose(
+            go.Transform.Position,
+            go.Transform.EulerAngles,
+            go.Transform.Scale
+        );
+    }
+
+    private static Pose ReadRowPose(
+        global::SpacetimeDB.Types.@WorldStream.WorldEntity row)
+    {
+        Vector3 rotation = new Vector3(0f, row.Yaw, 0f);
+        Vector3 scale = Vector3.One;
+
+        try
+        {
+            using var document = global::System.Text.Json.JsonDocument.Parse(
+                string.IsNullOrWhiteSpace(row.StateJson) ? "{}" : row.StateJson
+            );
+
+            if (document.RootElement.ValueKind == global::System.Text.Json.JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("__sharpEngine", out var metadata))
+            {
+                rotation.X = ReadJsonFloat(metadata, "rotationX", 0f);
+                rotation.Z = ReadJsonFloat(metadata, "rotationZ", 0f);
+
+                scale.X = ReadJsonFloat(metadata, "scaleX", 1f);
+                scale.Y = ReadJsonFloat(metadata, "scaleY", 1f);
+                scale.Z = ReadJsonFloat(metadata, "scaleZ", 1f);
+            }
+        }
+        catch (global::System.Text.Json.JsonException)
+        {
+            // Legacy or non-JSON state keeps safe default rotation and scale.
+        }
+
+        return new Pose(
+            new Vector3(row.X, row.Y, row.Z),
+            rotation,
+            scale
+        );
+    }
+
+    private static float ReadJsonFloat(
+        global::System.Text.Json.JsonElement element,
+        string property,
+        float fallback)
+    {
+        if (element.ValueKind == global::System.Text.Json.JsonValueKind.Object &&
+            element.TryGetProperty(property, out var value) &&
+            value.TryGetSingle(out float result) &&
+            float.IsFinite(result))
+            return result;
+
+        return fallback;
+    }
+
+    private static string BuildStateJson(
+        WorldStreamEntityLink link,
+        Pose pose)
+    {
+        string userState = link.StateJson;
+
+        try
+        {
+            using var oldDocument = global::System.Text.Json.JsonDocument.Parse(
+                string.IsNullOrWhiteSpace(userState) ? "{}" : userState
+            );
+
+            var root = oldDocument.RootElement;
+
+            if (root.ValueKind == global::System.Text.Json.JsonValueKind.Object &&
+                root.TryGetProperty("userState", out var previousUserState) &&
+                root.TryGetProperty("__sharpEngine", out _))
+            {
+                userState = previousUserState.GetRawText();
+            }
+            else
+            {
+                userState = root.GetRawText();
+            }
+        }
+        catch (global::System.Text.Json.JsonException)
+        {
+            // Preserve legacy non-JSON payload as a JSON string.
+            userState = global::System.Text.Json.JsonSerializer.Serialize(userState);
+        }
+
+        using var userDocument = global::System.Text.Json.JsonDocument.Parse(
+            string.IsNullOrWhiteSpace(userState) ? "{}" : userState
+        );
+
+        var envelope = new Dictionary<string, object>
+        {
+            ["__sharpEngine"] = new
+            {
+                rotationX = pose.Rotation.X,
+                rotationZ = pose.Rotation.Z,
+                scaleX = pose.Scale.X,
+                scaleY = pose.Scale.Y,
+                scaleZ = pose.Scale.Z
+            },
+            ["userState"] = userDocument.RootElement.Clone()
+        };
+
+        return global::System.Text.Json.JsonSerializer.Serialize(envelope);
+    }
+
+    private static void ApplyPose(GameObject go, Pose pose)
+    {
+        go.Transform.Position = pose.Position;
+        go.Transform.EulerAngles = pose.Rotation;
+        go.Transform.Scale = pose.Scale;
+    }
+
+    private static bool SamePose(Pose a, Pose b)
+    {
+        return Vector3.DistanceSquared(a.Position, b.Position) < 0.0004f &&
+               Vector3.DistanceSquared(a.Rotation, b.Rotation) < 0.0004f &&
+               Vector3.DistanceSquared(a.Scale, b.Scale) < 0.0004f;
+    }
+
+    private static string PrimitiveFor(string archetype)
+    {
+        string[] allowed =
+        {
+            "Cube", "Sphere", "Cylinder",
+            "Pyramid", "Plane", "Triangle"
+        };
+
+        foreach (string primitive in allowed)
+        {
+            if (string.Equals(
+                primitive,
+                archetype,
+                StringComparison.OrdinalIgnoreCase))
+                return primitive;
+        }
+
+        return "Cube";
+    }
+}

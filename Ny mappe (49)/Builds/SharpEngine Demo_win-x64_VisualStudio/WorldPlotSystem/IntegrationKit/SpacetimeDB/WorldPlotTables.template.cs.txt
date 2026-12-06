@@ -1,0 +1,95 @@
+// TEMPLATE ONLY: add these table declarations to the EXISTING
+// `public static partial class Module` in the existing SpacetimeDB module.
+// Keep your existing tables/reducers and choose unique accessors if a name exists.
+// Persist only flat scalar columns; C# 15 WorldPlotCommand remains a server/client
+// command union and is not used as a database column type here.
+
+using SpacetimeDB;
+
+public static partial class Module
+{
+    [SpacetimeDB.Table(Accessor = "WorldPlotParcel", Public = true)]
+    public partial struct WorldPlotParcel
+    {
+        [SpacetimeDB.PrimaryKey] public string PlotId;
+        public string OwnerIdentity;
+        public long PriceGold;
+        public bool IsForSale;
+        public bool IsLocked;
+        public double MinX;
+        public double MinZ;
+        public double MaxX;
+        public double MaxZ;
+        public int ChunkX;
+        public int ChunkZ;
+        public ulong Revision;
+    }
+
+    [SpacetimeDB.Table(Accessor = "WorldPlotObject", Public = true)]
+    public partial struct WorldPlotObject
+    {
+        // Stable composite key generated as PlotId + "/" + ObjectId.
+        [SpacetimeDB.PrimaryKey] public string Key;
+        public string PlotId;
+        public string ObjectId;
+        public string OwnerIdentity;
+        public string Archetype;
+        public double X;
+        public double Y;
+        public double Z;
+        public double RotationX;
+        public double RotationY;
+        public double RotationZ;
+        public double RotationW;
+        public double Scale;
+        public int ChunkX;
+        public int ChunkZ;
+        public string PropertiesJson;
+        public ulong Revision;
+    }
+
+    [SpacetimeDB.Table(Accessor = "WorldPlotCollaborator", Public = true)]
+    public partial struct WorldPlotCollaborator
+    {
+        [SpacetimeDB.PrimaryKey] public string Key;
+        public string PlotId;
+        public string Identity;
+        public byte Permission;
+    }
+
+    [SpacetimeDB.Table(Accessor = "WorldPlotBlueprint", Public = true)]
+    public partial struct WorldPlotBlueprint
+    {
+        [SpacetimeDB.PrimaryKey] public string Key;
+        public string PlotId;
+        public string BlueprintId;
+        public string Name;
+        public string AuthorIdentity;
+        // Snapshot serialization is handled and validated by the module adapter.
+        public string ObjectsJson;
+        public long CreatedUtcTicks;
+    }
+
+    [SpacetimeDB.Table(Accessor = "WorldPlotRevision", Public = true)]
+    public partial struct WorldPlotRevision
+    {
+        [SpacetimeDB.PrimaryKey] public string Key;
+        public string PlotId;
+        public ulong Revision;
+        public string SnapshotJson;
+        public long CreatedUtcTicks;
+    }
+
+    [SpacetimeDB.Table(Accessor = "WorldPlotAudit", Public = true)]
+    public partial struct WorldPlotAudit
+    {
+        [SpacetimeDB.PrimaryKey]
+        [SpacetimeDB.AutoInc]
+        public ulong Id;
+        public string PlotId;
+        public string ActorIdentity;
+        public string Action;
+        public string Details;
+        public long UtcTicks;
+    }
+}

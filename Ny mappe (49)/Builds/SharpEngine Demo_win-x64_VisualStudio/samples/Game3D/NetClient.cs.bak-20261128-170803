@@ -1,0 +1,54 @@
+﻿using SpacetimeDB;
+using SpacetimeDB.Types;
+
+namespace RiftWorld.Net;
+
+public sealed class NetClient
+{
+    private const string Uri = "https://maincloud.spacetimedb.com";
+    private const string Db  = "my-spacetime-app-xch90";
+
+    public DbConnection? Conn { get; private set; }
+    public string Identity { get; private set; } = "";
+    public bool Ready { get; private set; }
+    public string Status { get; private set; } = "Not connected";
+
+    private static string TokenPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RiftWorld", "game-client.token");
+
+    public void Connect()
+    {
+        Status = "Connecting...";
+        var b = DbConnection.Builder().WithUri(Uri).WithDatabaseName(Db).WithAutomaticReconnect();
+        try { if (File.Exists(TokenPath)) b = b.WithToken(File.ReadAllText(TokenPath).Trim()); } catch { }
+
+        Conn = b.OnConnect((c, id, tok) =>
+            {
+                Identity = id.ToString();
+                Status = "Connected, subscribing...";
+                try { Directory.CreateDirectory(Path.GetDirectoryName(TokenPath)!); File.WriteAllText(TokenPath, tok); } catch { }
+                c.SubscriptionBuilder()
+                 .OnApplied(_ => { Ready = true; Status = "Online"; })
+                 .OnError((_, e) => { Status = "Sub error: " + e.Message; })
+                 .SubscribeToAllTables();
+            })
+            .OnConnectError((e, _) => { Status = "Connect error: " + e.Message; })
+            .OnDisconnect((_, e, _) => { Ready = false; Status = "Disconnected " + e?.Message; })
+            .Build();
+    }
+
+    public void Tick() => Conn?.FrameTick();
+
+    public PlayerCharacter? Me()
+    {
+        if (Conn == null) return null;
+        foreach (var p in Conn.Db.PlayerCharacter.Iter())
+            if (p.Identity.ToString() == Identity) return p;
+        return null;
+    }
+
+    public void Enter(string name) => Conn?.Reducers.EnterWorld(name, "Mage");
+    public void MoveTo(int x, int y) => Conn?.Reducers.MoveWorldPlayer(x, y);
+    public void Attack(ulong monsterId) => Conn?.Reducers.AttackMonster(monsterId);
+    public void Cast(string code, ulong monsterId) => Conn?.Reducers.CastAbility(code, monsterId);
+}

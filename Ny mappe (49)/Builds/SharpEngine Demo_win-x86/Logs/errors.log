@@ -1,0 +1,6 @@
+[2026-12-06 21:32:30] script compiler
+    BadImageFormatException: Could not load file or assembly 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x86\Microsoft.CodeAnalysis.CSharp.dll'. Format of the executable (.exe) or library (.dll) is invalid.
+      at SharpEngine.Graphics3D.Scripting.ScriptManager.BuildCore() in E:\mmORPGgo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\Scripting\ScriptManager.cs:line 420
+      at SharpEngine.Graphics3D.Scripting.ScriptManager.BuildCore() in E:\mmORPGgo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\Scripting\ScriptManager.cs:line 420
+      at SharpEngine.Graphics3D.Scripting.ScriptManager.Build() in E:\mmORPGgo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\Scripting\ScriptManager.cs:line 407
+----------------------------------------------------------------------

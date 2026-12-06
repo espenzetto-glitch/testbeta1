@@ -1,0 +1,17 @@
+﻿RiftWorld Admin / SharpEngine installation report
+Date: 2026-11-27 17:50:02
+Root: E:\mmorpggo\testbeta1\Ny mappe (49)
+
+Engine API destination: E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\RiftWorldAdminEngineApi.cs
+Engine API status: installed
+Script component destination: E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Scripts\RiftWorldAdminComponent.cs
+Script component status: installed
+Adapter status: staged
+SpacetimeDB SDK detected: False
+Generated admin binding types detected: False
+Program.cs contains an apparent SpacetimeDB connection: False
+Backup folder: E:\mmorpggo\testbeta1\Ny mappe (49)\RiftWorldAdmin_Backup_20261127-175002
+Staging folder: E:\mmorpggo\testbeta1\Ny mappe (49)\RiftWorldAdmin_Integration_Staging
+
+The adapter and Program integration snippet are staged until the host project has the SDK, generated bindings, and a known live DbConnection variable.
+No existing Program.cs, Game3D.csproj, Graphics3D.csproj, engine source file, or existing integration file was overwritten.

@@ -39,6 +39,11 @@
       "scene": "NewScene1",
       "x": 1,
       "y": 0
+    },
+    {
+      "scene": "beta",
+      "x": 2,
+      "y": 0
     }
   ],
   "groups": [

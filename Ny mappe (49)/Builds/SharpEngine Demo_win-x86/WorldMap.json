@@ -1,0 +1,58 @@
+{
+  "chunks": [
+    {
+      "scene": "NewScene7",
+      "x": -5,
+      "y": -6
+    },
+    {
+      "scene": "NewScene6",
+      "x": -4,
+      "y": -5
+    },
+    {
+      "scene": "NewScene5",
+      "x": -3,
+      "y": -4
+    },
+    {
+      "scene": "NewScene4",
+      "x": -2,
+      "y": -3
+    },
+    {
+      "scene": "NewScene3",
+      "x": -1,
+      "y": -2
+    },
+    {
+      "scene": "NewScene2",
+      "x": 1,
+      "y": -1
+    },
+    {
+      "scene": "Plot_plot-001",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "scene": "NewScene1",
+      "x": 1,
+      "y": 0
+    },
+    {
+      "scene": "beta",
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "groups": [
+    {
+      "name": "ww",
+      "auto": false,
+      "scenes": [
+        "NewScene1"
+      ]
+    }
+  ]
+}

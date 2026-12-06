@@ -1,0 +1,15 @@
+﻿SharpEngine log report
+======================
+Created : 2026-11-28 16:19:08
+Scene   : NewScene
+Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+System  : .NET 11.0.0, Microsoft Windows 10.0.26200
+Summary : 0 error(s), 0 warning(s), 4 message(s)
+
+Latest build: OK (1 file(s), 419 ms)
+
+LOG (oldest first)
+------------------
+[16:18:43] info    compiler: Compiled 1 file(s) in 419 ms: no components
+[16:18:44] info    editor: Editor started. Script output, compiler results and errors appear here (Code window > Log).
+[16:18:44] info    I: [I] SpacetimeDBClient: Connecting to wss://maincloud.spacetimedb.com my-spacetime-app-xch90   (x2)

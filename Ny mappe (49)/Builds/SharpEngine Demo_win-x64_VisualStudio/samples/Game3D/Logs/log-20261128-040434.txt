@@ -1,0 +1,27 @@
+﻿SharpEngine log report
+======================
+Created : 2026-11-28 04:04:34
+Scene   : NewScene
+Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+System  : .NET 11.0.0, Microsoft Windows 10.0.26200
+Summary : 0 error(s), 2 warning(s), 3 message(s)
+
+COMPILE PROBLEMS (latest build)
+-------------------------------
+1. WARNING CS0162   _1.cs  line 190, column 31
+   Unreachable code detected
+     190 |                     if (Is2D) dy = fx.DirB * step;
+                                         ^
+
+2. WARNING CS0162   _1.cs  line 205, column 27
+   Unreachable code detected
+     205 |                 if (Is2D) obj.Transform.Rotate(new Vector3(0f, 0f, spin));
+                                     ^
+
+LOG (oldest first)
+------------------
+[04:01:45] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
+[04:01:45] WARNING compiler: _1.cs(205,27)  CS0162: Unreachable code detected
+[04:01:45] info    compiler: Compiled 3 file(s) in 508 ms: no components
+[04:01:45] info    editor: Editor started. Script output, compiler results and errors appear here (Code window > Log).
+[04:01:45] info    I: [I] SpacetimeDBClient: Connecting to ws://127.0.0.1:3000 riftworld-local-test

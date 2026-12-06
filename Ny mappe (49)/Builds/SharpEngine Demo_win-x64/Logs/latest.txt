@@ -1,0 +1,118 @@
+﻿SharpEngine log report
+======================
+Created : 2026-12-06 21:34:28
+Scene   : Untitled
+Project : E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\
+System  : .NET 11.0.0, Microsoft Windows 10.0.26300
+Summary : 1 error(s), 0 warning(s), 0 message(s)
+
+COMPILE PROBLEMS (latest build)
+-------------------------------
+1. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\System.IO.Compression.Native.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+2. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\raylib.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+3. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\msquic.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+4. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\mscordbi.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+5. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\mscordaccore_amd64_amd64_11.0.26.53018.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+6. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\mscordaccore.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+7. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\Microsoft.DiaSymReader.Native.amd64.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+8. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\hostpolicy.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+9. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\hostfxr.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+10. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\coreclr.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+11. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\clrjit.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+12. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\clrgcexp.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+13. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\clrgc.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+14. ERROR   CS0009     line 1, column 1
+   Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\clretwrc.dll' could not be opened -- PE image doesn't contain managed metadata.
+       1 | // Mesh code for "Local Player - BETA". Edit the code, then press Ctrl+S: the triangles are rebuilt.
+           ^
+
+15. WARNING CS8632   PlayerController.cs  line 11, column 48
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      11 |     private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
+                                                          ^
+
+16. WARNING CS8632   PlayerController.cs  line 12, column 30
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      12 |     private static GameObject? _claimedLocalPlayerObject;
+                                        ^
+
+17. WARNING CS8632   PlayerController.cs  line 33, column 23
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      33 |     private GameObject? _camera;
+                                 ^
+
+18. WARNING CS0162   _1.cs  line 190, column 31
+   Unreachable code detected
+     190 |                     if (Is2D) dy = fx.DirB * step;
+                                         ^
+
+19. WARNING CS0162   _1.cs  line 212, column 27
+   Unreachable code detected
+     212 |                 if (Is2D) obj.Transform.Rotate(new Vector3(0f, 0f, spin));
+                                     ^
+
+20. WARNING CS8602   RiftWorldAdminEditorTool.cs  line 263, column 13
+   Dereference of a possibly null reference.
+     263 |             _panel.Locked = _lockWindow;
+                       ^
+
+21. WARNING CS8602   RiftWorldAdminEditorTool.cs  line 268, column 13
+   Dereference of a possibly null reference.
+     268 |             _panel.Locked = _lockWindow;
+                       ^
+
+LOG (oldest first)
+------------------
+[21:34:28] ERROR   compiler: (1,1)  CS0009: Metadata file 'E:\mmORPGgo\testbeta1\Ny mappe (49)\Builds\SharpEngine Demo_win-x64\System.IO.Compression.Native.dll' could not be opened -- PE image doesn't contain managed metadata.
