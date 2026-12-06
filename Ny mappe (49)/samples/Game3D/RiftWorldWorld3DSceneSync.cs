@@ -41,6 +41,10 @@ public static class RiftWorldWorld3DSceneSync
             UploadCurrentScene(editor.World, plot);
     }
 
+    // RIFTWORLD_ADMIN_STUDIO_RUNTIME_UPLOAD_V1
+    public static string RuntimeStatus => _status;
+    public static void UploadFromRuntime(World world, WorldPlotParcel plot) => UploadCurrentScene(world, plot);
+
     private static void UploadCurrentScene(World world, WorldPlotParcel plot)
     {
         try

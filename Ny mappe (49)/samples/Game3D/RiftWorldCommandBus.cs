@@ -44,6 +44,11 @@ public sealed record AdminDeleteRowCommand(string Table, string Key);
 public sealed record WorldPlotOperationCommand(WorldPlotCommand Command);
 public sealed record AdminPublishAsyncWorldEventCommand(string EventType, string Payload);
 
+// RIFTWORLD_ADMIN_STUDIO_COMMANDS_V1
+public sealed record AdminStudioModuleUpsertCommand(string ModuleId, string Title, string Description, string ViewId, uint SortOrder, bool Enabled, string ConfigJson);
+public sealed record AdminStudioModuleSetEnabledCommand(string ModuleId, bool Enabled);
+public sealed record AdminStudioModuleDeleteCommand(string ModuleId);
+
 // Additive WorldPlot Gate Monitor / World3D Async IDC commands.
 public sealed record WorldPlotGateConfigureCommand(string PlotId, bool Enabled);
 public sealed record WorldPlotGateUpsertRuleCommand(
@@ -80,7 +85,10 @@ public union RiftWorldCommand(
     WorldPlotGateAdmissionCommand,
     World3DSceneBeginUploadCommand,
     World3DSceneUploadChunkCommand,
-    World3DSceneCommitUploadCommand);
+    World3DSceneCommitUploadCommand,
+    AdminStudioModuleUpsertCommand,
+    AdminStudioModuleSetEnabledCommand,
+    AdminStudioModuleDeleteCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -153,6 +161,15 @@ public static class RiftWorldCommandBus
                 AdminDeleteRowCommand c => WithAdmin("AdminDeleteRow", conn => conn.Reducers.AdminDeleteRow(c.Table, c.Key)),
                 AdminPublishAsyncWorldEventCommand c => WithAdmin("PublishRiftWorldAsyncEvent", conn =>
                     RiftWorldAsyncIdcClient.InvokePublish(conn, c.EventType, c.Payload)),
+
+                // RIFTWORLD_ADMIN_STUDIO_COMMAND_ROUTES_V1
+                AdminStudioModuleUpsertCommand c => WithAdmin("AdminStudio.UpsertModule", conn =>
+                    InvokeGeneratedReducer(conn, "UpsertRiftWorldAdminStudioModule",
+                        c.ModuleId, c.Title, c.Description, c.ViewId, c.SortOrder, c.Enabled, c.ConfigJson)),
+                AdminStudioModuleSetEnabledCommand c => WithAdmin("AdminStudio.SetModuleEnabled", conn =>
+                    InvokeGeneratedReducer(conn, "SetRiftWorldAdminStudioModuleEnabled", c.ModuleId, c.Enabled)),
+                AdminStudioModuleDeleteCommand c => WithAdmin("AdminStudio.DeleteModule", conn =>
+                    InvokeGeneratedReducer(conn, "DeleteRiftWorldAdminStudioModule", c.ModuleId)),
 
                 WorldPlotGateConfigureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Configure", conn =>
                     InvokeGeneratedReducer(conn, "ConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),

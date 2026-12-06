@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Globalization;
 using System.IO;
@@ -15,7 +15,7 @@ using Rl = Raylib_cs.Raylib;
 /// </summary>
 public static class RiftWorldAdminHud
 {
-    private enum Page { Overview, World, Waves, Abilities, Logs, Layout }
+    private enum Page { Overview, World, Waves, Abilities, Logs, Layout, Studio }
 
     private static bool _visible = true;
     private static Page _page = Page.Overview;
@@ -85,7 +85,7 @@ public static class RiftWorldAdminHud
         Gui.BeginUi();
         try
         {
-            DrawWindow();
+            DrawWindow(world);
         }
         finally
         {
@@ -151,7 +151,7 @@ public static class RiftWorldAdminHud
         SaveLayout();
     }
 
-    private static void DrawWindow()
+    private static void DrawWindow(World world)
     {
         LoadLayout();
         float sw = Gui.ScreenWidth;
@@ -251,8 +251,8 @@ public static class RiftWorldAdminHud
         Rl.DrawRectangleLinesEx(new Rectangle(navX, navY, navW, navH), 1f, GoldMuted);
         Gui.TextSized(navX + 10, navY + 10, "CONTROL", 10, GoldBright, bold: true);
 
-        string[] labels = { "Overview", "World Rules", "Waves & Bosses", "Abilities", "Command Log", "Layout" };
-        Page[] pages = { Page.Overview, Page.World, Page.Waves, Page.Abilities, Page.Logs, Page.Layout };
+        string[] labels = { "Overview", "World Rules", "Waves & Bosses", "Abilities", "Command Log", "Layout", "Admin Studio" };
+        Page[] pages = { Page.Overview, Page.World, Page.Waves, Page.Abilities, Page.Logs, Page.Layout, Page.Studio };
         float tabY = navY + 31;
         for (int i = 0; i < labels.Length; i++)
         {
@@ -281,6 +281,8 @@ public static class RiftWorldAdminHud
             case Page.Abilities: DrawAbilities(content); break;
             case Page.Logs: DrawLogs(content, online); break;
             case Page.Layout: DrawLayoutEditor(content); break;
+            // RIFTWORLD_ADMIN_STUDIO_RUNTIME_PAGE_V1
+            case Page.Studio: Game3D.RiftWorldAdminStudioRuntime.DrawPage(content, world); break;
         }
 
         float footerY = y + h - 37;

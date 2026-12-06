@@ -48,6 +48,7 @@ namespace SpacetimeDB.Types
             AddTable(PlayerCharacter = new(conn));
             AddTable(RiftChat = new(conn));
             AddTable(RiftInstance = new(conn));
+            AddTable(RiftWorldAdminStudioModule = new(conn));
             AddTable(RiftWorldWorld3DSceneHead = new(conn));
             AddTable(RiftWorldWorld3DSceneUploadSession = new(conn));
             AddTable(WorldAdminSettings = new(conn));
@@ -572,6 +573,7 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.PlayerCharacter().ToSql(),
             new QueryBuilder().From.RiftChat().ToSql(),
             new QueryBuilder().From.RiftInstance().ToSql(),
+            new QueryBuilder().From.RiftWorldAdminStudioModule().ToSql(),
             new QueryBuilder().From.RiftWorldWorld3DSceneHead().ToSql(),
             new QueryBuilder().From.RiftWorldWorld3DSceneUploadSession().ToSql(),
             new QueryBuilder().From.WorldAdminSettings().ToSql(),
@@ -609,6 +611,7 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<PlayerCharacter, PlayerCharacterCols, PlayerCharacterIxCols> PlayerCharacter() => new("player_character", new PlayerCharacterCols("player_character"), new PlayerCharacterIxCols("player_character"));
         public global::SpacetimeDB.Table<RiftChat, RiftChatCols, RiftChatIxCols> RiftChat() => new("rift_chat", new RiftChatCols("rift_chat"), new RiftChatIxCols("rift_chat"));
         public global::SpacetimeDB.Table<RiftInstance, RiftInstanceCols, RiftInstanceIxCols> RiftInstance() => new("rift_instance", new RiftInstanceCols("rift_instance"), new RiftInstanceIxCols("rift_instance"));
+        public global::SpacetimeDB.Table<RiftWorldAdminStudioModule, RiftWorldAdminStudioModuleCols, RiftWorldAdminStudioModuleIxCols> RiftWorldAdminStudioModule() => new("rift_world_admin_studio_module", new RiftWorldAdminStudioModuleCols("rift_world_admin_studio_module"), new RiftWorldAdminStudioModuleIxCols("rift_world_admin_studio_module"));
         public global::SpacetimeDB.Table<RiftWorldWorld3DSceneHead, RiftWorldWorld3DSceneHeadCols, RiftWorldWorld3DSceneHeadIxCols> RiftWorldWorld3DSceneHead() => new("rift_world_world_3_d_scene_head", new RiftWorldWorld3DSceneHeadCols("rift_world_world_3_d_scene_head"), new RiftWorldWorld3DSceneHeadIxCols("rift_world_world_3_d_scene_head"));
         public global::SpacetimeDB.Table<RiftWorldWorld3DSceneUploadSession, RiftWorldWorld3DSceneUploadSessionCols, RiftWorldWorld3DSceneUploadSessionIxCols> RiftWorldWorld3DSceneUploadSession() => new("rift_world_world_3_d_scene_upload_session", new RiftWorldWorld3DSceneUploadSessionCols("rift_world_world_3_d_scene_upload_session"), new RiftWorldWorld3DSceneUploadSessionIxCols("rift_world_world_3_d_scene_upload_session"));
         public global::SpacetimeDB.Table<WorldAdminSettings, WorldAdminSettingsCols, WorldAdminSettingsIxCols> WorldAdminSettings() => new("world_admin_settings", new WorldAdminSettingsCols("world_admin_settings"), new WorldAdminSettingsIxCols("world_admin_settings"));
@@ -731,6 +734,7 @@ namespace SpacetimeDB.Types
                 Reducer.CreateWorldPlot args => Reducers.InvokeCreateWorldPlot(eventContext, args),
                 Reducer.DamageWorldPlotTownBuilding args => Reducers.InvokeDamageWorldPlotTownBuilding(eventContext, args),
                 Reducer.DeleteDiskShapeFromJson args => Reducers.InvokeDeleteDiskShapeFromJson(eventContext, args),
+                Reducer.DeleteRiftWorldAdminStudioModule args => Reducers.InvokeDeleteRiftWorldAdminStudioModule(eventContext, args),
                 Reducer.DeleteWorldPlotGateRule args => Reducers.InvokeDeleteWorldPlotGateRule(eventContext, args),
                 Reducer.DeleteWorldPlotObject args => Reducers.InvokeDeleteWorldPlotObject(eventContext, args),
                 Reducer.EnterWorld args => Reducers.InvokeEnterWorld(eventContext, args),
@@ -762,9 +766,11 @@ namespace SpacetimeDB.Types
                 Reducer.RunWorldPlotTownNpcAuction args => Reducers.InvokeRunWorldPlotTownNpcAuction(eventContext, args),
                 Reducer.SeedWorldPlotAdmin args => Reducers.InvokeSeedWorldPlotAdmin(eventContext, args),
                 Reducer.SeedWorldPlotNpcBuyers args => Reducers.InvokeSeedWorldPlotNpcBuyers(eventContext, args),
+                Reducer.SetRiftWorldAdminStudioModuleEnabled args => Reducers.InvokeSetRiftWorldAdminStudioModuleEnabled(eventContext, args),
                 Reducer.SettleExpiredWorldPlotTownAuction args => Reducers.InvokeSettleExpiredWorldPlotTownAuction(eventContext, args),
                 Reducer.SetWorldPlotSale args => Reducers.InvokeSetWorldPlotSale(eventContext, args),
                 Reducer.UpsertDiskShapeFromJson args => Reducers.InvokeUpsertDiskShapeFromJson(eventContext, args),
+                Reducer.UpsertRiftWorldAdminStudioModule args => Reducers.InvokeUpsertRiftWorldAdminStudioModule(eventContext, args),
                 Reducer.UpsertWorldPlotGateRule args => Reducers.InvokeUpsertWorldPlotGateRule(eventContext, args),
                 Reducer.UpsertWorldPlotObject args => Reducers.InvokeUpsertWorldPlotObject(eventContext, args),
                 Reducer.SendRiftChat args => Reducers.InvokeSendRiftChat(eventContext, args),
