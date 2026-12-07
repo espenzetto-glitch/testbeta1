@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "ks56Wr8D/ME=",
+  "success": false,
+  "projectFilePath": "E:\\mmorpggo\\testbeta1\\_SpacetimeDBAnalyzerFixBackups\\20261130-191605\\Game3D.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1105",
+      "level": "Error",
+      "message": "Unable to read project information for 'Game3D': Invalid framework identifier ''.",
+      "projectPath": "E:\\mmorpggo\\testbeta1\\_SpacetimeDBAnalyzerFixBackups\\20261130-191605\\Game3D.csproj",
+      "filePath": "E:\\mmorpggo\\testbeta1\\_SpacetimeDBAnalyzerFixBackups\\20261130-191605\\Game3D.csproj",
+      "targetGraphs": []
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "b84y2seL0wc=",
+  "success": false,
+  "projectFilePath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1105",
+      "level": "Error",
+      "message": "Unable to read project information for 'Game3D': Invalid framework identifier ''.",
+      "projectPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+      "filePath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+      "targetGraphs": []
+    }
+  ]
+}

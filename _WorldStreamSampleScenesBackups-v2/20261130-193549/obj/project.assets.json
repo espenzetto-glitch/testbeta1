@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "targets": {},
+  "libraries": {},
+  "projectFileDependencyGroups": {},
+  "packageFolders": {
+    "": {}
+  },
+  "project": {
+    "restore": {
+      "projectUniqueName": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+      "projectPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+      "packagesPath": "",
+      "outputPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\obj\\",
+      "projectStyle": "PackageReference",
+      "UsingMicrosoftNETSdk": false
+    }
+  },
+  "logs": [
+    {
+      "code": "NU1105",
+      "level": "Error",
+      "message": "Unable to read project information for 'Game3D': Invalid framework identifier ''."
+    }
+  ]
+}

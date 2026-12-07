@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "/frg7TQ4DPk=",
+  "success": false,
+  "projectFilePath": "E:\\mmorpggo\\testbeta1\\_backups\\RiftWorldUnifiedArchitecture\\20261202-030150\\Game3D.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1105",
+      "level": "Error",
+      "message": "Unable to read project information for 'Game3D': Invalid framework identifier ''.",
+      "projectPath": "E:\\mmorpggo\\testbeta1\\_backups\\RiftWorldUnifiedArchitecture\\20261202-030150\\Game3D.csproj",
+      "filePath": "E:\\mmorpggo\\testbeta1\\_backups\\RiftWorldUnifiedArchitecture\\20261202-030150\\Game3D.csproj",
+      "targetGraphs": []
+    }
+  ]
+}

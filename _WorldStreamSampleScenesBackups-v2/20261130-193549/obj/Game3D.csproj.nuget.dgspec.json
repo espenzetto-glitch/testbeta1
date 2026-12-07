@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "restore": {
+    "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj": {}
+  },
+  "projects": {
+    "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj": {
+      "restore": {
+        "projectUniqueName": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+        "projectPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\Game3D.csproj",
+        "packagesPath": "",
+        "outputPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamSampleScenesBackups-v2\\20261130-193549\\obj\\",
+        "projectStyle": "PackageReference",
+        "UsingMicrosoftNETSdk": false
+      }
+    }
+  }
+}

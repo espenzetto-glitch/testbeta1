@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "restore": {
+    "E:\\mmorpggo\\testbeta1\\_WorldStreamDuplicateBindingsBackups\\20261130-191900\\Game3D.csproj": {}
+  },
+  "projects": {
+    "E:\\mmorpggo\\testbeta1\\_WorldStreamDuplicateBindingsBackups\\20261130-191900\\Game3D.csproj": {
+      "restore": {
+        "projectUniqueName": "E:\\mmorpggo\\testbeta1\\_WorldStreamDuplicateBindingsBackups\\20261130-191900\\Game3D.csproj",
+        "projectPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamDuplicateBindingsBackups\\20261130-191900\\Game3D.csproj",
+        "packagesPath": "",
+        "outputPath": "E:\\mmorpggo\\testbeta1\\_WorldStreamDuplicateBindingsBackups\\20261130-191900\\obj\\",
+        "projectStyle": "PackageReference",
+        "UsingMicrosoftNETSdk": false
+      }
+    }
+  }
+}
