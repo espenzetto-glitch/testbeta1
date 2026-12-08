@@ -3,7 +3,7 @@ namespace RiftWorld.WorldPlots;
 /// <summary>
 /// The single C# 15 union that carries every WorldPlot operation: plot building,
 /// administration and the town economy. This replaces the two earlier unions
-/// (18 cases in WorldPlotSystem-CSharp15, 25 cases in WorldPlotSystem).
+/// (18 cases in WorldPlotSystem-CSharp15, 25 cases in WorldPlotSystem), now with the gate monitor (31 cases).
 /// The processor switches over it without a default arm, so adding a case here
 /// makes the compiler point at every place that still has to handle it.
 /// </summary>
@@ -38,7 +38,14 @@ public union WorldPlotCommand(
     SeedTownNpcBuyers,
     RunTownNpcAuction,
     SettleTownAuction,
-    ProcessTownAuctionTick);
+    ProcessTownAuctionTick,
+    // Gate monitor and dungeons
+    ConfigureGateMonitor,
+    UpsertGateRule,
+    DeleteGateRule,
+    RequestGateEntry,
+    ConfigureDungeon,
+    RequestDungeonInstance);
 
 // Ownership
 public sealed record BuyPlot(string PlotId) : IPlotScoped;
@@ -76,3 +83,11 @@ public sealed record SeedTownNpcBuyers();
 public sealed record RunTownNpcAuction(string ListingId);
 public sealed record SettleTownAuction(string ListingId);
 public sealed record ProcessTownAuctionTick();
+
+// Gate monitor and dungeons
+public sealed record ConfigureGateMonitor(string PlotId, bool Enabled) : IPlotScoped;
+public sealed record UpsertGateRule(string PlotId, string RuleId, string SubjectType, string MatchValue, string Effect, string Message, bool Enabled) : IPlotScoped;
+public sealed record DeleteGateRule(string PlotId, string RuleId) : IPlotScoped;
+public sealed record RequestGateEntry(string PlotId) : IPlotScoped;
+public sealed record ConfigureDungeon(string PlotId, bool Enabled, string DungeonType, string Difficulty, uint MaxPartySize) : IPlotScoped;
+public sealed record RequestDungeonInstance(string PlotId, string RequestId) : IPlotScoped;

@@ -32,6 +32,14 @@ public interface IPlotReducerPort
     ValueTask<ReducerCall> RunNpcAuctionAsync(string listingId, CancellationToken ct);
     ValueTask<ReducerCall> SettleAuctionAsync(string listingId, CancellationToken ct);
     ValueTask<ReducerCall> ProcessAuctionTickAsync(CancellationToken ct);
+
+    // Gate monitor and dungeons
+    ValueTask<ReducerCall> ConfigureGateMonitorAsync(string plotId, bool enabled, CancellationToken ct);
+    ValueTask<ReducerCall> UpsertGateRuleAsync(string plotId, string ruleId, string subjectType, string matchValue, string effect, string message, bool enabled, CancellationToken ct);
+    ValueTask<ReducerCall> DeleteGateRuleAsync(string plotId, string ruleId, CancellationToken ct);
+    ValueTask<ReducerCall> RequestGateEntryAsync(string plotId, CancellationToken ct);
+    ValueTask<ReducerCall> ConfigureDungeonAsync(string plotId, bool enabled, string dungeonType, string difficulty, uint maxPartySize, CancellationToken ct);
+    ValueTask<ReducerCall> RequestDungeonInstanceAsync(string plotId, string requestId, CancellationToken ct);
 }
 
 /// <summary>Reads plots and objects from the client's local copy of the public tables (no network call).</summary>
@@ -41,4 +49,8 @@ public interface IPlotCacheReader
     PlotSnapshot? GetPlot(string plotId);
     IReadOnlyList<PlotObjectData> GetObjects(string plotId);
     bool CanCollaborateBuild(string plotId, string identity);
+
+    GateMonitorSnapshot? GetGateMonitor(string plotId);
+    DungeonConfigData? GetDungeon(string plotId);
+    IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId);
 }

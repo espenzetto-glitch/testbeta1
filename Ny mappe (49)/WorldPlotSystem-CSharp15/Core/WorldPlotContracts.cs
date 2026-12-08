@@ -67,3 +67,18 @@ public interface IWorldPlotTownEconomyStore
     ValueTask<WorldPlotResult> SettleAuctionAsync(string listingId, PlotActor actor, CancellationToken ct = default);
     ValueTask<WorldPlotResult> ProcessAuctionTickAsync(PlotActor actor, CancellationToken ct = default);
 }
+
+/// <summary>Gate monitor, gate rules and dungeon requests. Reads come from the local cache.</summary>
+public interface IWorldPlotGateStore
+{
+    GateMonitorSnapshot? GetGateMonitor(string plotId);
+    DungeonConfigData? GetDungeon(string plotId);
+    IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId);
+
+    ValueTask<WorldPlotResult> ConfigureMonitorAsync(string plotId, bool enabled, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotResult> UpsertRuleAsync(UpsertGateRule rule, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotResult> DeleteRuleAsync(string plotId, string ruleId, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotResult> RequestEntryAsync(string plotId, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotResult> ConfigureDungeonAsync(ConfigureDungeon config, PlotActor actor, CancellationToken ct = default);
+    ValueTask<WorldPlotResult> RequestDungeonInstanceAsync(string plotId, string requestId, PlotActor actor, CancellationToken ct = default);
+}

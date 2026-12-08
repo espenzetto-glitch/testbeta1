@@ -169,6 +169,64 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     Check(missing is PlotRejected { Reason: PlotFailure.NotFound }, "unknown plot is NotFound");
 }
 
+// 15. Gate monitor, rules, dungeons and the activity feed.
+{
+    var port = new FakePort(); var cache = new FakeCache();
+    var store = new SpacetimePlotStore(port, cache);
+    var log = new PlotActivityLog(capacity: 5);
+    var p = new WorldPlotProcessor(store, new FakeWorld(), log, town: store, gates: store);
+
+    var on = await p.ExecuteAsync(new ConfigureGateMonitor("p1", true), owner);
+    Check(on is PlotAccepted && port.Calls.Contains("gate p1 enabled=True"), "owner switches the gate monitor on");
+    var denied = await p.ExecuteAsync(new ConfigureGateMonitor("p1", true), stranger);
+    Check(denied is PlotRejected { Reason: PlotFailure.Forbidden }, "stranger cannot configure the gate monitor");
+
+    var rule = await p.ExecuteAsync(new UpsertGateRule("p1", "r1", " item ", " Warden's Relic ", "DENY", "No relics", true), owner);
+    Check(rule is PlotAccepted && port.Calls.Contains("rule p1 r1 item=Warden's Relic effect=deny"), "rule is trimmed and the effect is lowercased");
+    var badEffect = await p.ExecuteAsync(new UpsertGateRule("p1", "r2", "item", "x", "maybe", "", true), owner);
+    var noId = await p.ExecuteAsync(new UpsertGateRule("p1", "", "item", "x", "allow", "", true), owner);
+    var longText = await p.ExecuteAsync(new UpsertGateRule("p1", "r3", "item", new string('x', 201), "allow", "", true), owner);
+    Check(badEffect is PlotRejected { Reason: PlotFailure.InvalidRequest }, "effect other than allow/deny is rejected");
+    Check(noId is PlotRejected { Reason: PlotFailure.InvalidRequest }, "rule without id is rejected");
+    Check(longText is PlotRejected { Reason: PlotFailure.PayloadTooLarge }, "oversized match value is rejected");
+
+    var del = await p.ExecuteAsync(new DeleteGateRule("p1", "r1"), owner);
+    Check(del is PlotAccepted && port.Calls.Contains("delrule p1 r1"), "owner deletes a rule");
+
+    var entry = await p.ExecuteAsync(new RequestGateEntry("p1"), stranger);
+    Check(entry is PlotAccepted && port.Calls.Contains("enter p1"), "any player can request gate entry");
+    var noPlot = await p.ExecuteAsync(new RequestGateEntry("nope"), stranger);
+    Check(noPlot is PlotRejected { Reason: PlotFailure.NotFound }, "gate entry on an unknown plot is NotFound");
+
+    var dungeon = await p.ExecuteAsync(new ConfigureDungeon("p1", true, "crypt", "hard", 4), owner);
+    var badDungeon = await p.ExecuteAsync(new ConfigureDungeon("p1", true, "crypt", "hard", 0), owner);
+    var inst = await p.ExecuteAsync(new RequestDungeonInstance("p1", "req-1"), stranger);
+    var badInst = await p.ExecuteAsync(new RequestDungeonInstance("p1", " "), stranger);
+    Check(dungeon is PlotAccepted && badDungeon is PlotRejected { Reason: PlotFailure.InvalidRequest }, "dungeon settings need a party size of at least 1");
+    Check(inst is PlotAccepted && badInst is PlotRejected { Reason: PlotFailure.InvalidRequest }, "dungeon instance needs a request id");
+
+    // Activity feed keeps only the newest entries, newest first, and can filter by plot.
+    Check(log.Recent().Count == 5, "activity log keeps only its capacity");
+    Check(log.Recent(max: 1)[0].Command == nameof(RequestDungeonInstance), "activity log lists the newest command first");
+    Check(log.Recent("other-plot").Count == 0, "activity log filters by plot");
+
+    // A store-less processor answers Unavailable instead of crashing.
+    var bare = new WorldPlotProcessor(store, new FakeWorld(), new NoOpPlotAudit());
+    var none = await bare.ExecuteAsync(new RequestGateEntry("p1"), stranger);
+    Check(none is PlotRejected { Reason: PlotFailure.Unavailable }, "no gate store registered gives Unavailable");
+
+    // Monitor view.
+    cache.Gate = new GateMonitorSnapshot("p1", true, 3, new[] { new GateRuleData("p1", "r1", "item", "x", "deny", "", true, 1) });
+    var view = store.GetMonitorView("p1");
+    Check(view is { Gate.Rules.Count: 1, Plot.PlotId: "p1" } && store.GetMonitorView("nope") is null, "monitor view combines plot, gate and rules");
+
+    // A listener that throws must not break a command.
+    var noisy = new PlotActivityLog(); noisy.Recorded += _ => throw new InvalidOperationException("listener bug");
+    var safe = new WorldPlotProcessor(store, new FakeWorld(), noisy);
+    var still = await safe.ExecuteAsync(new BuyPlot("p1"), owner);
+    Check(still is PlotAccepted, "a faulty activity listener does not break the command");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -258,6 +316,12 @@ sealed class FakePort : IPlotReducerPort
     public ValueTask<ReducerCall> RunNpcAuctionAsync(string listingId, CancellationToken ct) => Log($"npc {listingId}");
     public ValueTask<ReducerCall> SettleAuctionAsync(string listingId, CancellationToken ct) => Log($"settle {listingId}");
     public ValueTask<ReducerCall> ProcessAuctionTickAsync(CancellationToken ct) => Log("tick");
+    public ValueTask<ReducerCall> ConfigureGateMonitorAsync(string plotId, bool enabled, CancellationToken ct) => Log($"gate {plotId} enabled={enabled}");
+    public ValueTask<ReducerCall> UpsertGateRuleAsync(string plotId, string ruleId, string subject, string match, string effect, string message, bool enabled, CancellationToken ct) => Log($"rule {plotId} {ruleId} {subject}={match} effect={effect}");
+    public ValueTask<ReducerCall> DeleteGateRuleAsync(string plotId, string ruleId, CancellationToken ct) => Log($"delrule {plotId} {ruleId}");
+    public ValueTask<ReducerCall> RequestGateEntryAsync(string plotId, CancellationToken ct) => Log($"enter {plotId}");
+    public ValueTask<ReducerCall> ConfigureDungeonAsync(string plotId, bool enabled, string type, string difficulty, uint party, CancellationToken ct) => Log($"dungeon {plotId} {type} {difficulty} {party}");
+    public ValueTask<ReducerCall> RequestDungeonInstanceAsync(string plotId, string requestId, CancellationToken ct) => Log($"instance {plotId} {requestId}");
 }
 
 sealed class FakeCache : IPlotCacheReader
@@ -267,4 +331,8 @@ sealed class FakeCache : IPlotCacheReader
     public PlotSnapshot? GetPlot(string plotId) => plotId == Plot.PlotId ? Plot : null;
     public IReadOnlyList<PlotObjectData> GetObjects(string plotId) => Objects.Where(o => o.PlotId == plotId).ToList();
     public bool CanCollaborateBuild(string plotId, string identity) => false;
+    public GateMonitorSnapshot? Gate;
+    public GateMonitorSnapshot? GetGateMonitor(string plotId) => Gate;
+    public DungeonConfigData? GetDungeon(string plotId) => null;
+    public IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId) => [];
 }

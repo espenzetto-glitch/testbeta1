@@ -11,10 +11,22 @@ namespace RiftWorld.WorldPlots.Client;
 /// </summary>
 public static class WorldPlotClient
 {
-    public static WorldPlotProcessor Create(DbConnection conn, IWorldPlotWorld world, TimeSpan? reducerTimeout = null)
+    public static WorldPlotProcessor Create(DbConnection conn, IWorldPlotWorld world, TimeSpan? reducerTimeout = null) =>
+        CreateWithMonitor(conn, world, reducerTimeout).Processor;
+
+    /// <summary>
+    /// Same as Create, plus the plot monitor: the store (for GetMonitorView and the gate reads)
+    /// and a live activity log of every command and its outcome.
+    ///   var (processor, store, log) = WorldPlotClient.CreateWithMonitor(conn, myWorld);
+    ///   log.Recorded += entry => Console.WriteLine(entry);
+    ///   var view = store.GetMonitorView("plot-1");
+    /// </summary>
+    public static (WorldPlotProcessor Processor, SpacetimePlotStore Store, PlotActivityLog Log) CreateWithMonitor(
+        DbConnection conn, IWorldPlotWorld world, TimeSpan? reducerTimeout = null)
     {
         var store = new SpacetimePlotStore(new GeneratedPlotReducers(conn, reducerTimeout), new GeneratedPlotCache(conn));
-        return new WorldPlotProcessor(store, world, new NoOpPlotAudit(), town: store);
+        var log = new PlotActivityLog();
+        return (new WorldPlotProcessor(store, world, log, town: store, gates: store), store, log);
     }
 
     /// <summary>The acting player. The server decides real admin rights; IsAdmin only lets the client skip obvious refusals.</summary>

@@ -65,3 +65,29 @@ The store uses the live module's reducer names (`PurchaseWorldPlot`, `UpsertWorl
 Answered with `NotSupported` because the module has no reducer for them: bounds changes, blueprints, rollback.
 
 Also changed in `Core`: the store interface now receives the expected object revision on upsert; owner comparison ignores case and never matches an unowned parcel.
+
+## Plot monitor (gate monitor, rules, dungeons, activity feed)
+
+Six new cases in the `WorldPlotCommand` union (31 in total):
+
+| Command | Who may use it | What it does |
+|---|---|---|
+| `ConfigureGateMonitor(plot, enabled)` | owner or admin | switch the gate monitor on or off |
+| `UpsertGateRule(plot, ruleId, subjectType, matchValue, effect, message, enabled)` | owner or admin | add or change a rule; effect is `allow` or `deny` |
+| `DeleteGateRule(plot, ruleId)` | owner or admin | remove a rule |
+| `RequestGateEntry(plot)` | any player | ask the server to let you through the gate |
+| `ConfigureDungeon(plot, enabled, type, difficulty, maxParty)` | owner or admin | dungeon settings for the plot |
+| `RequestDungeonInstance(plot, requestId)` | any player | ask for a dungeon instance |
+
+- `IWorldPlotGateStore` (in `Core`) is implemented by `SpacetimePlotStore`; the reducers used are `ConfigureWorldPlotGateMonitor`, `UpsertWorldPlotGateRule`, `DeleteWorldPlotGateRule`, `RequestWorldPlotGateEntry`, `ConfigureWorldPlotDungeon` and `RequestWorldPlotDungeonInstance`.
+- `store.GetMonitorView(plotId)` returns the plot, its gate monitor with rules, the dungeon settings and the dungeon requests, read from the local cache.
+- `PlotActivityLog` is the live feed: the last 200 commands and their outcomes, newest first, with a `Recorded` event.
+- Rules are checked before sending: id of 1 to 64 characters, subject and match value required, effect `allow`/`deny`, text up to 200 characters. The server stays the authority.
+- Whether `RequestGateEntry` lets the player through is decided by the server; "accepted" only means the request was received. Read the answer from the plot monitor view.
+
+```csharp
+var (processor, store, log) = WorldPlotClient.CreateWithMonitor(conn, myWorld);
+log.Recorded += entry => Console.WriteLine(entry);
+await processor.ExecuteAsync(new UpsertGateRule("plot-1", "r1", "item", "Warden's Relic", "deny", "No relics", true), me);
+var view = store.GetMonitorView("plot-1");
+```

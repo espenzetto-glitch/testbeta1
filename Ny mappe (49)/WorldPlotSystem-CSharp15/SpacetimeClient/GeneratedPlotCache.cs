@@ -30,6 +30,28 @@ public sealed class GeneratedPlotCache(DbConnection conn) : IPlotCacheReader
         conn.Db.WorldPlotCollaborator.Iter().Any(c =>
             c.PlotId == plotId && c.CanBuild && string.Equals(Hex(c.Collaborator), identity, StringComparison.OrdinalIgnoreCase));
 
+    public GateMonitorSnapshot? GetGateMonitor(string plotId)
+    {
+        if (conn.Db.WorldPlotGateMonitor.PlotId.Find(plotId) is not { } m) return null;
+        var rules = conn.Db.WorldPlotGateRule.Iter()
+            .Where(r => r.PlotId == plotId)
+            .Select(r => new GateRuleData(r.PlotId, r.RuleId, r.SubjectType, r.MatchValue, r.Effect, r.Message, r.Enabled, ToLong(r.Revision)))
+            .OrderBy(r => r.RuleId, StringComparer.Ordinal)
+            .ToList();
+        return new GateMonitorSnapshot(m.PlotId, m.Enabled, ToLong(m.Revision), rules);
+    }
+
+    public DungeonConfigData? GetDungeon(string plotId) =>
+        conn.Db.WorldPlotDungeonConfig.PlotId.Find(plotId) is { } d
+            ? new DungeonConfigData(d.PlotId, d.Enabled, d.DungeonType, d.Difficulty, d.MaxPartySize)
+            : null;
+
+    public IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId) =>
+        conn.Db.WorldPlotDungeonInstanceRequest.Iter()
+            .Where(r => r.PlotId == plotId)
+            .Select(r => new DungeonRequestData(r.RequestId, r.PlotId, Hex(r.RequestedBy), r.Status, r.Error))
+            .ToList();
+
     internal static string Hex(SpacetimeDB.Identity id) => id.ToString().ToLowerInvariant();
     private static long ToLong(ulong v) => v > long.MaxValue ? long.MaxValue : (long)v;
 }

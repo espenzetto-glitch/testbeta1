@@ -8,7 +8,7 @@ namespace RiftWorld.WorldPlots;
 /// blueprints and rollback. Add reducers for them in the module, then fill in the three methods.
 /// </summary>
 public sealed class SpacetimePlotStore(IPlotReducerPort reducers, IPlotCacheReader cache)
-    : IWorldPlotStore, IWorldPlotTownEconomyStore
+    : IWorldPlotStore, IWorldPlotTownEconomyStore, IWorldPlotGateStore
 {
     // ---- Reads (local cache) -----------------------------------------------------------------
 
@@ -100,6 +100,37 @@ public sealed class SpacetimePlotStore(IPlotReducerPort reducers, IPlotCacheRead
 
     public async ValueTask<WorldPlotResult> ProcessAuctionTickAsync(PlotActor actor, CancellationToken ct = default) =>
         Map(await reducers.ProcessAuctionTickAsync(ct), "Auction tick processed.");
+
+    // ---- Gate monitor and dungeons -----------------------------------------------------------
+
+    public GateMonitorSnapshot? GetGateMonitor(string plotId) => cache.GetGateMonitor(plotId);
+    public DungeonConfigData? GetDungeon(string plotId) => cache.GetDungeon(plotId);
+    public IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId) => cache.GetDungeonRequests(plotId);
+
+    public async ValueTask<WorldPlotResult> ConfigureMonitorAsync(string plotId, bool enabled, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.ConfigureGateMonitorAsync(plotId, enabled, ct), enabled ? "Gate monitor enabled." : "Gate monitor disabled.");
+
+    public async ValueTask<WorldPlotResult> UpsertRuleAsync(UpsertGateRule r, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.UpsertGateRuleAsync(r.PlotId, r.RuleId, r.SubjectType, r.MatchValue, r.Effect, r.Message, r.Enabled, ct), "Gate rule saved.");
+
+    public async ValueTask<WorldPlotResult> DeleteRuleAsync(string plotId, string ruleId, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.DeleteGateRuleAsync(plotId, ruleId, ct), "Gate rule deleted.");
+
+    public async ValueTask<WorldPlotResult> RequestEntryAsync(string plotId, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.RequestGateEntryAsync(plotId, ct), "Gate entry requested.");
+
+    public async ValueTask<WorldPlotResult> ConfigureDungeonAsync(ConfigureDungeon c, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.ConfigureDungeonAsync(c.PlotId, c.Enabled, c.DungeonType, c.Difficulty, c.MaxPartySize, ct), "Dungeon settings saved.");
+
+    public async ValueTask<WorldPlotResult> RequestDungeonInstanceAsync(string plotId, string requestId, PlotActor actor, CancellationToken ct = default) =>
+        Map(await reducers.RequestDungeonInstanceAsync(plotId, requestId, ct), "Dungeon instance requested.");
+
+    /// <summary>The plot monitor view: plot, gate monitor with rules, dungeon settings and recent dungeon requests. Null if the plot is unknown.</summary>
+    public PlotMonitorView? GetMonitorView(string plotId)
+    {
+        var plot = cache.GetPlot(plotId);
+        return plot is null ? null : new PlotMonitorView(plot, cache.GetGateMonitor(plotId), cache.GetDungeon(plotId), cache.GetDungeonRequests(plotId));
+    }
 
     // ---- Helpers -----------------------------------------------------------------------------
 

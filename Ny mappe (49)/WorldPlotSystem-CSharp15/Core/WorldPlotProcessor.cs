@@ -14,7 +14,8 @@ public sealed class WorldPlotProcessor(
     IWorldPlotWorld world,
     IWorldPlotAdminAudit audit,
     WorldPlotOptions? options = null,
-    IWorldPlotTownEconomyStore? town = null)
+    IWorldPlotTownEconomyStore? town = null,
+    IWorldPlotGateStore? gates = null)
 {
     private readonly WorldPlotOptions _options = options ?? new WorldPlotOptions();
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new();
@@ -87,7 +88,14 @@ public sealed class WorldPlotProcessor(
         SeedTownNpcBuyers => TownAsync(a, adminOnly: true, s => s.SeedNpcBuyersAsync(a, ct)),
         RunTownNpcAuction c => TownAsync(a, adminOnly: true, s => s.RunNpcAuctionAsync(c.ListingId, a, ct)),
         SettleTownAuction c => TownAsync(a, adminOnly: true, s => s.SettleAuctionAsync(c.ListingId, a, ct)),
-        ProcessTownAuctionTick => TownAsync(a, adminOnly: true, s => s.ProcessAuctionTickAsync(a, ct))
+        ProcessTownAuctionTick => TownAsync(a, adminOnly: true, s => s.ProcessAuctionTickAsync(a, ct)),
+
+        ConfigureGateMonitor c => GateAsync(c.PlotId, Need.Owner, a, ct, g => g.ConfigureMonitorAsync(c.PlotId, c.Enabled, a, ct)),
+        UpsertGateRule c => UpsertRuleAsync(c, a, ct),
+        DeleteGateRule c => GateAsync(c.PlotId, Need.Owner, a, ct, g => g.DeleteRuleAsync(c.PlotId, c.RuleId, a, ct)),
+        RequestGateEntry c => GateAsync(c.PlotId, Need.Exists, a, ct, g => g.RequestEntryAsync(c.PlotId, a, ct)),
+        ConfigureDungeon c => ConfigureDungeonAsync(c, a, ct),
+        RequestDungeonInstance c => RequestInstanceAsync(c, a, ct)
     };
 
     // ---- Building -------------------------------------------------------------------------
@@ -212,6 +220,41 @@ public sealed class WorldPlotProcessor(
         adminOnly && !a.IsAdmin ? Rejected(PlotFailure.AdminRequired, "Administrator permission required.")
         : town is null ? Rejected(PlotFailure.Unavailable, "No town-economy store is registered.")
         : action(town);
+
+    // ---- Gate monitor and dungeons ----------------------------------------------------------
+
+    private const int MaxIdLength = 64, MaxTextLength = 200;
+
+    private ValueTask<WorldPlotResult> UpsertRuleAsync(UpsertGateRule c, PlotActor a, CancellationToken ct)
+    {
+        var effect = (c.Effect ?? "").Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(c.RuleId) || c.RuleId.Length > MaxIdLength)
+            return Rejected(PlotFailure.InvalidRequest, "A rule id of 1 to 64 characters is required.");
+        if (string.IsNullOrWhiteSpace(c.SubjectType) || string.IsNullOrWhiteSpace(c.MatchValue))
+            return Rejected(PlotFailure.InvalidRequest, "Subject type and match value are required.");
+        if (!GateEffect.IsValid(effect))
+            return Rejected(PlotFailure.InvalidRequest, "Effect must be \"allow\" or \"deny\".");
+        if (c.MatchValue.Length > MaxTextLength || (c.Message ?? "").Length > MaxTextLength)
+            return Rejected(PlotFailure.PayloadTooLarge, "Match value or message is too long.");
+
+        var clean = c with { Effect = effect, SubjectType = c.SubjectType.Trim(), MatchValue = c.MatchValue.Trim(), Message = (c.Message ?? "").Trim() };
+        return GateAsync(c.PlotId, Need.Owner, a, ct, g => g.UpsertRuleAsync(clean, a, ct));
+    }
+
+    private ValueTask<WorldPlotResult> ConfigureDungeonAsync(ConfigureDungeon c, PlotActor a, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(c.DungeonType) || string.IsNullOrWhiteSpace(c.Difficulty) || c.MaxPartySize == 0
+            ? Rejected(PlotFailure.InvalidRequest, "Dungeon type, difficulty and a party size of at least 1 are required.")
+            : GateAsync(c.PlotId, Need.Owner, a, ct, g => g.ConfigureDungeonAsync(c, a, ct));
+
+    private ValueTask<WorldPlotResult> RequestInstanceAsync(RequestDungeonInstance c, PlotActor a, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(c.RequestId) || c.RequestId.Length > MaxIdLength
+            ? Rejected(PlotFailure.InvalidRequest, "A request id of 1 to 64 characters is required.")
+            : GateAsync(c.PlotId, Need.Exists, a, ct, g => g.RequestDungeonInstanceAsync(c.PlotId, c.RequestId, a, ct));
+
+    private ValueTask<WorldPlotResult> GateAsync(string plotId, Need need, PlotActor a, CancellationToken ct, Func<IWorldPlotGateStore, ValueTask<WorldPlotResult>> action) =>
+        gates is null
+            ? Rejected(PlotFailure.Unavailable, "No gate-monitor store is registered.")
+            : WithAccessAsync(plotId, need, a, ct, _ => action(gates));
 
     // ---- Access rules (one place instead of three helpers) ---------------------------------
 

@@ -146,6 +146,56 @@ public sealed class GeneratedPlotReducers(DbConnection conn, TimeSpan? timeout =
             return () => conn.Reducers.OnProcessWorldPlotTownAuctionTick -= h;
         }, () => conn.Reducers.ProcessWorldPlotTownAuctionTick(), ct);
 
+    // ---- Gate monitor and dungeon reducers -----------------------------------------------------
+
+    public ValueTask<ReducerCall> ConfigureGateMonitorAsync(string plotId, bool enabled, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.ConfigureWorldPlotGateMonitorHandler h = (c, p, _) => { if (Mine(c) && p == plotId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnConfigureWorldPlotGateMonitor += h;
+            return () => conn.Reducers.OnConfigureWorldPlotGateMonitor -= h;
+        }, () => conn.Reducers.ConfigureWorldPlotGateMonitor(plotId, enabled), ct);
+
+    public ValueTask<ReducerCall> UpsertGateRuleAsync(string plotId, string ruleId, string subjectType, string matchValue, string effect, string message, bool enabled, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.UpsertWorldPlotGateRuleHandler h = (c, p, r, _, _, _, _, _) => { if (Mine(c) && p == plotId && r == ruleId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnUpsertWorldPlotGateRule += h;
+            return () => conn.Reducers.OnUpsertWorldPlotGateRule -= h;
+        }, () => conn.Reducers.UpsertWorldPlotGateRule(plotId, ruleId, subjectType, matchValue, effect, message, enabled), ct);
+
+    public ValueTask<ReducerCall> DeleteGateRuleAsync(string plotId, string ruleId, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.DeleteWorldPlotGateRuleHandler h = (c, p, r) => { if (Mine(c) && p == plotId && r == ruleId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnDeleteWorldPlotGateRule += h;
+            return () => conn.Reducers.OnDeleteWorldPlotGateRule -= h;
+        }, () => conn.Reducers.DeleteWorldPlotGateRule(plotId, ruleId), ct);
+
+    public ValueTask<ReducerCall> RequestGateEntryAsync(string plotId, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.RequestWorldPlotGateEntryHandler h = (c, p) => { if (Mine(c) && p == plotId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnRequestWorldPlotGateEntry += h;
+            return () => conn.Reducers.OnRequestWorldPlotGateEntry -= h;
+        }, () => conn.Reducers.RequestWorldPlotGateEntry(plotId), ct);
+
+    public ValueTask<ReducerCall> ConfigureDungeonAsync(string plotId, bool enabled, string dungeonType, string difficulty, uint maxPartySize, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.ConfigureWorldPlotDungeonHandler h = (c, p, _, _, _, _) => { if (Mine(c) && p == plotId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnConfigureWorldPlotDungeon += h;
+            return () => conn.Reducers.OnConfigureWorldPlotDungeon -= h;
+        }, () => conn.Reducers.ConfigureWorldPlotDungeon(plotId, enabled, dungeonType, difficulty, maxPartySize), ct);
+
+    public ValueTask<ReducerCall> RequestDungeonInstanceAsync(string plotId, string requestId, CancellationToken ct) =>
+        RunAsync(tcs =>
+        {
+            RemoteReducers.RequestWorldPlotDungeonInstanceHandler h = (c, p, r) => { if (Mine(c) && p == plotId && r == requestId) tcs.TrySetResult(Result(c)); };
+            conn.Reducers.OnRequestWorldPlotDungeonInstance += h;
+            return () => conn.Reducers.OnRequestWorldPlotDungeonInstance -= h;
+        }, () => conn.Reducers.RequestWorldPlotDungeonInstance(plotId, requestId), ct);
+
     // ---- Shared plumbing ---------------------------------------------------------------------
 
     private async ValueTask<ReducerCall> RunAsync(Func<TaskCompletionSource<ReducerCall>, Action> attach, Action send, CancellationToken ct)
