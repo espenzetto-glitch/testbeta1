@@ -1,42 +1,183 @@
 using RiftWorld.WorldPlots;
 
-// Compile-time check that each case implicitly converts to the one command union.
-WorldPlotCommand[] commands =
-[
-    new BuyPlot("parcel-01"),
-    new PlacePlotObject("parcel-01", "obj-01", "Cube", new PlotTransform(0,0,0,0,0,0,1,1,1), "{}"),
-    new MovePlotObject("parcel-01", "obj-01", new PlotTransform(1,0,0,0,0,0,1,1,1), 1),
-    new DeletePlotObject("parcel-01", "obj-01", 1),
-    new InvitePlotCollaborator("parcel-01", "identity", true),
-    new RemovePlotCollaborator("parcel-01", "identity"),
-    new SavePlotBlueprint("parcel-01", "Home"),
-    new LoadPlotBlueprint("parcel-01", "blueprint-01"),
-    new SetPlotForSale("parcel-01", true),
-    new SetPlotLocked("parcel-01", false),
-    new SetPlotPrice("parcel-01", 100),
-    new SetPlotBounds("parcel-01", new PlotBounds(0,0,0,10,10,10)),
-    new RefreshPlotChunk("world", 0, 0),
-    new RollbackPlotRevision("parcel-01", 1)
-];
-
-Console.WriteLine($"WorldPlotCommand C# 15 union cases compiled: {commands.Length}");
-foreach (var command in commands)
+// Self-contained checks, no test framework. Exit code 1 if anything fails.
+var failures = 0;
+void Check(bool ok, string name)
 {
-    Console.WriteLine(command switch
+    Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}");
+    if (!ok) failures++;
+}
+
+var owner = new PlotActor("owner");
+var stranger = new PlotActor("stranger");
+var admin = new PlotActor("admin", IsAdmin: true);
+var spot = new PlotTransform(1, 1, 1, 0, 0, 0, 1, 1, 1);
+
+FakeStore NewStore() => new FakeStore(new PlotSnapshot("p1", "owner", "scene", new PlotBounds(0, 0, 0, 10, 10, 10), 100, false, false, 2, 0, 1));
+WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeAudit());
+
+// 1. Owner can place an object; the world is updated.
+{
+    var s = NewStore(); var w = new FakeWorld(); var p = NewProcessor(s, w);
+    var r = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(r is PlotAccepted && w.Spawned == 1, "owner places object and world spawns it");
+}
+// 2. Stranger is refused.
+{
+    var s = NewStore(); var w = new FakeWorld(); var p = NewProcessor(s, w);
+    var r = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), stranger);
+    Check(r is PlotRejected { Reason: PlotFailure.Forbidden } && w.Spawned == 0, "stranger is rejected and nothing spawns");
+}
+// 3. Out of bounds, NaN and bad scale are refused.
+{
+    var s = NewStore(); var w = new FakeWorld(); var p = NewProcessor(s, w);
+    var outside = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot with { X = 99 }, "{}"), owner);
+    var nan = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot with { Y = float.NaN }, "{}"), owner);
+    var flat = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot with { ScaleX = 0 }, "{}"), owner);
+    Check(outside is PlotRejected { Reason: PlotFailure.OutsideBounds }, "outside bounds rejected");
+    Check(nan is PlotRejected { Reason: PlotFailure.InvalidRequest }, "NaN transform rejected");
+    Check(flat is PlotRejected { Reason: PlotFailure.InvalidRequest }, "zero scale rejected");
+}
+// 4. Locked plot refuses building, including delete and move.
+{
+    var s = NewStore(); s.Plot = s.Plot with { IsLocked = true };
+    var p = NewProcessor(s, new FakeWorld());
+    var place = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    var del = await p.ExecuteAsync(new DeletePlotObject("p1", "o1", 1), owner);
+    Check(place is PlotRejected { Reason: PlotFailure.Locked } && del is PlotRejected { Reason: PlotFailure.Locked }, "locked plot refuses place and delete");
+}
+// 5. Object limit.
+{
+    var s = NewStore(); var p = NewProcessor(s, new FakeWorld());
+    await p.ExecuteAsync(new PlacePlotObject("p1", "a", "Cube", spot, "{}"), owner);
+    await p.ExecuteAsync(new PlacePlotObject("p1", "b", "Cube", spot, "{}"), owner);
+    var third = await p.ExecuteAsync(new PlacePlotObject("p1", "c", "Cube", spot, "{}"), owner);
+    Check(third is PlotRejected { Reason: PlotFailure.ObjectLimit }, "third object over the limit rejected");
+}
+// 6. Revision conflict on move.
+{
+    var s = NewStore(); var p = NewProcessor(s, new FakeWorld());
+    await p.ExecuteAsync(new PlacePlotObject("p1", "a", "Cube", spot, "{}"), owner);
+    var stale = await p.ExecuteAsync(new MovePlotObject("p1", "a", spot with { X = 2 }, ExpectedRevision: 999), owner);
+    Check(stale is PlotRejected { Reason: PlotFailure.Conflict }, "stale revision rejected");
+}
+// 7. Admin-only commands.
+{
+    var s = NewStore(); var p = NewProcessor(s, new FakeWorld());
+    var denied = await p.ExecuteAsync(new SetPlotPrice("p1", 5), owner);
+    var ok = await p.ExecuteAsync(new AdminConfigurePlot("p1", true, false, 50), admin);
+    var neg = await p.ExecuteAsync(new SetPlotPrice("p1", -1), admin);
+    Check(denied is PlotRejected { Reason: PlotFailure.AdminRequired }, "owner cannot set price");
+    Check(ok is PlotAccepted && s.Plot.Price == 50 && s.Plot.IsForSale, "admin configures sale, lock and price in one command");
+    Check(neg is PlotRejected { Reason: PlotFailure.InvalidRequest }, "negative price rejected");
+}
+// 8. Town economy without a store is Unavailable, bid needs no admin.
+{
+    var p = NewProcessor(NewStore(), new FakeWorld());
+    var bid = await p.ExecuteAsync(new PlaceTownAuctionBid("L1", 10), stranger);
+    var tick = await p.ExecuteAsync(new ProcessTownAuctionTick(), stranger);
+    Check(bid is PlotRejected { Reason: PlotFailure.Unavailable }, "bid reaches the town store check (not admin-gated)");
+    Check(tick is PlotRejected { Reason: PlotFailure.AdminRequired }, "tick is admin-gated");
+}
+// 9. Exceptions become PlotFaulted; cancellation is not swallowed.
+{
+    var s = NewStore(); s.Throw = true; var p = NewProcessor(s, new FakeWorld());
+    var r = await p.ExecuteAsync(new BuyPlot("p1"), owner);
+    Check(r is PlotFaulted, "store exception becomes PlotFaulted");
+
+    using var cts = new CancellationTokenSource(); cts.Cancel();
+    var cancelled = false;
+    try { await NewProcessor(NewStore(), new FakeWorld()).ExecuteAsync(new BuyPlot("p1"), owner, cts.Token); }
+    catch (OperationCanceledException) { cancelled = true; }
+    Check(cancelled, "cancellation propagates");
+}
+// 10. Same-plot commands never overlap; different plots do.
+{
+    var s = NewStore(); s.Delay = TimeSpan.FromMilliseconds(40);
+    var p = NewProcessor(s, new FakeWorld());
+    await Task.WhenAll(Enumerable.Range(0, 6).Select(i =>
+        p.ExecuteAsync(new SetPlotForSale("p1", i % 2 == 0), admin).AsTask()));
+    Check(s.MaxConcurrent == 1, "commands on one plot run one at a time");
+}
+// 11. Sequence stops at first failure.
+{
+    var s = NewStore(); var p = NewProcessor(s, new FakeWorld());
+    var r = await p.ExecuteSequenceAsync(new WorldPlotCommand[]
     {
-        BuyPlot => "BuyPlot",
-        PlacePlotObject => "PlacePlotObject",
-        MovePlotObject => "MovePlotObject",
-        DeletePlotObject => "DeletePlotObject",
-        InvitePlotCollaborator => "InvitePlotCollaborator",
-        RemovePlotCollaborator => "RemovePlotCollaborator",
-        SavePlotBlueprint => "SavePlotBlueprint",
-        LoadPlotBlueprint => "LoadPlotBlueprint",
-        SetPlotForSale => "SetPlotForSale",
-        SetPlotLocked => "SetPlotLocked",
-        SetPlotPrice => "SetPlotPrice",
-        SetPlotBounds => "SetPlotBounds",
-        RefreshPlotChunk => "RefreshPlotChunk",
-        RollbackPlotRevision => "RollbackPlotRevision"
-    });
+        new SetPlotForSale("p1", true), new SetPlotPrice("p1", -5), new SetPlotLocked("p1", true)
+    }, admin);
+    Check(r is PlotRejected && !s.Plot.IsLocked, "sequence stops at first rejected command");
+}
+// 12. Legacy bridge round-trips.
+{
+    var back = WorldPlotExecution.Fail("plot_locked", "x").ToResult().ToExecution();
+    Check(back.Success == false && WorldPlotExecution.Ok("y", 3).ToResult() is PlotAccepted { Revision: 3 }, "legacy bridge maps both ways");
+}
+
+Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
+return failures == 0 ? 0 : 1;
+
+// ---- Fakes ---------------------------------------------------------------------------------
+
+sealed class FakeStore(PlotSnapshot plot) : IWorldPlotStore
+{
+    public PlotSnapshot Plot = plot;
+    public bool Throw;
+    public TimeSpan Delay;
+    public int MaxConcurrent;
+    private int _running;
+    private readonly List<PlotObjectData> _objects = new();
+
+    private async ValueTask<WorldPlotResult> Run(Func<WorldPlotResult> work)
+    {
+        var now = Interlocked.Increment(ref _running);
+        MaxConcurrent = Math.Max(MaxConcurrent, now);
+        try
+        {
+            if (Throw) throw new InvalidOperationException("boom");
+            if (Delay > TimeSpan.Zero) await Task.Delay(Delay);
+            return work();
+        }
+        finally { Interlocked.Decrement(ref _running); }
+    }
+
+    public ValueTask<PlotSnapshot?> GetPlotAsync(string plotId, CancellationToken ct = default)
+    {
+        if (Throw) throw new InvalidOperationException("boom");
+        return ValueTask.FromResult<PlotSnapshot?>(Plot with { ObjectCount = _objects.Count });
+    }
+    public ValueTask<IReadOnlyList<PlotObjectData>> GetPlotObjectsAsync(string plotId, CancellationToken ct = default) =>
+        ValueTask.FromResult<IReadOnlyList<PlotObjectData>>(_objects.ToList());
+    public ValueTask<bool> CanCollaborateBuildAsync(string plotId, string identity, CancellationToken ct = default) => ValueTask.FromResult(false);
+
+    public ValueTask<WorldPlotResult> PurchaseAsync(string plotId, PlotActor actor, CancellationToken ct = default) =>
+        Run(() => { if (Throw) throw new InvalidOperationException("boom"); return PlotOutcome.Ok("bought"); });
+    public ValueTask<WorldPlotResult> UpsertObjectAsync(PlotObjectData item, PlotActor actor, CancellationToken ct = default) =>
+        Run(() => { _objects.RemoveAll(o => o.ObjectId == item.ObjectId); _objects.Add(item); return PlotOutcome.Ok("saved", item.Revision); });
+    public ValueTask<WorldPlotResult> DeleteObjectAsync(string plotId, string objectId, long rev, PlotActor actor, CancellationToken ct = default) =>
+        Run(() => { _objects.RemoveAll(o => o.ObjectId == objectId); return PlotOutcome.Ok("deleted"); });
+    public ValueTask<WorldPlotResult> InviteAsync(string plotId, string c, bool b, PlotActor actor, CancellationToken ct = default) => Run(() => PlotOutcome.Ok("invited"));
+    public ValueTask<WorldPlotResult> RemoveCollaboratorAsync(string plotId, string c, PlotActor actor, CancellationToken ct = default) => Run(() => PlotOutcome.Ok("removed"));
+    public ValueTask<WorldPlotResult> SaveBlueprintAsync(string plotId, string n, PlotActor actor, CancellationToken ct = default) => Run(() => PlotOutcome.Ok("saved"));
+    public ValueTask<WorldPlotResult> LoadBlueprintAsync(string plotId, string id, PlotActor actor, CancellationToken ct = default) => Run(() => PlotOutcome.Ok("loaded"));
+    public ValueTask<WorldPlotResult> SetForSaleAsync(string plotId, bool v, PlotActor actor, CancellationToken ct = default) => Run(() => { Plot = Plot with { IsForSale = v }; return PlotOutcome.Ok("ok"); });
+    public ValueTask<WorldPlotResult> SetLockedAsync(string plotId, bool v, PlotActor actor, CancellationToken ct = default) => Run(() => { Plot = Plot with { IsLocked = v }; return PlotOutcome.Ok("ok"); });
+    public ValueTask<WorldPlotResult> SetPriceAsync(string plotId, long v, PlotActor actor, CancellationToken ct = default) => Run(() => { Plot = Plot with { Price = v }; return PlotOutcome.Ok("ok"); });
+    public ValueTask<WorldPlotResult> SetBoundsAsync(string plotId, PlotBounds b, PlotActor actor, CancellationToken ct = default) => Run(() => { Plot = Plot with { Bounds = b }; return PlotOutcome.Ok("ok"); });
+    public ValueTask<WorldPlotResult> RollbackAsync(string plotId, long t, PlotActor actor, CancellationToken ct = default) => Run(() => PlotOutcome.Ok("rolled back"));
+}
+
+sealed class FakeWorld : IWorldPlotWorld
+{
+    public int Spawned;
+    public ValueTask SpawnOrUpdateAsync(PlotObjectData item, CancellationToken ct = default) { Spawned++; return ValueTask.CompletedTask; }
+    public ValueTask RemoveAsync(string objectId, CancellationToken ct = default) => ValueTask.CompletedTask;
+    public ValueTask<IReadOnlyList<PlotObjectData>> CapturePlotAsync(string plotId, CancellationToken ct = default) => ValueTask.FromResult<IReadOnlyList<PlotObjectData>>([]);
+    public ValueTask ApplyBlueprintAsync(string plotId, string blueprintId, CancellationToken ct = default) => ValueTask.CompletedTask;
+    public ValueTask RefreshChunkAsync(string sceneId, int x, int z, CancellationToken ct = default) => ValueTask.CompletedTask;
+}
+
+sealed class FakeAudit : IWorldPlotAdminAudit
+{
+    public ValueTask WriteAsync(PlotActor actor, WorldPlotCommand command, WorldPlotResult result, CancellationToken ct = default) => ValueTask.CompletedTask;
 }
