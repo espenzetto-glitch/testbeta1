@@ -116,7 +116,7 @@ public sealed class WorldPlotProcessor(
             return PlotOutcome.Reject(PlotFailure.Conflict, "Object revision conflict.");
 
         var item = new PlotObjectData(objectId, plotId, a.Identity, prefabId, transform, json ?? "{}", plot.Revision + 1);
-        return await SaveAndSpawnAsync(item, a, ct);
+        return await SaveAndSpawnAsync(item, existing?.Revision ?? 0, a, ct);
     }
 
     private async ValueTask<WorldPlotResult> MoveAsync(MovePlotObject c, PlotActor a, CancellationToken ct)
@@ -131,7 +131,7 @@ public sealed class WorldPlotProcessor(
         if (existing is null) return PlotOutcome.Reject(PlotFailure.ObjectNotFound, "Object was not found in this plot.");
         if (existing.Revision != c.ExpectedRevision) return PlotOutcome.Reject(PlotFailure.Conflict, "Object revision conflict.");
 
-        return await SaveAndSpawnAsync(existing with { Transform = c.Transform, Revision = c.ExpectedRevision + 1 }, a, ct);
+        return await SaveAndSpawnAsync(existing with { Transform = c.Transform, Revision = plot.Revision + 1 }, existing.Revision, a, ct);
     }
 
     private async ValueTask<WorldPlotResult> DeleteAsync(DeletePlotObject c, PlotActor a, CancellationToken ct)
@@ -156,9 +156,9 @@ public sealed class WorldPlotProcessor(
         return result;
     }
 
-    private async ValueTask<WorldPlotResult> SaveAndSpawnAsync(PlotObjectData item, PlotActor a, CancellationToken ct)
+    private async ValueTask<WorldPlotResult> SaveAndSpawnAsync(PlotObjectData item, long expectedRevision, PlotActor a, CancellationToken ct)
     {
-        var saved = await store.UpsertObjectAsync(item, a, ct);
+        var saved = await store.UpsertObjectAsync(item, expectedRevision, a, ct);
         if (saved is PlotAccepted) await world.SpawnOrUpdateAsync(item, ct);
         return saved;
     }
@@ -221,7 +221,7 @@ public sealed class WorldPlotProcessor(
     {
         var plot = await store.GetPlotAsync(plotId, ct);
         if (plot is null) return (null, new PlotRejected(PlotFailure.NotFound, "Plot does not exist."));
-        if (need == Need.Exists || a.IsAdmin || plot.OwnerId == a.Identity) return (plot, null);
+        if (need == Need.Exists || a.IsAdmin || (plot.OwnerId.Length > 0 && string.Equals(plot.OwnerId, a.Identity, StringComparison.OrdinalIgnoreCase))) return (plot, null);
 
         if (need == Need.Build && await store.CanCollaborateBuildAsync(plotId, a.Identity, ct)) return (plot, null);
 

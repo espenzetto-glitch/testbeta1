@@ -114,6 +114,61 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     Check(back.Success == false && WorldPlotExecution.Ok("y", 3).ToResult() is PlotAccepted { Revision: 3 }, "legacy bridge maps both ways");
 }
 
+// 13. Server error text maps to typed failures.
+{
+    PlotFailure F(string text) => SpacetimePlotStore.FromServerError(text) is PlotRejected r ? r.Reason : (PlotFailure)(-1);
+    Check(F("Object revision conflict.") == PlotFailure.Conflict, "server: revision conflict");
+    Check(F("Build permission denied.") == PlotFailure.Forbidden, "server: permission denied");
+    Check(F("Administrator permission required.") == PlotFailure.AdminRequired, "server: admin required");
+    Check(F("Object is outside plot bounds.") == PlotFailure.OutsideBounds, "server: outside bounds");
+    Check(F("Plot object limit reached.") == PlotFailure.ObjectLimit, "server: object limit");
+    Check(F("Plot is not available for purchase.") == PlotFailure.NotForSale, "server: not for sale");
+    Check(F("unavailable: the server did not answer in time.") == PlotFailure.Unavailable, "server: timeout");
+    Check(F("something new and unexpected") == PlotFailure.InvalidRequest, "server: unknown text is a rejection, not a crash");
+}
+// 14. Store + processor end to end with fake ports.
+{
+    var port = new FakePort(); var cache = new FakeCache();
+    var store = new SpacetimePlotStore(port, cache);
+    var p = new WorldPlotProcessor(store, new FakeWorld(), new NoOpPlotAudit(), town: store);
+
+    var placed = await p.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(placed is PlotAccepted && port.Calls.Contains("upsert p1 o1 expected=0"), "new object is sent with expected revision 0");
+
+    cache.Objects.Add(new PlotObjectData("o1", "p1", "owner", "Cube", spot, "{}", 7));
+    var moved = await p.ExecuteAsync(new MovePlotObject("p1", "o1", spot with { X = 3 }, 7), owner);
+    Check(moved is PlotAccepted && port.Calls.Contains("upsert p1 o1 expected=7"), "move sends the object's current revision");
+
+    port.Next = ReducerCall.Failed("Object revision conflict.");
+    var clash = await p.ExecuteAsync(new MovePlotObject("p1", "o1", spot with { X = 4 }, 7), owner);
+    Check(clash is PlotRejected { Reason: PlotFailure.Conflict }, "server conflict becomes a Conflict rejection");
+    port.Next = ReducerCall.Ok();
+
+    var bought = await p.ExecuteAsync(new BuyPlot("p1"), stranger);
+    Check(bought is PlotAccepted && port.Calls.Contains("purchase p1"), "purchase calls the reducer");
+
+    port.Calls.Clear();
+    cache.Plot = cache.Plot with { Price = 40, IsForSale = true };
+    await p.ExecuteAsync(new SetPlotLocked("p1", true), admin);
+    Check(port.Calls.Contains("admin p1 sale=True locked=True price=40"), "lock keeps the current sale flag and price");
+    await p.ExecuteAsync(new SetPlotPrice("p1", 90), admin);
+    Check(port.Calls.Contains("sale p1 sale=True price=90"), "price keeps the current sale flag");
+    port.Calls.Clear();
+    await p.ExecuteAsync(new AdminConfigurePlot("p1", false, false, 5), admin);
+    Check(port.Calls.SequenceEqual(new[] { "admin p1 sale=False locked=False price=5" }), "configure is one reducer call");
+
+    var bounds = await p.ExecuteAsync(new SetPlotBounds("p1", new PlotBounds(0, 0, 0, 1, 1, 1)), admin);
+    var bp = await p.ExecuteAsync(new SavePlotBlueprint("p1", "x"), owner);
+    Check(bounds is PlotRejected { Reason: PlotFailure.NotSupported } && bp is PlotRejected { Reason: PlotFailure.NotSupported }, "commands without a reducer say NotSupported");
+
+    var bid = await p.ExecuteAsync(new PlaceTownAuctionBid("L1", 25), stranger);
+    var tick = await p.ExecuteAsync(new ProcessTownAuctionTick(), admin);
+    Check(bid is PlotAccepted && tick is PlotAccepted && port.Calls.Contains("bid L1 25") && port.Calls.Contains("tick"), "town economy reaches its reducers");
+
+    var missing = await p.ExecuteAsync(new SetPlotLocked("nope", true), admin);
+    Check(missing is PlotRejected { Reason: PlotFailure.NotFound }, "unknown plot is NotFound");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -152,7 +207,7 @@ sealed class FakeStore(PlotSnapshot plot) : IWorldPlotStore
 
     public ValueTask<WorldPlotResult> PurchaseAsync(string plotId, PlotActor actor, CancellationToken ct = default) =>
         Run(() => { if (Throw) throw new InvalidOperationException("boom"); return PlotOutcome.Ok("bought"); });
-    public ValueTask<WorldPlotResult> UpsertObjectAsync(PlotObjectData item, PlotActor actor, CancellationToken ct = default) =>
+    public ValueTask<WorldPlotResult> UpsertObjectAsync(PlotObjectData item, long expectedRevision, PlotActor actor, CancellationToken ct = default) =>
         Run(() => { _objects.RemoveAll(o => o.ObjectId == item.ObjectId); _objects.Add(item); return PlotOutcome.Ok("saved", item.Revision); });
     public ValueTask<WorldPlotResult> DeleteObjectAsync(string plotId, string objectId, long rev, PlotActor actor, CancellationToken ct = default) =>
         Run(() => { _objects.RemoveAll(o => o.ObjectId == objectId); return PlotOutcome.Ok("deleted"); });
@@ -180,4 +235,36 @@ sealed class FakeWorld : IWorldPlotWorld
 sealed class FakeAudit : IWorldPlotAdminAudit
 {
     public ValueTask WriteAsync(PlotActor actor, WorldPlotCommand command, WorldPlotResult result, CancellationToken ct = default) => ValueTask.CompletedTask;
+}
+
+sealed class FakePort : IPlotReducerPort
+{
+    public List<string> Calls = new();
+    public ReducerCall Next = ReducerCall.Ok();
+    private ValueTask<ReducerCall> Log(string call) { Calls.Add(call); return ValueTask.FromResult(Next); }
+
+    public ValueTask<ReducerCall> CreatePlotAsync(string plotId, string sceneId, PlotBounds b, ulong price, uint max, CancellationToken ct) => Log($"create {plotId}");
+    public ValueTask<ReducerCall> PurchaseAsync(string plotId, CancellationToken ct) => Log($"purchase {plotId}");
+    public ValueTask<ReducerCall> UpsertObjectAsync(PlotObjectData i, ulong expected, CancellationToken ct) => Log($"upsert {i.PlotId} {i.ObjectId} expected={expected}");
+    public ValueTask<ReducerCall> DeleteObjectAsync(string plotId, string objectId, ulong expected, CancellationToken ct) => Log($"delete {plotId} {objectId} expected={expected}");
+    public ValueTask<ReducerCall> InviteAsync(string plotId, string id, bool canBuild, CancellationToken ct) => Log($"invite {plotId} {id}");
+    public ValueTask<ReducerCall> RemoveCollaboratorAsync(string plotId, string id, CancellationToken ct) => Log($"uninvite {plotId} {id}");
+    public ValueTask<ReducerCall> SetSaleAsync(string plotId, bool sale, ulong price, CancellationToken ct) => Log($"sale {plotId} sale={sale} price={price}");
+    public ValueTask<ReducerCall> AdminSetPlotAsync(string plotId, bool sale, bool locked, ulong price, CancellationToken ct) => Log($"admin {plotId} sale={sale} locked={locked} price={price}");
+    public ValueTask<ReducerCall> AwardTownExperienceAsync(string plotId, uint amount, CancellationToken ct) => Log($"xp {plotId} {amount}");
+    public ValueTask<ReducerCall> DamageTownBuildingAsync(string plotId, uint damage, string source, CancellationToken ct) => Log($"damage {plotId} {damage}");
+    public ValueTask<ReducerCall> PlaceTownBidAsync(string listingId, ulong amount, CancellationToken ct) => Log($"bid {listingId} {amount}");
+    public ValueTask<ReducerCall> SeedNpcBuyersAsync(CancellationToken ct) => Log("seed");
+    public ValueTask<ReducerCall> RunNpcAuctionAsync(string listingId, CancellationToken ct) => Log($"npc {listingId}");
+    public ValueTask<ReducerCall> SettleAuctionAsync(string listingId, CancellationToken ct) => Log($"settle {listingId}");
+    public ValueTask<ReducerCall> ProcessAuctionTickAsync(CancellationToken ct) => Log("tick");
+}
+
+sealed class FakeCache : IPlotCacheReader
+{
+    public PlotSnapshot Plot = new("p1", "owner", "scene", new PlotBounds(0, 0, 0, 10, 10, 10), 100, false, false, 5, 0, 1);
+    public List<PlotObjectData> Objects = new();
+    public PlotSnapshot? GetPlot(string plotId) => plotId == Plot.PlotId ? Plot : null;
+    public IReadOnlyList<PlotObjectData> GetObjects(string plotId) => Objects.Where(o => o.PlotId == plotId).ToList();
+    public bool CanCollaborateBuild(string plotId, string identity) => false;
 }

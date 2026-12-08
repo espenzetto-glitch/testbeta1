@@ -8,7 +8,8 @@ public interface IWorldPlotStore
     ValueTask<bool> CanCollaborateBuildAsync(string plotId, string identity, CancellationToken ct = default);
 
     ValueTask<WorldPlotResult> PurchaseAsync(string plotId, PlotActor actor, CancellationToken ct = default);
-    ValueTask<WorldPlotResult> UpsertObjectAsync(PlotObjectData item, PlotActor actor, CancellationToken ct = default);
+    /// <summary>expectedRevision is the revision the object has now (0 for a new object); the server rejects the write if it moved.</summary>
+    ValueTask<WorldPlotResult> UpsertObjectAsync(PlotObjectData item, long expectedRevision, PlotActor actor, CancellationToken ct = default);
     ValueTask<WorldPlotResult> DeleteObjectAsync(string plotId, string objectId, long expectedRevision, PlotActor actor, CancellationToken ct = default);
     ValueTask<WorldPlotResult> InviteAsync(string plotId, string collaborator, bool canBuild, PlotActor actor, CancellationToken ct = default);
     ValueTask<WorldPlotResult> RemoveCollaboratorAsync(string plotId, string collaborator, PlotActor actor, CancellationToken ct = default);

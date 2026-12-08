@@ -1,0 +1,67 @@
+# WorldPlotUnified
+
+One WorldPlot module that replaces `WorldPlotSystem` (25-case union) and `WorldPlotSystem-CSharp15` (18-case union), using C# 15 `union` types and async throughout.
+
+> **Status:** `Core` and `Tests` were built and all checks passed on your machine (before the store was added). The new `SpacetimePlotStore` (in `Core`) and its tests, and the whole `SpacetimeClient` project, have not been compiled by me: there is no .NET SDK in my environment. Build and run them first.
+
+## What changed
+
+| Before | After |
+|---|---|
+| Two parallel command unions, two processors, two sets of models | One `WorldPlotCommand` union (25 cases), one `WorldPlotProcessor` |
+| Results as `WorldPlotExecution(bool, string code, ...)` with magic strings | `WorldPlotResult` union: `PlotAccepted` / `PlotRejected(PlotFailure, ...)` / `PlotFaulted` |
+| Sync or mixed store calls | Everything is `ValueTask` + `CancellationToken` |
+| Three access-check helpers | One `LoadAsync(plotId, Need.Exists/Build/Owner)` |
+| Place and Upsert near-duplicate code | Both go through `WriteObjectAsync` |
+| `WorldPlotRuntimeAdapter` forwarding to `IWorldPlotEngineApi` | Removed: implement `IWorldPlotWorld` directly on the engine side |
+
+Async behaviour:
+- Commands on the same plot run one at a time (per-plot gate); different plots run in parallel.
+- Exceptions become `PlotFaulted`; cancellation is never swallowed.
+- `ExecuteSequenceAsync` runs several commands and stops at the first failure.
+
+Also fixed in the processor: transforms are checked for NaN, infinity and non-positive scale (the old code only checked position); bounds are validated; the `ulong` revision is cast with `checked`.
+
+## Files
+
+- `Core/` models, the command union, the result union, contracts, processor, `WorldPlotLegacy.cs` (bridge from the old `WorldPlotExecution`; delete when unused)
+- `Admin/WorldPlotAdminService.cs` thin admin entry point
+- `Tests/` 12 groups of checks with in-memory fakes; run `dotnet run --project Tests`
+- `SpacetimeDB/` copied unchanged from `WorldPlotSystem-CSharp15`
+
+## Applying it
+
+1. Copy the `WorldPlotUnified` folder next to `Ny mappe (49)/WorldPlotSystem-CSharp15`.
+2. `dotnet run --project WorldPlotUnified/Tests` (needs .NET 11 preview, as the rest of the project).
+3. Point your store and engine code at `IWorldPlotStore` / `IWorldPlotWorld`. Wrap old store methods with `.ToResult()` while migrating.
+4. When it works, move the two old `WorldPlotSystem*` folders out of the repo. Nothing else in the repo references their types.
+
+## Not changed (still open)
+
+- `SpacetimeDB/Lib.cs`: `PurchasePlot` still has no payment step, and lookups still scan whole tables. The processor does not fix server-side logic.
+- The wallet and the town economy store are still interfaces with no implementation.
+- The core game server module source is not in the repo.
+
+## SpacetimeDB store (added)
+
+- `Core/PlotClientPorts.cs`: two small interfaces, `IPlotReducerPort` (call a reducer, wait for the answer) and `IPlotCacheReader` (read the local tables).
+- `Core/SpacetimePlotStore.cs`: implements `IWorldPlotStore` and `IWorldPlotTownEconomyStore` on top of those ports. Server error text becomes a typed `PlotFailure`.
+- `Core/NoOpPlotAudit.cs`: the module writes its own audit rows.
+- `SpacetimeClient/`: the only code that touches the generated bindings (`WorldStreamCSharpBindings`), with its own project file.
+  - `GeneratedPlotReducers.cs` calls the generated reducers and waits for each answer (10 s timeout).
+  - `GeneratedPlotCache.cs` reads `WorldPlotParcel`, `WorldPlotObject` and `WorldPlotCollaborator`.
+  - `WorldPlotClient.cs` wires it together.
+
+Usage:
+
+```csharp
+var plots = WorldPlotClient.Create(conn, myWorld);          // myWorld implements IWorldPlotWorld
+var me = WorldPlotClient.ActorFor(conn, isAdmin: false);
+var result = await plots.ExecuteAsync(new BuyPlot("plot-1"), me);
+Console.WriteLine(result.Describe());
+```
+
+The store uses the live module's reducer names (`PurchaseWorldPlot`, `UpsertWorldPlotObject`, `SetWorldPlotSale`, `AdminSetWorldPlot` and so on), which differ from the `SpacetimeDB/Lib.cs` copy.
+Answered with `NotSupported` because the module has no reducer for them: bounds changes, blueprints, rollback.
+
+Also changed in `Core`: the store interface now receives the expected object revision on upsert; owner comparison ignores case and never matches an unowned parcel.
