@@ -227,6 +227,50 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     Check(still is PlotAccepted, "a faulty activity listener does not break the command");
 }
 
+// 16. Host and submodules: one main module, many async submodules working through the event bus.
+{
+    var s = NewStore(); var w = new FakeWorld();
+    var host = new WorldPlotHost(s, w, new FakeAudit());
+    var names = string.Join(",", host.Modules.Select(m => m.Name));
+    Check(names == "Ownership,Building,Collaboration,Gates,Dungeons,TownEconomy,Streaming,Monitor", "host lists all eight submodules");
+
+    var saved = 0;
+    using var sub = host.Events.Subscribe<PlotObjectSaved>((e, t) => { saved++; return ValueTask.CompletedTask; });
+    var r = await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(r is PlotAccepted && saved == 1 && w.Spawned == 1, "building publishes PlotObjectSaved and streaming spawns it");
+}
+{
+    var s = NewStore(); var host = new WorldPlotHost(s, new FakeWorld(), new FakeAudit());
+    var counter = host.AddModule(c => new CountingModule(c));
+    await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+        host.ExecuteAsync(new BuyPlot("p1"), owner).AsTask()));
+    Check(counter.Starts == 1 && counter.Completed == 8, "custom module starts once and sees every completed command");
+    var late = false;
+    try { host.AddModule(c => new CountingModule(c)); } catch (InvalidOperationException) { late = true; }
+    Check(late, "AddModule after start throws");
+}
+{
+    var s = NewStore(); var host = new WorldPlotHost(s, new ThrowingWorld(), new FakeAudit());
+    Type? failedType = null;
+    host.Events.HandlerFailed += (t, _) => failedType = t;
+    var r = await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(r is PlotAccepted && failedType == typeof(PlotObjectSaved), "a failing subscriber is reported but the command still succeeds");
+}
+{
+    var bus = new PlotEventBus(); var n = 0;
+    var d = bus.Subscribe<PlotObjectRemoved>((e, t) => { n++; return ValueTask.CompletedTask; });
+    await bus.PublishAsync(new PlotObjectRemoved("p1", "o1"));
+    d.Dispose();
+    await bus.PublishAsync(new PlotObjectRemoved("p1", "o1"));
+    Check(n == 1, "disposed subscription stops receiving events");
+}
+{
+    var s = NewStore(); var log = new PlotActivityLog(); var host = new WorldPlotHost(s, new FakeWorld(), log);
+    await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    var view = await host.Monitor.GetViewAsync("p1");
+    Check(log.Recent("p1").Count == 1 && view is { Plot.PlotId: "p1" }, "monitor module records activity and builds the plot view");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 
@@ -335,4 +379,25 @@ sealed class FakeCache : IPlotCacheReader
     public GateMonitorSnapshot? GetGateMonitor(string plotId) => Gate;
     public DungeonConfigData? GetDungeon(string plotId) => null;
     public IReadOnlyList<DungeonRequestData> GetDungeonRequests(string plotId) => [];
+}
+
+sealed class ThrowingWorld : IWorldPlotWorld
+{
+    public ValueTask SpawnOrUpdateAsync(PlotObjectData item, CancellationToken ct = default) => throw new InvalidOperationException("world down");
+    public ValueTask RemoveAsync(string objectId, CancellationToken ct = default) => throw new InvalidOperationException("world down");
+    public ValueTask<IReadOnlyList<PlotObjectData>> CapturePlotAsync(string plotId, CancellationToken ct = default) => ValueTask.FromResult<IReadOnlyList<PlotObjectData>>([]);
+    public ValueTask ApplyBlueprintAsync(string plotId, string blueprintId, CancellationToken ct = default) => ValueTask.CompletedTask;
+    public ValueTask RefreshChunkAsync(string sceneId, int x, int z, CancellationToken ct = default) => ValueTask.CompletedTask;
+}
+
+sealed class CountingModule(PlotModuleContext ctx) : PlotModule(ctx)
+{
+    public int Starts, Completed;
+    public override string Name => "Counting";
+    public override ValueTask StartAsync(CancellationToken ct)
+    {
+        Interlocked.Increment(ref Starts);
+        Ctx.Events.Subscribe<PlotCommandCompleted>((e, t) => { Interlocked.Increment(ref Completed); return ValueTask.CompletedTask; });
+        return ValueTask.CompletedTask;
+    }
 }

@@ -91,3 +91,24 @@ log.Recorded += entry => Console.WriteLine(entry);
 await processor.ExecuteAsync(new UpsertGateRule("plot-1", "r1", "item", "Warden's Relic", "deny", "No relics", true), me);
 var view = store.GetMonitorView("plot-1");
 ```
+
+## One main module, many async submodules (Core/Host)
+
+`WorldPlotHost` is the single main module. It owns the `PlotEventBus`, one shared `PlotModuleContext` and the submodules,
+and runs every `WorldPlotCommand` through one exhaustive switch (no default arm).
+
+| Submodule | Handles | Reacts to |
+|---|---|---|
+| Ownership | buy, create parcel, configure, sale, lock, price, bounds | |
+| Building | place, upsert, move, delete, blueprints, rollback | publishes PlotObjectSaved / Removed / BlueprintLoaded |
+| Collaboration | invite, remove | |
+| Gates | monitor on/off, rules, entry request | |
+| Dungeons | configure, request instance | |
+| TownEconomy | experience, damage, auctions | |
+| Streaming | open scene, refresh chunk | the only module that touches the game world |
+| Monitor | `GetViewAsync(plotId)` | PlotCommandCompleted -> activity feed / audit |
+
+Rules: same plot runs one command at a time, different plots in parallel; modules never call each other, they publish
+events; a failing event subscriber goes to `host.Events.HandlerFailed` and does not fail the command; modules start once,
+lazily, on the first command. Add your own with `host.AddModule(ctx => new MyModule(ctx))` before the first command.
+`WorldPlotProcessor` stays as a thin facade (`processor.Host`), so existing code and `WorldPlotClient` are unchanged.
