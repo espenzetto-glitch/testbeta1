@@ -141,6 +141,7 @@ public static class RiftWorldUnifiedWorkspace
                 break;
             case RiftWorldWorkspaceTab.WorldPlots:
                 WorldPlotsGame3DIntegration.DrawPanel(ui);
+                Game3DPlotAdmin.DrawPanel(ui);
                 break;
             case RiftWorldWorkspaceTab.WorldStream:
                 DrawWorldStream(ui);

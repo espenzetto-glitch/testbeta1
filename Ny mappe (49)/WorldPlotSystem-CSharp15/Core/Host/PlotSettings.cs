@@ -27,7 +27,7 @@ public sealed class PlotSettings(WorldPlotOptions? initial = null)
 
     public bool IsEnabled(string module) { lock (_lock) return !_disabled.Contains(module); }
 
-    internal void Register(string module) { lock (_lock) { if (!_known.Contains(module, StringComparer.OrdinalIgnoreCase)) _known.Add(module); } }
+    public void Register(string module) { lock (_lock) { if (!_known.Contains(module, StringComparer.OrdinalIgnoreCase)) _known.Add(module); } }
 
     public bool IsKnown(string module) { lock (_lock) return _known.Contains(module, StringComparer.OrdinalIgnoreCase); }
 

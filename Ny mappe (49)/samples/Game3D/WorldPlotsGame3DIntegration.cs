@@ -86,7 +86,7 @@ public static class WorldPlotsGame3DIntegration
         {
             _commandWorld = editor.World;
             _commandBridge = new WorldPlotCommandBridge<WorldPlotCommand>(
-                new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand));
+                Game3DPlotAdmin.Wrap(new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand)));
             RiftWorldCommandBus.RegisterWorldPlotBridge(_commandBridge);
         }
 
@@ -119,7 +119,7 @@ public static class WorldPlotsGame3DIntegration
         {
             _commandWorld = world;
             _commandBridge = new WorldPlotCommandBridge<WorldPlotCommand>(
-                new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand));
+                Game3DPlotAdmin.Wrap(new Game3DWorldPlotCommandDispatcher(_commandWorld, ResolveBuildConnectionForCommand)));
             RiftWorldCommandBus.RegisterWorldPlotBridge(_commandBridge);
         }
 

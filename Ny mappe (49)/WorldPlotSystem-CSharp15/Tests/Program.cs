@@ -317,6 +317,19 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     finally { File.Delete(path); }
 }
 
+// 18. Module names and the command-to-module map stay in sync with the host.
+{
+    var host = new WorldPlotHost(NewStore(), new FakeWorld(), new FakeAudit());
+    Check(host.Modules.Select(m => m.Name).SequenceEqual(PlotModuleNames.All), "PlotModuleNames.All matches the host's modules");
+    Check(PlotModuleNames.For(new RequestGateEntry("p1")) == "Gates" && PlotModuleNames.For(new BuyPlot("p1")) == "Ownership" && PlotModuleNames.For(new RefreshPlotChunk("s", 0, 0)) == "Streaming",
+        "commands map to their module");
+    var settings = new PlotSettings();
+    foreach (var n in PlotModuleNames.All) settings.Register(n);
+    settings.SetEnabled("Ownership", false);
+    Check(!settings.IsEnabled(PlotModuleNames.For(new BuyPlot("p1"))) && settings.IsEnabled(PlotModuleNames.For(new PlacePlotObject("p1", "o", "c", spot, "{}"))),
+        "settings used on their own (no host) switch only the named module");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 

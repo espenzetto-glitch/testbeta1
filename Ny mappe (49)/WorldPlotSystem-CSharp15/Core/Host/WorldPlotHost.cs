@@ -114,7 +114,7 @@ public sealed class WorldPlotHost : IAsyncDisposable
         WorldPlotResult result;
         try
         {
-            var owner = ModuleOf(command);
+            var owner = PlotModuleNames.For(command);
             result = Settings.IsEnabled(owner)
                 ? await RouteAsync(command, actor, ct)
                 : PlotOutcome.Reject(PlotFailure.Unavailable, $"The {owner} module is switched off by an administrator.");
@@ -143,18 +143,6 @@ public sealed class WorldPlotHost : IAsyncDisposable
         }
         return last;
     }
-
-    /// <summary>Which module handles a command (used for the live on/off switch). Exhaustive, like the router.</summary>
-    private string ModuleOf(WorldPlotCommand command) => command switch
-    {
-        BuyPlot or CreatePlotParcel or AdminConfigurePlot or SetPlotForSale or SetPlotLocked or SetPlotPrice or SetPlotBounds => Ownership.Name,
-        PlacePlotObject or UpsertPlotObject or MovePlotObject or DeletePlotObject or SavePlotBlueprint or LoadPlotBlueprint or RollbackPlotRevision => Building.Name,
-        InvitePlotCollaborator or RemovePlotCollaborator => Collaboration.Name,
-        OpenPlotScene or RefreshPlotChunk => Streaming.Name,
-        AwardTownExperience or DamageTownBuilding or PlaceTownAuctionBid or SeedTownNpcBuyers or RunTownNpcAuction or SettleTownAuction or ProcessTownAuctionTick => Town.Name,
-        ConfigureGateMonitor or UpsertGateRule or DeleteGateRule or RequestGateEntry => Gates.Name,
-        ConfigureDungeon or RequestDungeonInstance => Dungeons.Name
-    };
 
     private ValueTask<WorldPlotResult> RouteAsync(WorldPlotCommand command, PlotActor a, CancellationToken ct) => command switch
     {
