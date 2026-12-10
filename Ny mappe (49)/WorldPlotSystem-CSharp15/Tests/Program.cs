@@ -330,6 +330,39 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
         "settings used on their own (no host) switch only the named module");
 }
 
+// 19. Admin panel logic (renderer-independent): rows out, actions in.
+{
+    var settings = new PlotSettings();
+    foreach (var n in PlotModuleNames.All) settings.Register(n);
+    var log = new PlotActivityLog();
+    var ui = new PlotAdminController(settings, log);
+    var changed = 0; ui.SettingsChanged += () => changed++;
+    // Union values wrap their case, so unwrap with 'is' patterns (OfType would not see through the union).
+    static List<ModuleRow> ModulesOf(IEnumerable<PlotAdminRow> rows) { var l = new List<ModuleRow>(); foreach (var r in rows) if (r is ModuleRow m) l.Add(m); return l; }
+    static List<FeedRow> FeedsOf(IEnumerable<PlotAdminRow> rows) { var l = new List<FeedRow>(); foreach (var r in rows) if (r is FeedRow f) l.Add(f); return l; }
+
+    var rowsPlayer = ui.BuildRows(isAdmin: false);
+    Check(ModulesOf(rowsPlayer).All(m => !m.Editable) && ModulesOf(rowsPlayer).Count() == 7, "players see 7 modules, none editable");
+    Check(!ModulesOf(rowsPlayer).Any(m => m.Name is "Admin" or "Monitor"), "Admin and Monitor are not listed as switchable");
+
+    var denied = ui.Apply(new ToggleModule("Building", false), owner);
+    Check(denied is PlotRejected { Reason: PlotFailure.AdminRequired } && settings.IsEnabled("Building") && changed == 0, "non-admin action is refused and changes nothing");
+
+    var off = ui.Apply(new ToggleModule("Building", false), admin);
+    var rowsAdmin = ui.BuildRows(isAdmin: true);
+    Check(off is PlotAccepted && changed == 1 && ModulesOf(rowsAdmin).Single(m => m.Name == "Building") is { Enabled: false, Editable: true }, "toggle updates settings and the next rows");
+
+    Check(ui.Apply(new ToggleModule("Admin", false), admin) is PlotRejected && ui.Apply(new ToggleModule("Nope", false), admin) is PlotRejected, "protected and unknown modules are refused");
+    Check(ui.Apply(new ApplyDataLimit(5), admin) is PlotRejected && ui.Apply(new ApplyDataLimit(4096), admin) is PlotAccepted && settings.MaxJsonBytes == 4096, "limit is range-checked and applied");
+
+    await log.WriteAsync(admin, new BuyPlot("p1"), PlotOutcome.Reject(PlotFailure.Forbidden, "no"));
+    var feed = FeedsOf(ui.BuildRows(true));
+    Check(feed.Count == 1 && !feed[0].Ok && feed[0].Text.Contains("BuyPlot"), "activity shows up as feed rows");
+
+    var reset = ui.Apply(new ResetPlotSettings(), admin);
+    Check(reset is PlotAccepted && settings.IsEnabled("Building") && settings.MaxJsonBytes == new WorldPlotOptions().MaxJsonBytes, "reset restores modules and limit");
+}
+
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
 

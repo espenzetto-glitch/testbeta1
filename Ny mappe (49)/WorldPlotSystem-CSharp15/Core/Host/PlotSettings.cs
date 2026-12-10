@@ -50,6 +50,12 @@ public sealed class PlotSettings(WorldPlotOptions? initial = null)
         return true;
     }
 
+    /// <summary>All modules on, default data limit.</summary>
+    public void ResetToDefaults()
+    {
+        lock (_lock) { _disabled.Clear(); _maxJsonBytes = new WorldPlotOptions().MaxJsonBytes; }
+    }
+
     public PlotAdminState Snapshot()
     {
         lock (_lock)
