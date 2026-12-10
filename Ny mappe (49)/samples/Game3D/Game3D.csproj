@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>$(SharpTfm)</TargetFramework>
@@ -29,7 +29,7 @@
     <Compile Remove="module_bindings/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\WorldPlotSystem\Core\WorldPlotSystem.csproj" />
+    <ProjectReference Include="..\..\WorldPlotSystem-CSharp15\Core\WorldPlotSystem.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\WorldPlotSystem\IntegrationKit\src\WorldPlotIntegration\WorldPlotIntegration.csproj" />

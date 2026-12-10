@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -552,7 +552,7 @@ public static class WorldPlotsGame3DIntegration
             {
                 DispatchCommand(new CreatePlotParcel(
                     _newPlotId.Trim(), _newSceneId.Trim(),
-                    minX, minY, minZ, maxX, maxY, maxZ, price, maxObjects));
+                    new PlotBounds(minX, minY, minZ, maxX, maxY, maxZ), price, maxObjects));
                 _selectedPlotId = _newPlotId.Trim();
                 _status = "CreateWorldPlot request sent.";
             }

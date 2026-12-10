@@ -174,7 +174,7 @@ public sealed class Game3DWorldPlotCommandDispatcher : IWorldPlotCommandDispatch
         if (string.IsNullOrWhiteSpace(c.PlotId)) throw new InvalidOperationException("Plot ID is required.");
         if (string.IsNullOrWhiteSpace(c.SceneName)) throw new InvalidOperationException("A plot scene name is required.");
         if (c.Price < 0 || c.MaxObjects == 0) throw new InvalidOperationException("Price must be non-negative and object limit must be positive.");
-        if (c.MinX >= c.MaxX || c.MinY >= c.MaxY || c.MinZ >= c.MaxZ)
+        if (c.Bounds.MinX >= c.Bounds.MaxX || c.Bounds.MinY >= c.Bounds.MaxY || c.Bounds.MinZ >= c.Bounds.MaxZ)
             throw new InvalidOperationException("Every minimum plot bound must be less than its maximum.");
 
         DbConnection admin = AdminConnection();
@@ -203,7 +203,7 @@ public sealed class Game3DWorldPlotCommandDispatcher : IWorldPlotCommandDispatch
         // deleting scene files automatically could destroy work after a transient disconnect.
         admin.Reducers.CreateWorldPlot(
             c.PlotId, sceneName,
-            c.MinX, c.MinY, c.MinZ, c.MaxX, c.MaxY, c.MaxZ,
+            c.Bounds.MinX, c.Bounds.MinY, c.Bounds.MinZ, c.Bounds.MaxX, c.Bounds.MaxY, c.Bounds.MaxZ,
             c.Price, c.MaxObjects);
     }
 
