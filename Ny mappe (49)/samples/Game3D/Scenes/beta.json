@@ -113,6 +113,99 @@
           }
         }
       ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamage": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterId": "0"
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "Local Player - BETA",
+      "active": true,
+      "position": [
+        -369792,
+        0.9,
+        55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2004be0c401996b3c52be6662c4a7b63384245054bbd424b0cf8075735645b1",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "OwnerIdentity": "C2004BE0C401996B3C52BE6662C4A7B63384245054BBD424B0CF8075735645B1",
+            "IsLocalPlayer": true,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
     }
   ]
 }

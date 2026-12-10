@@ -1,7 +1,7 @@
 {
   "RiftWorldActionBarControllerTool::MMORPG ACTION BAR CONTROLLER": {
-    "x": 1005.55554,
-    "y": 463.5,
+    "x": 82.05554,
+    "y": 294,
     "width": 520,
     "height": 544,
     "visible": false,
@@ -27,17 +27,17 @@
     "collapsed": false
   },
   "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
-    "x": 49.055542,
-    "y": 334.5,
-    "width": 683,
-    "height": 544,
+    "x": 153.5,
+    "y": 55,
+    "width": 875.5,
+    "height": 654,
     "visible": true,
     "locked": false,
     "collapsed": false
   },
   "RiftWorldLiveQATool::RIFTWORLD LIVE QA": {
-    "x": 337.55554,
-    "y": 8,
+    "x": 108.55554,
+    "y": 198,
     "width": 650,
     "height": 544,
     "visible": false,
@@ -45,8 +45,8 @@
     "collapsed": false
   },
   "RiftWorldAdminEditorTool::RIFTWORLD ADMIN": {
-    "x": 684,
-    "y": 247.75,
+    "x": 215.5,
+    "y": 32,
     "width": 440,
     "height": 520,
     "visible": false,
