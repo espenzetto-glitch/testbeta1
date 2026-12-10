@@ -105,6 +105,7 @@ and runs every `WorldPlotCommand` through one exhaustive switch (no default arm)
 | Gates | monitor on/off, rules, entry request | |
 | Dungeons | configure, request instance | |
 | TownEconomy | experience, damage, auctions | |
+| Admin | `GetState`, `SetModuleEnabledAsync`, `SetMaxJsonBytesAsync`, `SaveAsync`/`LoadAsync` | publishes PlotSettingsChanged |
 | Streaming | open scene, refresh chunk | the only module that touches the game world |
 | Monitor | `GetViewAsync(plotId)` | PlotCommandCompleted -> activity feed / audit |
 
@@ -112,3 +113,9 @@ Rules: same plot runs one command at a time, different plots in parallel; module
 events; a failing event subscriber goes to `host.Events.HandlerFailed` and does not fail the command; modules start once,
 lazily, on the first command. Add your own with `host.AddModule(ctx => new MyModule(ctx))` before the first command.
 `WorldPlotProcessor` stays as a thin facade (`processor.Host`), so existing code and `WorldPlotClient` are unchanged.
+
+### Dynamic admin editor (live settings)
+
+`host.Admin` is what an admin panel talks to. Admins can switch any module on or off while the game runs (its commands then answer
+`Unavailable` at once), change the object-data limit, and save/load the settings as JSON. Every change is announced on the bus as
+`PlotSettingsChanged`. Gate rules, prices, locks and dungeons are edited with the normal commands, which already check admin rights.

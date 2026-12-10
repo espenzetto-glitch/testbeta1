@@ -25,7 +25,9 @@ public sealed class WorldPlotHost : IAsyncDisposable
         IWorldPlotGateStore? gates = null)
     {
         Events = new PlotEventBus();
-        Context = new PlotModuleContext(store, world, audit, options ?? new WorldPlotOptions(), town, gates, new PlotAccess(store), Events);
+        var opts = options ?? new WorldPlotOptions();
+        Settings = new PlotSettings(opts);
+        Context = new PlotModuleContext(store, world, audit, opts, town, gates, new PlotAccess(store), Events, Settings);
 
         Ownership = Add(new OwnershipModule(Context));
         Building = Add(new BuildingModule(Context));
@@ -33,12 +35,14 @@ public sealed class WorldPlotHost : IAsyncDisposable
         Gates = Add(new GateModule(Context));
         Dungeons = Add(new DungeonModule(Context));
         Town = Add(new TownEconomyModule(Context));
+        Admin = Add(new AdminModule(Context));
         Streaming = Add(new StreamingModule(Context));   // reacts first: the world is updated ...
         Monitor = Add(new MonitorModule(Context));       // ... then the activity feed.
     }
 
     public PlotEventBus Events { get; }
     public PlotModuleContext Context { get; }
+    public PlotSettings Settings { get; }
 
     public OwnershipModule Ownership { get; }
     public BuildingModule Building { get; }
@@ -46,12 +50,13 @@ public sealed class WorldPlotHost : IAsyncDisposable
     public GateModule Gates { get; }
     public DungeonModule Dungeons { get; }
     public TownEconomyModule Town { get; }
+    public AdminModule Admin { get; }
     public StreamingModule Streaming { get; }
     public MonitorModule Monitor { get; }
 
     public IReadOnlyList<PlotModule> Modules => _modules;
 
-    private T Add<T>(T module) where T : PlotModule { _modules.Add(module); return module; }
+    private T Add<T>(T module) where T : PlotModule { _modules.Add(module); Settings.Register(module.Name); return module; }
 
     /// <summary>Adds your own module (for example analytics or a cache). Only possible before the host has started.</summary>
     public T AddModule<T>(Func<PlotModuleContext, T> create) where T : PlotModule
@@ -109,7 +114,10 @@ public sealed class WorldPlotHost : IAsyncDisposable
         WorldPlotResult result;
         try
         {
-            result = await RouteAsync(command, actor, ct);
+            var owner = ModuleOf(command);
+            result = Settings.IsEnabled(owner)
+                ? await RouteAsync(command, actor, ct)
+                : PlotOutcome.Reject(PlotFailure.Unavailable, $"The {owner} module is switched off by an administrator.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -135,6 +143,18 @@ public sealed class WorldPlotHost : IAsyncDisposable
         }
         return last;
     }
+
+    /// <summary>Which module handles a command (used for the live on/off switch). Exhaustive, like the router.</summary>
+    private string ModuleOf(WorldPlotCommand command) => command switch
+    {
+        BuyPlot or CreatePlotParcel or AdminConfigurePlot or SetPlotForSale or SetPlotLocked or SetPlotPrice or SetPlotBounds => Ownership.Name,
+        PlacePlotObject or UpsertPlotObject or MovePlotObject or DeletePlotObject or SavePlotBlueprint or LoadPlotBlueprint or RollbackPlotRevision => Building.Name,
+        InvitePlotCollaborator or RemovePlotCollaborator => Collaboration.Name,
+        OpenPlotScene or RefreshPlotChunk => Streaming.Name,
+        AwardTownExperience or DamageTownBuilding or PlaceTownAuctionBid or SeedTownNpcBuyers or RunTownNpcAuction or SettleTownAuction or ProcessTownAuctionTick => Town.Name,
+        ConfigureGateMonitor or UpsertGateRule or DeleteGateRule or RequestGateEntry => Gates.Name,
+        ConfigureDungeon or RequestDungeonInstance => Dungeons.Name
+    };
 
     private ValueTask<WorldPlotResult> RouteAsync(WorldPlotCommand command, PlotActor a, CancellationToken ct) => command switch
     {

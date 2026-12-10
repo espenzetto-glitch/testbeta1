@@ -39,7 +39,8 @@ public sealed record PlotModuleContext(
     IWorldPlotTownEconomyStore? Town,
     IWorldPlotGateStore? Gates,
     PlotAccess Access,
-    PlotEventBus Events);
+    PlotEventBus Events,
+    PlotSettings Settings);
 
 /// <summary>
 /// A submodule of the WorldPlotHost. A module can handle some commands (typed async methods that the host calls from

@@ -232,7 +232,7 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     var s = NewStore(); var w = new FakeWorld();
     var host = new WorldPlotHost(s, w, new FakeAudit());
     var names = string.Join(",", host.Modules.Select(m => m.Name));
-    Check(names == "Ownership,Building,Collaboration,Gates,Dungeons,TownEconomy,Streaming,Monitor", "host lists all eight submodules");
+    Check(names == "Ownership,Building,Collaboration,Gates,Dungeons,TownEconomy,Admin,Streaming,Monitor", "host lists all nine submodules");
 
     var saved = 0;
     using var sub = host.Events.Subscribe<PlotObjectSaved>((e, t) => { saved++; return ValueTask.CompletedTask; });
@@ -269,6 +269,52 @@ WorldPlotProcessor NewProcessor(FakeStore s, FakeWorld w) => new(s, w, new FakeA
     await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
     var view = await host.Monitor.GetViewAsync("p1");
     Check(log.Recent("p1").Count == 1 && view is { Plot.PlotId: "p1" }, "monitor module records activity and builds the plot view");
+}
+
+// 17. Dynamic admin editor: live on/off switches and limits.
+{
+    var s = NewStore(); var host = new WorldPlotHost(s, new FakeWorld(), new FakeAudit());
+    var denied = await host.Admin.SetModuleEnabledAsync("Building", false, owner);
+    var unknown = await host.Admin.SetModuleEnabledAsync("Nope", false, admin);
+    var self = await host.Admin.SetModuleEnabledAsync("Admin", false, admin);
+    Check(denied is PlotRejected { Reason: PlotFailure.AdminRequired }, "only admins may switch modules");
+    Check(unknown is PlotRejected { Reason: PlotFailure.InvalidRequest } && self is PlotRejected { Reason: PlotFailure.InvalidRequest }, "unknown module and self-disable are refused");
+
+    PlotSettingsChanged? seen = null;
+    using var sub = host.Events.Subscribe<PlotSettingsChanged>((e, t) => { seen = e; return ValueTask.CompletedTask; });
+    var off = await host.Admin.SetModuleEnabledAsync("Building", false, admin);
+    var blocked = await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(off is PlotAccepted && blocked is PlotRejected { Reason: PlotFailure.Unavailable }, "a switched-off module refuses its commands at once");
+    Check(seen is { What: "Building disabled" } && seen.State.Modules.Any(m => m.Name == "Building" && !m.Enabled), "switching announces PlotSettingsChanged with the new state");
+    await host.Admin.SetModuleEnabledAsync("Building", true, admin);
+    var back = await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, "{}"), owner);
+    Check(back is PlotAccepted, "switching it on again restores it with no restart");
+}
+{
+    var s = NewStore(); var host = new WorldPlotHost(s, new FakeWorld(), new FakeAudit());
+    var big = new string('x', 600);
+    var before = await host.ExecuteAsync(new PlacePlotObject("p1", "o1", "Cube", spot, big), owner);
+    var low = await host.Admin.SetMaxJsonBytesAsync(300, admin);
+    var after = await host.ExecuteAsync(new PlacePlotObject("p1", "o2", "Cube", spot, big), owner);
+    var bad = await host.Admin.SetMaxJsonBytesAsync(5, admin);
+    Check(before is PlotAccepted && low is PlotAccepted && after is PlotRejected { Reason: PlotFailure.PayloadTooLarge }, "lowering the data limit takes effect on the next command");
+    Check(bad is PlotRejected { Reason: PlotFailure.InvalidRequest }, "a limit outside the allowed range is refused");
+}
+{
+    var path = Path.Combine(Path.GetTempPath(), "plot-settings-" + Guid.NewGuid().ToString("N") + ".json");
+    try
+    {
+        var h1 = new WorldPlotHost(NewStore(), new FakeWorld(), new FakeAudit());
+        await h1.Admin.SetModuleEnabledAsync("Dungeons", false, admin);
+        await h1.Admin.SetMaxJsonBytesAsync(2048, admin);
+        await h1.Admin.SaveAsync(path);
+        var h2 = new WorldPlotHost(NewStore(), new FakeWorld(), new FakeAudit());
+        var loaded = await h2.Admin.LoadAsync(path);
+        var st = h2.Admin.GetState();
+        Check(loaded && st.MaxJsonBytes == 2048 && st.Modules.Any(m => m.Name == "Dungeons" && !m.Enabled), "settings survive save and load");
+        Check(!await h2.Admin.LoadAsync(path + ".missing"), "loading a missing file is a clean false");
+    }
+    finally { File.Delete(path); }
 }
 
 Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");

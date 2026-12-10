@@ -30,7 +30,7 @@ public sealed class BuildingModule(PlotModuleContext ctx) : PlotModule(ctx)
             return PlotOutcome.Reject(PlotFailure.InvalidRequest, "Transform contains invalid numbers or a non-positive scale.");
         if (!plot.Bounds.Contains(transform))
             return PlotOutcome.Reject(PlotFailure.OutsideBounds, "Object transform is outside the parcel boundary.");
-        if (Encoding.UTF8.GetByteCount(json ?? "") > Ctx.Options.MaxJsonBytes)
+        if (Encoding.UTF8.GetByteCount(json ?? "") > Ctx.Settings.MaxJsonBytes)
             return PlotOutcome.Reject(PlotFailure.PayloadTooLarge, "Object data exceeds the allowed size.");
 
         var existing = (await Ctx.Store.GetPlotObjectsAsync(plotId, ct)).FirstOrDefault(x => x.ObjectId == objectId);
