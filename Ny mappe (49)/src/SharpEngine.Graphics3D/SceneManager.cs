@@ -1,4 +1,5 @@
 using Raylib_cs;
+using System.Collections.Concurrent;
 using SharpEngine.Graphics3D.Editor;
 
 namespace SharpEngine.Graphics3D;
@@ -262,6 +263,10 @@ public static class SceneManager
     {
         var list = BuildScenes;
         if (list.Count == 0) return false;
+
+        // RIFTWORLD_GATE_FIRST_SCENE_GUARD_V1
+        if (!ScenePortal.TryAuthorizeServerGatedSceneLoad(list[0])) return false;
+
         Open(world, list[0]);
         return true;
     }
@@ -279,6 +284,10 @@ public static class SceneManager
         if (_pending is not { } name) return;
         _pending = null;
         _worldActions.Clear();   // merge requests made before a scene change belong to the old scene
+
+        // RIFTWORLD_GATE_SCENE_TRANSITION_GUARD_V1
+        if (!ScenePortal.TryAuthorizeServerGatedSceneLoad(name)) return;
+
         try
         {
             Open(world, name);
@@ -334,6 +343,19 @@ public sealed class ScenePortal : Component
     /// <summary>Draw the debug rings and label in the editor.</summary>
     public bool ShowDebug { get; set; } = true;
 
+    // RIFTWORLD_SERVER_APPROVED_SCENEPORTAL_V1
+    /// <summary>When non-empty, this portal requires server approval before loading its target plot scene.</summary>
+    public string GatePlotId { get; set; } = "";
+
+    /// <summary>Animate the portal object's Y scale after server approval.</summary>
+    public bool AnimateGateOnApproval { get; set; } = true;
+
+    /// <summary>Duration of the opening animation in seconds.</summary>
+    public float OpenAnimationSeconds { get; set; } = 0.45f;
+
+    /// <summary>Remaining vertical scale at the end of the opening animation.</summary>
+    public float OpenScaleY { get; set; } = 0.16f;
+
     /// <summary>Distance to the camera measured on the last update (-1 = unknown). Used by the debug label.</summary>
     public float LastDistance { get; private set; } = -1f;
 
@@ -342,6 +364,7 @@ public sealed class ScenePortal : Component
 
     /// <summary>Prompt of the nearest portal that is in range and waiting for the key (drawn by <see cref="App3D"/>).</summary>
     public static string? ActivePrompt { get; private set; }
+    public static Color ActivePromptColor { get; private set; } = Color.White;
     private static float _promptDistance;
 
     /// <summary>
@@ -356,6 +379,7 @@ public sealed class ScenePortal : Component
         ReservedKey = _nextReserved;
         _nextReserved = null;
         ActivePrompt = null;
+        ActivePromptColor = Color.White;
         _promptDistance = float.MaxValue;
     }
 
@@ -372,6 +396,250 @@ public sealed class ScenePortal : Component
     };
 
     private bool _wasInRange;
+
+    // RIFTWORLD_GATE_SERVER_ADMISSION_API_V1
+    private const int GateIdle = 0;
+    private const int GatePending = 1;
+    private const int GateApproved = 2;
+    private const int GateDenied = 3;
+
+    private int _gateState;
+    private string _gateMessage = "";
+    private float _gateStateStarted;
+    private System.Numerics.Vector3 _gateClosedScale = System.Numerics.Vector3.One;
+    private bool _gateSceneLoadQueued;
+
+    private static readonly ConcurrentDictionary<string, ScenePortal> PendingGatePortals =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ProtectedScenePlots =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, int> ApprovedSceneLoads =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Raised when a gated portal requests admission from the server.</summary>
+    public static event Action<ScenePortal>? ServerAdmissionRequested;
+
+    public override void Start()
+    {
+        _gateClosedScale = Transform.Scale;
+
+        if (!string.IsNullOrWhiteSpace(GatePlotId))
+            RegisterServerGatedScene(GatePlotId, TargetScene);
+    }
+
+    /// <summary>Registers a plot scene so normal scene cycling cannot bypass its gate.</summary>
+    public static void RegisterServerGatedScene(string plotId, string sceneId)
+    {
+        if (string.IsNullOrWhiteSpace(plotId) || string.IsNullOrWhiteSpace(sceneId))
+            return;
+
+        string sceneName = SceneManager.NameOf(sceneId);
+        if (sceneName.Length == 0) return;
+
+        var plots = ProtectedScenePlots.GetOrAdd(
+            sceneName,
+            _ => new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase));
+
+        plots[plotId.Trim()] = 0;
+    }
+
+    /// <summary>Grants one scene transition after a committed server admission result.</summary>
+    public static bool GrantServerApproval(string plotId, string sceneId)
+    {
+        if (string.IsNullOrWhiteSpace(plotId) || string.IsNullOrWhiteSpace(sceneId))
+            return false;
+
+        string sceneName = SceneManager.NameOf(sceneId);
+        if (sceneName.Length == 0) return false;
+
+        RegisterServerGatedScene(plotId, sceneName);
+
+        ApprovedSceneLoads.AddOrUpdate(
+            sceneName,
+            1,
+            (_, count) => count == int.MaxValue ? count : count + 1);
+
+        return true;
+    }
+
+    /// <summary>Called by SceneManager before applying a runtime scene transition.</summary>
+    public static bool TryAuthorizeServerGatedSceneLoad(string sceneId)
+    {
+        string sceneName = SceneManager.NameOf(sceneId);
+
+        if (!ProtectedScenePlots.ContainsKey(sceneName))
+            return true;
+
+        while (ApprovedSceneLoads.TryGetValue(sceneName, out int approvals) && approvals > 0)
+        {
+            if (ApprovedSceneLoads.TryUpdate(sceneName, approvals - 1, approvals))
+                return true;
+        }
+
+        ActivePrompt = "PLOT SCENE LOCKED - USE THE RIFTWORLD GATE";
+        ActivePromptColor = new Color(225, 65, 65, 255);
+
+        Console.Error.WriteLine(
+            "[scene] Direct scene load blocked for server-gated plot scene '" + sceneName + "'.");
+
+        return false;
+    }
+
+    /// <summary>Completes the pending request for a plot. Entry remains blocked unless approved.</summary>
+    public static bool CompleteServerAdmission(string plotId, bool approved, string message)
+    {
+        if (string.IsNullOrWhiteSpace(plotId) ||
+            !PendingGatePortals.TryRemove(plotId.Trim(), out var portal))
+            return false;
+
+        portal._gateState = approved ? GateApproved : GateDenied;
+
+        portal._gateMessage = string.IsNullOrWhiteSpace(message)
+            ? (approved
+                ? "Server approved plot entry."
+                : "The server denied plot entry.")
+            : message;
+
+        portal._gateStateStarted = portal.World.Time;
+        portal._gateSceneLoadQueued = false;
+        portal._gateClosedScale = portal.Transform.Scale;
+
+        if (approved)
+            GrantServerApproval(portal.GatePlotId, portal.TargetScene);
+
+        return true;
+    }
+
+    private void SetGatePrompt(string text, Color color)
+    {
+        if (LastDistance < _promptDistance)
+        {
+            ActivePrompt = text;
+            ActivePromptColor = color;
+            _promptDistance = LastDistance;
+        }
+
+        _nextReserved = Key;
+    }
+
+    private void RequestServerAdmission()
+    {
+        string plotId = GatePlotId.Trim();
+        if (plotId.Length == 0) return;
+
+        if (!PendingGatePortals.TryAdd(plotId, this))
+        {
+            _gateState = GateDenied;
+            _gateMessage = "Another gate request for this plot is already pending on this client.";
+            _gateStateStarted = World.Time;
+            return;
+        }
+
+        _gateState = GatePending;
+        _gateMessage = "Waiting for the RiftWorld server...";
+        _gateStateStarted = World.Time;
+
+        if (ServerAdmissionRequested is null)
+        {
+            CompleteServerAdmission(
+                plotId,
+                false,
+                "No server-admission handler is connected. Entry is blocked.");
+
+            return;
+        }
+
+        try
+        {
+            ServerAdmissionRequested.Invoke(this);
+        }
+        catch (Exception ex)
+        {
+            CompleteServerAdmission(
+                plotId,
+                false,
+                "Could not submit server gate request: " + ex.Message);
+        }
+    }
+
+    private void UpdateServerApprovedGate(float dt)
+    {
+        if (_gateState == GatePending)
+        {
+            if (World.Time - _gateStateStarted > 45f)
+            {
+                CompleteServerAdmission(
+                    GatePlotId,
+                    false,
+                    "No server confirmation arrived within 45 seconds. Entry remains blocked.");
+
+                return;
+            }
+
+            SetGatePrompt(
+                "CHECKING ACCESS WITH RIFTWORLD...",
+                new Color(235, 190, 70, 255));
+
+            return;
+        }
+
+        if (_gateState == GateDenied)
+        {
+            string denial = _gateMessage.Length > 90
+                ? _gateMessage.Substring(0, 87) + "..."
+                : _gateMessage;
+
+            SetGatePrompt(
+                "ACCESS DENIED: " + denial + "  (press " + Key + " to retry)",
+                new Color(225, 65, 65, 255));
+
+            if (InteractPressed(Key))
+            {
+                Transform.Scale = _gateClosedScale;
+                _gateState = GateIdle;
+                _gateMessage = "";
+                RequestServerAdmission();
+            }
+
+            return;
+        }
+
+        if (_gateState == GateApproved)
+        {
+            float duration = Math.Clamp(OpenAnimationSeconds, 0.08f, 3.0f);
+            float t = Math.Clamp((World.Time - _gateStateStarted) / duration, 0f, 1f);
+            float eased = 1f - MathF.Pow(1f - t, 3f);
+
+            if (AnimateGateOnApproval)
+            {
+                float targetY = _gateClosedScale.Y * Math.Clamp(OpenScaleY, 0.05f, 1f);
+
+                Transform.Scale = new System.Numerics.Vector3(
+                    _gateClosedScale.X,
+                    _gateClosedScale.Y + (targetY - _gateClosedScale.Y) * eased,
+                    _gateClosedScale.Z);
+            }
+
+            SetGatePrompt(
+                "ACCESS APPROVED - OPENING GATE...",
+                new Color(75, 205, 110, 255));
+
+            if (t >= 1f && !_gateSceneLoadQueued)
+            {
+                _gateSceneLoadQueued = true;
+                SceneManager.LoadScene(TargetScene);
+            }
+
+            return;
+        }
+
+        SetGatePrompt(PromptText, new Color(255, 225, 145, 255));
+
+        if (!RequireInteract || InteractPressed(Key))
+            RequestServerAdmission();
+    }
 
     private void Activate()
     {
@@ -404,6 +672,23 @@ public sealed class ScenePortal : Component
         if (loads && string.Equals(SceneManager.NameOf(TargetScene), SceneManager.CurrentName, StringComparison.OrdinalIgnoreCase)) return;
         // portals of streamed neighbour scenes never fire on their own while you walk past; they still work with the key
         if (!RequireInteract && GameObject.Chunk is not null) return;
+
+        // RIFTWORLD_GATE_PORTAL_UPDATE_V1
+        if (!string.IsNullOrWhiteSpace(GatePlotId))
+        {
+            // A plot gate must load its destination; it cannot use Merge/Unmerge/Toggle to bypass admission.
+            if (!loads)
+            {
+                SetGatePrompt(
+                    "GATED PORTALS MUST USE LOAD MODE",
+                    new Color(225, 65, 65, 255));
+
+                return;
+            }
+
+            UpdateServerApprovedGate(dt);
+            return;
+        }
 
         if (!RequireInteract)
         {

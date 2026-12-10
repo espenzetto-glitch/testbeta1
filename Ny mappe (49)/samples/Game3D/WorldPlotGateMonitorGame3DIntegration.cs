@@ -22,6 +22,8 @@ public static class WorldPlotGateMonitorGame3DIntegration
     private static string _effect = "deny";
     private static string _message = "This item is not permitted inside this plot.";
     private static bool _ruleEnabled = true;
+    // RIFTWORLD_PLOT_GATE_OWNER_UI_STATE_V1
+    private static readonly HashSet<string> _gateEnsureRequested = new(StringComparer.Ordinal);
     private static string _status = "Gate Monitor ready.";
 
     public static string GetSummary(DbConnection connection, string plotId)
@@ -36,6 +38,28 @@ public static class WorldPlotGateMonitorGame3DIntegration
 
     public static void DrawPanel(PanelBuilder ui, WorldPlotParcel plot, DbConnection connection)
     {
+        // RIFTWORLD_PLOT_GATE_OWNER_AUTH_UI_V1
+        NetClient? currentPlayer = NetClient.Current;
+        bool isPlotOwner = currentPlayer is { Ready: true } && plot.Owned &&
+            string.Equals(plot.Owner.ToString(), currentPlayer.Identity, StringComparison.OrdinalIgnoreCase);
+        bool isAdministrator = RiftWorldAdminSession.CanAdmin;
+        if (!isPlotOwner && !isAdministrator)
+        {
+            ui.Separator();
+            ui.Heading("GATE MONITOR  /  " + plot.PlotId);
+            ui.Dim("Only this plot's owner or a RiftWorld administrator can manage its Gate Monitor.");
+            return;
+        }
+
+        if (_gateEnsureRequested.Add(plot.PlotId))
+        {
+            RiftWorldCommandResult ensure = RiftWorldCommandBus.Dispatch(new WorldPlotGateEnsureCommand(plot.PlotId));
+            if (!ensure.Accepted)
+            {
+                _gateEnsureRequested.Remove(plot.PlotId);
+                _status = "GATE SETUP: " + ensure.Message;
+            }
+        }
         ui.Separator();
         ui.Heading("GATE MONITOR  /  " + plot.PlotId);
         ui.Dim("Server-side entry checks and plot object restrictions. The plot owner or RiftWorld administrator manages these rules.");
@@ -53,11 +77,11 @@ public static class WorldPlotGateMonitorGame3DIntegration
 
         ui.Separator();
         ui.Heading("ADD / UPDATE GATE RULE");
-        ui.Dim("Subject types: item (InventoryItem.Name and matching placed prefab ID), rarity, prefab, entity or tag (JSON tags array).");
+        ui.Dim("Subject types: item/key (InventoryItem.Name), rarity, player (SpacetimeDB identity), prefab, entity or tag (JSON tags array). require supports item/key, rarity and player.");
         ui.Text("Rule ID", ref _ruleId);
         ui.Text("Subject Type", ref _subjectType);
         ui.Text("Exact Match Value", ref _matchValue);
-        ui.Text("Effect (deny / allow)", ref _effect);
+        ui.Text("Effect (deny / allow / require)", ref _effect);
         ui.Text("Rejection Message", ref _message);
         ui.Toggle("Rule Enabled", ref _ruleEnabled);
 
@@ -101,7 +125,7 @@ public static class WorldPlotGateMonitorGame3DIntegration
             Dispatch(new WorldPlotGateAdmissionCommand(plot.PlotId));
 
         ui.Dim(_status);
-        ui.Dim("The gate-entry reducer checks the caller's actual server InventoryItem rows. A physical scene trigger still needs to call RequestWorldPlotGateEntry when a player crosses the gate.");
+        ui.Dim("A ScenePortal with GatePlotId requests server admission on E; the target plot scene loads only after the committed server result.");
     }
 
     private static void Dispatch(RiftWorldCommand command)

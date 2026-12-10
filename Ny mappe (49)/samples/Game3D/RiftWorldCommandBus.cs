@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using System;
 using System.Linq;
 using System.Reflection;
@@ -50,6 +50,9 @@ public sealed record AdminStudioModuleSetEnabledCommand(string ModuleId, bool En
 public sealed record AdminStudioModuleDeleteCommand(string ModuleId);
 
 // Additive WorldPlot Gate Monitor / World3D Async IDC commands.
+// RIFTWORLD_PLOT_GATE_OWNER_COMMANDS_V1
+public sealed record WorldPlotGateEnsureCommand(string PlotId);
+public sealed record WorldPlotGateMigrateCommand();
 public sealed record WorldPlotGateConfigureCommand(string PlotId, bool Enabled);
 public sealed record WorldPlotGateUpsertRuleCommand(
     string PlotId, string RuleId, string SubjectType, string MatchValue, string Effect, string Message, bool Enabled);
@@ -79,6 +82,9 @@ public union RiftWorldCommand(
     AdminDeleteRowCommand,
     WorldPlotOperationCommand,
     AdminPublishAsyncWorldEventCommand,
+    // RIFTWORLD_PLOT_GATE_OWNER_UNION_CASES_V1
+    WorldPlotGateEnsureCommand,
+    WorldPlotGateMigrateCommand,
     WorldPlotGateConfigureCommand,
     WorldPlotGateUpsertRuleCommand,
     WorldPlotGateDeleteRuleCommand,
@@ -171,13 +177,18 @@ public static class RiftWorldCommandBus
                 AdminStudioModuleDeleteCommand c => WithAdmin("AdminStudio.DeleteModule", conn =>
                     InvokeGeneratedReducer(conn, "DeleteRiftWorldAdminStudioModule", c.ModuleId)),
 
+                // RIFTWORLD_PLOT_GATE_OWNER_ROUTES_V1
+                WorldPlotGateEnsureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Ensure", conn =>
+                    InvokeGeneratedReducer(conn, "EnsureWorldPlotGateMonitorForOwner", c.PlotId)),
+                WorldPlotGateMigrateCommand => WithAdmin("WorldPlot.Gate.Migrate", conn =>
+                    InvokeGeneratedReducer(conn, "MigrateWorldPlotGateMonitors")),
                 WorldPlotGateConfigureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Configure", conn =>
-                    InvokeGeneratedReducer(conn, "ConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),
+                    InvokeGeneratedReducer(conn, "OwnerConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),
                 WorldPlotGateUpsertRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UpsertRule", conn =>
-                    InvokeGeneratedReducer(conn, "UpsertWorldPlotGateRule",
+                    InvokeGeneratedReducer(conn, "OwnerUpsertWorldPlotGateRule",
                         c.PlotId, c.RuleId, c.SubjectType, c.MatchValue, c.Effect, c.Message, c.Enabled)),
                 WorldPlotGateDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.DeleteRule", conn =>
-                    InvokeGeneratedReducer(conn, "DeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
+                    InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
                 WorldPlotGateAdmissionCommand c => WithPlayer("WorldPlot.Gate.Admission", conn =>
                     InvokeGeneratedReducer(conn, "RequestWorldPlotGateEntry", c.PlotId)),
                 World3DSceneBeginUploadCommand c => WithPlayerOrAdmin("World3D.Scene.BeginUpload", conn =>

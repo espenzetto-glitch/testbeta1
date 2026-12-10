@@ -1,4 +1,4 @@
-using Raylib_cs;
+﻿using Raylib_cs;
 using Rl = Raylib_cs.Raylib;
 
 namespace SharpEngine.Graphics3D;
@@ -53,7 +53,7 @@ public static class App3D
         int size = 24, w = Rl.MeasureText(text, size);
         int x = (Rl.GetScreenWidth() - w) / 2, y = Rl.GetScreenHeight() - 120;
         Rl.DrawRectangle(x - 16, y - 8, w + 32, size + 16, new Color(0, 0, 0, 170));
-        Rl.DrawRectangleLines(x - 16, y - 8, w + 32, size + 16, new Color(255, 220, 110, 255));
-        Rl.DrawText(text, x, y, size, Color.White);
+        Rl.DrawRectangleLines(x - 16, y - 8, w + 32, size + 16, ScenePortal.ActivePromptColor);
+        Rl.DrawText(text, x, y, size, ScenePortal.ActivePromptColor);
     }
 }

@@ -29,7 +29,9 @@ public static class WorldPlotsGame3DIntegration
     private static World? _commandWorld;
     private static WorldPlotCommandBridge<WorldPlotCommand>? _commandBridge;
     private static string _selectedPlotId = "";
-    private static string _status = "Waiting for RiftWorld subscription.";
+    // RIFTWORLD_PLOT_GATE_MIGRATION_STATE_V1
+    private static bool _gateMigrationRequested;
+private static string _status = "Waiting for RiftWorld subscription.";
 
     // Admin create-plot draft.
     private static string _newPlotId = "plot-001";
@@ -147,8 +149,15 @@ public static class WorldPlotsGame3DIntegration
         ui.Label("PLAYER SESSION  " + (NetClient.Current?.Status ?? "Not started"));
         ui.Dim(_status);
 
-        DbConnection? adminConnection = RiftWorldAdminSession.Connection;
-        if (!RiftWorldAdminSession.IsConnected || !RiftWorldAdminSession.IsSubscribed || adminConnection is null)
+        // RIFTWORLD_PLOT_OWNER_PLAYER_CONNECTION_FALLBACK_V1
+        DbConnection? adminConnection = null;
+        if (RiftWorldAdminSession.CanAdmin && RiftWorldAdminSession.IsConnected && RiftWorldAdminSession.IsSubscribed)
+            adminConnection = RiftWorldAdminSession.Connection;
+        if (adminConnection is null && NetClient.Current is { Ready: true, Conn: not null } playerForPlots)
+            adminConnection = playerForPlots.Conn;
+        if (adminConnection is null && RiftWorldAdminSession.IsConnected && RiftWorldAdminSession.IsSubscribed)
+            adminConnection = RiftWorldAdminSession.Connection;
+        if (adminConnection is null)
         {
             if (!RiftWorldAdminSession.IsConnected)
             {
@@ -175,7 +184,7 @@ public static class WorldPlotsGame3DIntegration
         {
             ui.Separator();
             ui.Heading("READ-ONLY MODE");
-            ui.Dim("This client identity does not match RIFTWORLD_ADMIN_IDENTITY. Plot data can be viewed, but admin controls stay disabled.");
+            ui.Dim("This client identity does not match RIFTWORLD_ADMIN_IDENTITY. Admin-only controls stay disabled. Plot owners can still manage the Gate Monitor on their own plots.");
             ui.Dim("The server-side reducers remain the final authority and still validate every requested operation.");
         }
         else
@@ -197,6 +206,14 @@ public static class WorldPlotsGame3DIntegration
         }
 
         ui.Separator();
+        // RIFTWORLD_PLOT_GATE_MIGRATION_ONCE_V1
+        if (RiftWorldAdminSession.CanAdmin && !_gateMigrationRequested)
+        {
+            RiftWorldCommandResult migration = RiftWorldCommandBus.Dispatch(new WorldPlotGateMigrateCommand());
+            if (migration.Accepted)
+                _gateMigrationRequested = true;
+            _status = migration.Message;
+        }
         ui.Heading("AVAILABLE LAND / PLOT DIRECTORY");
         ui.Label("PLOTS  " + plots.Count.ToString(CultureInfo.InvariantCulture));
         if (plots.Count == 0)

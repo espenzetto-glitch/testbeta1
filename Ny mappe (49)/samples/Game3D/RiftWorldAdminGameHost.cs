@@ -32,9 +32,11 @@ public sealed class RiftWorldAdminGameHost : IDisposable
 
     private static string ServerUri => Environment.GetEnvironmentVariable("RIFTWORLD_SERVER_URI") ?? DefaultServerUri;
     private static string Database => Environment.GetEnvironmentVariable("RIFTWORLD_DATABASE") ?? DefaultDatabase;
-    private static string AuthTokenPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RiftWorld", "spacetime-client-token.txt");
+    private static string AuthTokenPath =>
+        Environment.GetEnvironmentVariable("RIFTWORLD_ADMIN_TOKEN_PATH")
+        ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "RiftWorld", "spacetime-client-token.txt");
 
     public void Connect()
     {

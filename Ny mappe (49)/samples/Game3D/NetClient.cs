@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
 using SpacetimeDB;
 using SpacetimeDB.Types;
+using SharpEngine.Graphics3D;
 
 namespace RiftWorld.Net;
 
@@ -36,8 +37,9 @@ public sealed class NetClient
         Current = this;
     }
 
-    private const string ServerUri = "https://maincloud.spacetimedb.com";
-    private const string Db = "my-spacetime-app-xch90";
+    // RIFTWORLD_LOCAL_GATE_TEST_TARGETS_V1: production defaults remain unchanged.
+    private static readonly string ServerUri = Environment.GetEnvironmentVariable("RIFTWORLD_SERVER_URI") ?? "https://maincloud.spacetimedb.com";
+    private static readonly string Db = Environment.GetEnvironmentVariable("RIFTWORLD_DATABASE") ?? "my-spacetime-app-xch90";
     private int _gen;
     private readonly ConcurrentQueue<WorldPlotGateEntryResult> _worldPlotGateEntryResults = new();
     private DbConnection? _reducerCallbackConnection;
@@ -124,6 +126,9 @@ public sealed class NetClient
                  .OnApplied(_ =>
                  {
                      if (gen != _gen) return;
+                     // Register plot destinations before the client becomes Ready and before App3D hotkeys run.
+                     foreach (var plot in c.Db.WorldPlotParcel.Iter())
+                         ScenePortal.RegisterServerGatedScene(plot.PlotId, plot.SceneId);
                      Ready = true;
                      Status = "Online";
                      Console.WriteLine("[RIFTWORLD READY] Subscription applied; multiplayer session is ready.");

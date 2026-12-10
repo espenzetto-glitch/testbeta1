@@ -1,4 +1,4 @@
-// RIFTWORLD_ADMIN_STUDIO_ASYNC_IDC_RUNTIME_V1
+﻿// RIFTWORLD_ADMIN_STUDIO_ASYNC_IDC_RUNTIME_V1
 #nullable enable
 using System;
 using System.Collections;
@@ -437,7 +437,7 @@ public static class RiftWorldAdminStudioRuntime
         DrawText(ref y, x, w, "RULE CONFIGURATION", Gold);
         Gui.TextField(new Rectangle(x, y, w, 23), "studio-gate-rule-id", ref _gateRuleId, "gate-rule-id");
         y += 27;
-        string[] subjects = { "item", "rarity", "prefab", "entity", "tag" };
+        string[] subjects = { "item", "key", "rarity", "player", "prefab", "entity", "tag" };
         int subjectIndex = Math.Max(0, Array.IndexOf(subjects, _gateSubjectType));
         if (Gui.Dropdown(new Rectangle(x, y, w, 23), "studio-gate-subject", subjects, ref subjectIndex, RiftWorldAdminSession.CanAdmin))
             _gateSubjectType = subjects[Math.Clamp(subjectIndex, 0, subjects.Length - 1)];

@@ -1,4 +1,4 @@
-namespace RiftWorld.WorldPlots;
+﻿namespace RiftWorld.WorldPlots;
 
 /// <summary>One gate rule. Effect is "allow" or "deny".</summary>
 public sealed record GateRuleData(
@@ -17,7 +17,8 @@ public static class GateEffect
 {
     public const string Allow = "allow";
     public const string Deny = "deny";
-    public static bool IsValid(string? effect) => effect is Allow or Deny;
+    public const string Require = "require";
+    public static bool IsValid(string? effect) => effect is Allow or Deny or Require;
 }
 
 /// <summary>Everything the plot monitor shows about one plot, read from the local cache.</summary>

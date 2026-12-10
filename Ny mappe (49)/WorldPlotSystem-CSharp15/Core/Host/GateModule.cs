@@ -1,4 +1,4 @@
-namespace RiftWorld.WorldPlots;
+﻿namespace RiftWorld.WorldPlots;
 
 /// <summary>Gate monitor on/off, gate rules (allow/deny) and entry requests.</summary>
 public sealed class GateModule(PlotModuleContext ctx) : PlotModule(ctx)
