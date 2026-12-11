@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
@@ -13,6 +13,14 @@ public readonly record struct WorldPlotGateEntryResult(string PlotId, string Out
 public sealed class NetClient
 {
     public static NetClient? Current { get; private set; }
+
+    // Shared-consumer lifecycle. Admin and service integrations attach to this
+    // exact DbConnection instead of constructing another socket/subscription.
+    public event Action<DbConnection, string>? SharedConnectionAvailable;
+    public event Action<DbConnection>? SharedSubscriptionReady;
+    public event Action<DbConnection, string>? SharedSubscriptionFailed;
+    public event Action<string>? SharedConnectionFailed;
+    public event Action<DbConnection, string>? SharedConnectionDisconnected;
 
     public string WorldStreamPlayerEntityId
     {
@@ -52,8 +60,40 @@ public sealed class NetClient
     public static string Profile { get; } = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
     public static string PlayerName => Profile == "default" ? Environment.UserName : Environment.UserName + "-" + Profile;
 
-    private static string TokenPath => Path.Combine(
+    private static string LegacyProfileTokenPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RiftWorld", "game-client-" + Profile + ".token");
+
+    // The default Game3D profile reuses the exact token previously used by the
+    // admin host, preserving its admin identity when both roles share one socket.
+    // Additional --client profiles retain their own player identities.
+    private static string TokenPath => Environment.GetEnvironmentVariable("RIFTWORLD_TOKEN_PATH")
+        ?? (Profile == "default"
+            ? Environment.GetEnvironmentVariable("RIFTWORLD_ADMIN_TOKEN_PATH")
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "RiftWorld", "spacetime-client-token.txt")
+            : LegacyProfileTokenPath);
+
+    private static string? LoadSavedToken()
+    {
+        string[] candidates = Profile == "default"
+            ? new[] { TokenPath, LegacyProfileTokenPath }
+            : new[] { TokenPath };
+
+        foreach (string path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (!File.Exists(path)) continue;
+                string token = File.ReadAllText(path).Trim();
+                if (!string.IsNullOrWhiteSpace(token)) return token;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("[RIFTWORLD] Could not read saved token '" + path + "': " + ex.Message);
+            }
+        }
+        return null;
+    }
 
     private void AttachWorldPlotGateCallbacks(DbConnection connection)
     {
@@ -88,6 +128,36 @@ public sealed class NetClient
     public bool TryDequeueWorldPlotGateEntryResult(out WorldPlotGateEntryResult result)
         => _worldPlotGateEntryResults.TryDequeue(out result);
 
+    private void RaiseSharedConnectionAvailable(DbConnection connection, string identity)
+    {
+        try { SharedConnectionAvailable?.Invoke(connection, identity); }
+        catch (Exception ex) { Console.Error.WriteLine("[RIFTWORLD SHARED ATTACH ERROR] " + ex); }
+    }
+
+    private void RaiseSharedSubscriptionReady(DbConnection connection)
+    {
+        try { SharedSubscriptionReady?.Invoke(connection); }
+        catch (Exception ex) { Console.Error.WriteLine("[RIFTWORLD SHARED READY ERROR] " + ex); }
+    }
+
+    private void RaiseSharedSubscriptionFailed(DbConnection connection, string error)
+    {
+        try { SharedSubscriptionFailed?.Invoke(connection, error); }
+        catch (Exception ex) { Console.Error.WriteLine("[RIFTWORLD SHARED SUBSCRIPTION ERROR] " + ex); }
+    }
+
+    private void RaiseSharedConnectionFailed(string error)
+    {
+        try { SharedConnectionFailed?.Invoke(error); }
+        catch (Exception ex) { Console.Error.WriteLine("[RIFTWORLD SHARED CONNECTION ERROR] " + ex); }
+    }
+
+    private void RaiseSharedConnectionDisconnected(DbConnection connection, string reason)
+    {
+        try { SharedConnectionDisconnected?.Invoke(connection, reason); }
+        catch (Exception ex) { Console.Error.WriteLine("[RIFTWORLD SHARED DISCONNECT ERROR] " + ex); }
+    }
+
     public void Connect()
     {
         if (Conn != null) Logout();
@@ -97,14 +167,11 @@ public sealed class NetClient
         Ready = false;
 
         var b = DbConnection.Builder().WithUri(ServerUri).WithDatabaseName(Db).WithAutomaticReconnect();
-        try
+        string? savedToken = LoadSavedToken();
+        if (!string.IsNullOrWhiteSpace(savedToken))
         {
-            if (File.Exists(TokenPath))
-                b = b.WithToken(File.ReadAllText(TokenPath).Trim());
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine("[RIFTWORLD] Could not read saved token: " + ex.Message);
+            b = b.WithToken(savedToken);
+            Console.WriteLine("[RIFTWORLD AUTH] Reusing the selected shared/profile identity token.");
         }
 
         Conn = b.OnConnect((c, id, tok) =>
@@ -119,6 +186,7 @@ public sealed class NetClient
                 SaveToken(tok);
 
                 Console.WriteLine("[RIFTWORLD CONNECTED] Identity: " + Identity);
+                RaiseSharedConnectionAvailable(c, Identity);
 
                 // Register the table subscription once. WithAutomaticReconnect keeps
                 // this subscription and replays it after an automatic reconnect.
@@ -132,6 +200,7 @@ public sealed class NetClient
                      Ready = true;
                      Status = "Online";
                      Console.WriteLine("[RIFTWORLD READY] Subscription applied; multiplayer session is ready.");
+                     RaiseSharedSubscriptionReady(c);
                  })
                  .OnError((_, e) =>
                  {
@@ -139,6 +208,7 @@ public sealed class NetClient
                      Ready = false;
                      Status = "Sub error: " + e.Message;
                      Console.Error.WriteLine("[RIFTWORLD SUBSCRIPTION ERROR] " + e);
+                     RaiseSharedSubscriptionFailed(c, e.Message);
                  })
                  .SubscribeToAllTables();
             })
@@ -158,6 +228,7 @@ public sealed class NetClient
                 SaveToken(tok);
 
                 Console.WriteLine("[RIFTWORLD RECONNECTED] Identity: " + Identity);
+                RaiseSharedConnectionAvailable(c, Identity);
             })
             .OnConnectError((e, _) =>
             {
@@ -165,8 +236,9 @@ public sealed class NetClient
                 Ready = false;
                 Status = "Connect error: " + e.Message;
                 Console.Error.WriteLine("[RIFTWORLD CONNECT ERROR] " + e);
+                RaiseSharedConnectionFailed(e.Message);
             })
-            .OnDisconnect((_, e, next) =>
+            .OnDisconnect((c, e, next) =>
             {
                 if (gen != _gen) return;
 
@@ -179,6 +251,7 @@ public sealed class NetClient
                     : "Reconnecting: " + reason;
 
                 Console.WriteLine("[RIFTWORLD DISCONNECTED] " + Status);
+                RaiseSharedConnectionDisconnected(c, reason);
             })
             .Build();
     }
@@ -206,6 +279,8 @@ public sealed class NetClient
         Interlocked.Increment(ref _connectionEpoch);
 
         var c = Conn;
+        if (c is not null)
+            RaiseSharedConnectionDisconnected(c, "Logged out");
         Conn = null;
         Ready = false;
         Identity = "";

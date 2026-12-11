@@ -377,7 +377,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void AwardWorldPlotTownExperience(ReducerContext ctx, string plotId, uint amount) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownAwardExperienceServerCommand(plotId, amount));
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownAwardExperienceServerCommand(plotId, amount)));
 
     private static void TownEconomyAwardExperienceCore(ReducerContext ctx, string plotId, uint amount)
     {
@@ -393,7 +393,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void DamageWorldPlotTownBuilding(ReducerContext ctx, string plotId, uint damage, string source) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownDamageBuildingServerCommand(plotId, damage, source));
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownDamageBuildingServerCommand(plotId, damage, source)));
 
     private static void TownEconomyDamageBuildingCore(ReducerContext ctx, string plotId, uint damage, string source)
     {
@@ -434,7 +434,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void PlaceWorldPlotTownBid(ReducerContext ctx, string listingId, ulong amount) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownPlaceAuctionBidServerCommand(listingId, amount));
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownPlaceAuctionBidServerCommand(listingId, amount)));
 
     private static void TownEconomyPlaceBidCore(ReducerContext ctx, string listingId, ulong amount)
     {
@@ -474,7 +474,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void SeedWorldPlotNpcBuyers(ReducerContext ctx) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownSeedNpcBuyersServerCommand());
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownSeedNpcBuyersServerCommand()));
 
     private static void TownEconomySeedNpcBuyersCore(ReducerContext ctx)
     {
@@ -502,7 +502,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void RunWorldPlotTownNpcAuction(ReducerContext ctx, string listingId) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownRunNpcAuctionServerCommand(listingId));
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownRunNpcAuctionServerCommand(listingId)));
 
     private static void TownEconomyRunNpcAuctionCore(ReducerContext ctx, string listingId)
     {
@@ -541,7 +541,7 @@ public static partial class Module
 
     [SpacetimeDB.Reducer]
     public static void SettleExpiredWorldPlotTownAuction(ReducerContext ctx, string listingId) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownSettleAuctionServerCommand(listingId));
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownSettleAuctionServerCommand(listingId)));
 
     private static void TownEconomySettleAuctionCore(ReducerContext ctx, string listingId)
     {
@@ -613,7 +613,7 @@ public static partial class Module
     /// </summary>
     [SpacetimeDB.Reducer]
     public static void ProcessWorldPlotTownAuctionTick(ReducerContext ctx) =>
-        DispatchWorldPlotTownEconomyCommand(ctx, new TownProcessAuctionTickServerCommand());
+        DispatchRiftWorldServerCommand(ctx, new RiftWorldTownEconomyServerCommandEnvelope(new TownProcessAuctionTickServerCommand()));
 
     private static void TownEconomyProcessAuctionTickCore(ReducerContext ctx)
     {

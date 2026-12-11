@@ -178,22 +178,25 @@ public static partial class Module
         uint sortOrder,
         bool enabled,
         string configJson) =>
-        DispatchRiftWorldAdminStudioCommand(ctx,
-            new RiftWorldAdminStudioUpsertModuleCommand(
-                moduleId, title, description, viewId, sortOrder, enabled, configJson));
+        DispatchRiftWorldServerCommand(ctx,
+            new RiftWorldAdminStudioServerCommandEnvelope(
+                new RiftWorldAdminStudioUpsertModuleCommand(
+                    moduleId, title, description, viewId, sortOrder, enabled, configJson)));
 
     [SpacetimeDB.Reducer]
     public static void SetRiftWorldAdminStudioModuleEnabled(
         ReducerContext ctx,
         string moduleId,
         bool enabled) =>
-        DispatchRiftWorldAdminStudioCommand(ctx,
-            new RiftWorldAdminStudioSetModuleEnabledCommand(moduleId, enabled));
+        DispatchRiftWorldServerCommand(ctx,
+            new RiftWorldAdminStudioServerCommandEnvelope(
+                new RiftWorldAdminStudioSetModuleEnabledCommand(moduleId, enabled)));
 
     [SpacetimeDB.Reducer]
     public static void DeleteRiftWorldAdminStudioModule(
         ReducerContext ctx,
         string moduleId) =>
-        DispatchRiftWorldAdminStudioCommand(ctx,
-            new RiftWorldAdminStudioDeleteModuleCommand(moduleId));
+        DispatchRiftWorldServerCommand(ctx,
+            new RiftWorldAdminStudioServerCommandEnvelope(
+                new RiftWorldAdminStudioDeleteModuleCommand(moduleId)));
 }

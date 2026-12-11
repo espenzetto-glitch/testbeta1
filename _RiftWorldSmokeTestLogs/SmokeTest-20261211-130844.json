@@ -1,0 +1,140 @@
+﻿[
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Generated DbConnection namespace",
+        "Status":  "PASS",
+        "Details":  "Connection hub imports SpacetimeDB.Types."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Hub delegates connection creation to NetClient",
+        "Status":  "PASS",
+        "Details":  "Hub starts the NetClient-owned connection."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Hub does not create another DbConnection",
+        "Status":  "PASS",
+        "Details":  "No DbConnection.Builder() call in the hub."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Single owner frame tick",
+        "Status":  "PASS",
+        "Details":  "Hub delegates the network tick to NetClient."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Shared identity reference check",
+        "Status":  "PASS",
+        "Details":  "Hub verifies player/admin connection reference equality."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "NetClient owns DbConnection",
+        "Status":  "PASS",
+        "Details":  "NetClient exposes the connection it owns."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "NetClient network pump",
+        "Status":  "PASS",
+        "Details":  "NetClient contains the network FrameTick call."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Gate reducer callback",
+        "Status":  "PASS",
+        "Details":  "NetClient subscribes to the gate admission reducer result."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Gate result queue",
+        "Status":  "PASS",
+        "Details":  "NetClient exposes the gate result queue."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Admin host shared attach API",
+        "Status":  "PASS",
+        "Details":  "Admin host exposes/uses shared-connection attachment."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Admin host does not create a second connection",
+        "Status":  "PASS",
+        "Details":  "No DbConnection.Builder() call in AdminGameHost."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Admin host does not create a second subscription",
+        "Status":  "PASS",
+        "Details":  "No independent SubscribeToAllTables() call in AdminGameHost."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Admin host does not tick a second socket",
+        "Status":  "PASS",
+        "Details":  "AdminGameHost does not call FrameTick()."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Gate bridge listens to portal admission",
+        "Status":  "PASS",
+        "Details":  "Gate bridge references the portal admission event."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Gate bridge consumes reducer results",
+        "Status":  "PASS",
+        "Details":  "Gate bridge reads admission results from NetClient."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Gate bridge completes portal admission",
+        "Status":  "PASS",
+        "Details":  "Gate bridge completes the ScenePortal server decision."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "ScenePortal completion API exists",
+        "Status":  "PASS",
+        "Details":  "Engine source contains CompleteServerAdmission."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "ScenePortal admission event exists",
+        "Status":  "PASS",
+        "Details":  "Engine source exposes ServerAdmissionRequested."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Portable DiskShape configuration",
+        "Status":  "PASS",
+        "Details":  "DiskShape supports an environment override and local-appdata fallback."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "DiskShape integration retained",
+        "Status":  "PASS",
+        "Details":  "Hub attaches the existing DiskShape bridge."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "Game3D startup references connection hub",
+        "Status":  "PASS",
+        "Details":  "Program.cs references RiftWorldConnectionHub."
+    },
+    {
+        "Time":  "2026-12-11T13:08:42",
+        "Check":  "SpacetimeDB client SDK version",
+        "Status":  "PASS",
+        "Details":  "Game3D references SpacetimeDB.ClientSDK 2.17.0."
+    },
+    {
+        "Time":  "2026-12-11T13:08:44",
+        "Check":  "Game3D Release build",
+        "Status":  "PASS",
+        "Details":  "Build succeeded. Log: E:\\mmorpggo\\testbeta1\\_RiftWorldSmokeTestLogs\\Game3D-build-20261211-130842.log"
+    }
+]

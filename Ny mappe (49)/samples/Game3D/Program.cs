@@ -75,23 +75,20 @@ int width = player ? cfg.WindowWidth : 1280;
 int height = player ? cfg.WindowHeight : 720;
 
 var net = new NetClient();
-net.Connect();
+var connectionHub = new RiftWorldConnectionHub(net, message => Console.WriteLine(message));
+connectionHub.Connect();
 world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotPhysicalDebuggerOverlay.Draw3D(renderWorld, net, camera);
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
 
-var riftWorldAdminHost = new RiftWorldAdminGameHost();
-riftWorldAdminHost.Connect();
-var diskShapeJsonBridge = new DiskShapeJsonBridge(
-    riftWorldAdminHost,
-    @"E:\Ny mappe (65)\Ny mappe\DiskShapeJson",
-    message => Console.WriteLine(message));
-RiftWorldUnifiedWorkspace.AttachDiskShape(diskShapeJsonBridge);
-
-// This hidden scene object drives DbConnection.FrameTick once per engine frame, even in edit mode.
+// One connection hub drives player, admin, plots, gate admission and DiskShape.
+// The hub attaches services when NetClient authenticates and owns the sole frame pump.
 var riftWorldAdminTickObject = world.GetSceneObject();
-if (!riftWorldAdminTickObject.Components.OfType<RiftWorldAdminFrameDriver>().Any())
-    riftWorldAdminTickObject.AddComponent(new RiftWorldAdminFrameDriver(() => { riftWorldAdminHost.Tick(); diskShapeJsonBridge.Tick(); }));
+var existingRiftWorldAdminDriver = riftWorldAdminTickObject.Components.OfType<RiftWorldAdminFrameDriver>().FirstOrDefault();
+if (existingRiftWorldAdminDriver is null)
+    riftWorldAdminTickObject.AddComponent(new RiftWorldAdminFrameDriver(connectionHub.Tick));
+else
+    existingRiftWorldAdminDriver.SetTick(connectionHub.Tick);
 
 // Compile Scripts/*.cs and expose the admin controls on a selectable hierarchy object.
 var riftWorldAdminScriptType = SharpEngine.Graphics3D.Scripting.ScriptManager.Types
@@ -114,13 +111,13 @@ try
 }
 finally
 {
-    riftWorldAdminHost.Dispose();
+    connectionHub.Dispose();
 }
 return 0;
 
 void DrawHud(World w)
 {
-    net.Tick();   // pumps SpacetimeDB callbacks on the game thread
+    // RiftWorldConnectionHub pumps the sole SpacetimeDB connection in edit and play mode.
     worldStream.Tick(w, net, SceneManager.CurrentName);
     if (player && net.Ready && net.Conn is not null)
         WorldPlotsGame3DIntegration.TickPlayerWorld(w, net.Conn, SceneManager.CurrentName); // RIFTWORLD_TOWN_ECONOMY_PLAYER_WORLD_TICK_V1
