@@ -8,15 +8,6 @@
     "locked": false,
     "collapsed": false
   },
-  "WorldPlotsBuilderEditorTool::RIFTWORLD / WORLD PLOTS BUILDER": {
-    "x": 205,
-    "y": 34.5,
-    "width": 826,
-    "height": 704,
-    "visible": false,
-    "locked": false,
-    "collapsed": false
-  },
   "RiftWorldAdminEditorScript::WORLD PLOTS  /  LAND \u0026 BUILDING": {
     "x": 0,
     "y": 0,
@@ -27,8 +18,8 @@
     "collapsed": false
   },
   "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
-    "x": 112.05554,
-    "y": 8,
+    "x": 283.5,
+    "y": 257,
     "width": 875.5,
     "height": 544,
     "visible": true,
@@ -49,6 +40,15 @@
     "y": 32,
     "width": 440,
     "height": 520,
+    "visible": false,
+    "locked": false,
+    "collapsed": false
+  },
+  "WorldPlotsBuilderEditorTool::RIFTWORLD / WORLD PLOTS BUILDER": {
+    "x": 619,
+    "y": 153.5,
+    "width": 570,
+    "height": 720,
     "visible": false,
     "locked": false,
     "collapsed": false
