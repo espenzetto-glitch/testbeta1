@@ -1,0 +1,46 @@
+﻿{
+    "package":  "RiftWorld Unified Dynamic Admin Workspace Integration",
+    "installedAt":  "2026-12-12T23:45:41.2420688+01:00",
+    "game3dProject":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\Game3D.csproj",
+    "backupRoot":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\Backups\\RiftWorldUnifiedAdminWorkspace-20261212-234541",
+    "commandBus":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\RiftWorldCommandBus.cs",
+    "f8Hud":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\RiftWorldAdminHud.cs",
+    "sharedConnection":  "Existing RiftWorldCommandBus / NetClient / RiftWorldAdminSession; no new connection created.",
+    "files":  [
+                  {
+                      "name":  "RiftWorldAdminContracts.cs",
+                      "exists":  true,
+                      "sha256":  "89B291D07FE92D9A784D65C960F0306DEDD8EA832AB3DF8BC1C2296FB0AE1C6E"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceState.cs",
+                      "exists":  true,
+                      "sha256":  "512129FB2309F65FE8239BBF1F219FE8F4F220E0D347FE2B7CB962A88E50CBE2"
+                  },
+                  {
+                      "name":  "RiftWorldAdminEditorCatalog.cs",
+                      "exists":  true,
+                      "sha256":  "56A12F4501A9200247E7A9EDA67D4CE067EDCA16398C749394B7360303361112"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceBusTransport.cs",
+                      "exists":  true,
+                      "sha256":  "F1F2F1FDA64C852B40ADC4056455661C531F184DB62F1FC6598BF57C9C35D498"
+                  },
+                  {
+                      "name":  "RiftWorldAdminDynamicWorkspaceHud.cs",
+                      "exists":  true,
+                      "sha256":  "1AAC80CF90401C95B26F9113207F79FC8B5BBFA05627DEE305207CA97980E799"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceController.cs",
+                      "exists":  true,
+                      "sha256":  "AF872613399E7621D8791B71F16B262934D11BBE419D1F8BC7BAFB14A04AB638"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceSurface.cs",
+                      "exists":  true,
+                      "sha256":  "C9640AEE977565F3134597ED9A4246CB3B13130A6321AACE9D8E966659A59AB8"
+                  }
+              ]
+}

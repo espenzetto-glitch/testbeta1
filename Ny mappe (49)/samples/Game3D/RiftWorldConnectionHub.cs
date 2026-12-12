@@ -16,7 +16,7 @@ public sealed class RiftWorldConnectionHub : IDisposable
 {
     private readonly NetClient _client;
     private readonly RiftWorldAdminGameHost _adminHost;
-    private readonly RiftWorldGateAdmissionBridge _gateBridge;
+    private readonly RiftWorldPlotPermissionGateAdmissionBridge _gateBridge; // RIFTWORLD_PLOT_GATE_PERMISSION_BRIDGE_FIELD_V1
     private readonly Action<string> _log;
 
     private DiskShapeJsonBridge? _diskShape;
@@ -38,7 +38,8 @@ public sealed class RiftWorldConnectionHub : IDisposable
         _log = logger ?? Console.WriteLine;
 
         _adminHost = new RiftWorldAdminGameHost();
-        _gateBridge = new RiftWorldGateAdmissionBridge(_client, _log);
+        _gateBridge = // RIFTWORLD_PLOT_GATE_PERMISSION_BRIDGE_CREATE_V1
+        new RiftWorldPlotPermissionGateAdmissionBridge(_client, _log);
 
         _client.SharedConnectionAvailable += OnConnectionAvailable;
         _client.SharedSubscriptionReady += OnSubscriptionReady;

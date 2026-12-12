@@ -58,10 +58,26 @@ public sealed record WorldPlotGateUpsertRuleCommand(
     string PlotId, string RuleId, string SubjectType, string MatchValue, string Effect, string Message, bool Enabled);
 public sealed record WorldPlotGateDeleteRuleCommand(string PlotId, string RuleId);
 public sealed record WorldPlotGateAdmissionCommand(string PlotId);
+// RIFTWORLD_PLOT_GATE_PERMISSION_COMMANDS_V1
+public sealed record WorldPlotGateSavePolicyCommand(string PlotId, bool Enabled, string AccessMode, uint MinimumPlayerLevel, bool AllowVisitorsToBuild, bool AllowVisitorsToUseStations, bool AllowVisitorsToOpenStorage);
+public sealed record WorldPlotGateSetMemberCommand(string PlotId, string MemberIdentity, string Role);
+public sealed record WorldPlotGateRemoveMemberCommand(string PlotId, string MemberIdentity);
+public sealed record WorldPlotGateCreateInvitationCommand(string PlotId, string InvitationId, string TargetIdentity, uint DurationMinutes, string Role);
+public sealed record WorldPlotGateRevokeInvitationCommand(string PlotId, string InvitationId);
+public sealed record WorldPlotGatePolicyAdmissionCommand(string PlotId, string RequestId);
 public sealed record World3DSceneBeginUploadCommand(string SessionId, string SceneId, string PlotId, uint ChunkCount);
 public sealed record World3DSceneUploadChunkCommand(string SessionId, uint ChunkIndex, string Payload);
 public sealed record World3DSceneCommitUploadCommand(string SessionId);
 
+// RIFTWORLD_DYNAMIC_ADMIN_BUS_CASES_V1
+public sealed record WorldPlotConfigureDungeonCommand(string PlotId, bool Enabled, string DungeonType, string Difficulty, uint MaxPartySize);
+public sealed record RiftWorldTownAwardExperienceCommand(string PlotId, uint Amount);
+public sealed record RiftWorldTownDamageBuildingCommand(string PlotId, uint Damage, string Source);
+public sealed record RiftWorldTownPlaceAuctionBidCommand(string ListingId, ulong Amount);
+public sealed record RiftWorldTownSeedNpcBuyersCommand();
+public sealed record RiftWorldTownRunNpcAuctionCommand(string ListingId);
+public sealed record RiftWorldTownSettleAuctionCommand(string ListingId);
+public sealed record RiftWorldTownProcessAuctionTickCommand();
 public union RiftWorldCommand(
     PlayerEnterWorldCommand,
     PlayerMoveWorldCommand,
@@ -89,12 +105,27 @@ public union RiftWorldCommand(
     WorldPlotGateUpsertRuleCommand,
     WorldPlotGateDeleteRuleCommand,
     WorldPlotGateAdmissionCommand,
+    // RIFTWORLD_PLOT_GATE_PERMISSION_UNION_V1
+    WorldPlotGateSavePolicyCommand,
+    WorldPlotGateSetMemberCommand,
+    WorldPlotGateRemoveMemberCommand,
+    WorldPlotGateCreateInvitationCommand,
+    WorldPlotGateRevokeInvitationCommand,
+    WorldPlotGatePolicyAdmissionCommand,
     World3DSceneBeginUploadCommand,
     World3DSceneUploadChunkCommand,
     World3DSceneCommitUploadCommand,
     AdminStudioModuleUpsertCommand,
     AdminStudioModuleSetEnabledCommand,
-    AdminStudioModuleDeleteCommand);
+        AdminStudioModuleDeleteCommand,
+    WorldPlotConfigureDungeonCommand,
+    RiftWorldTownAwardExperienceCommand,
+    RiftWorldTownDamageBuildingCommand,
+    RiftWorldTownPlaceAuctionBidCommand,
+    RiftWorldTownSeedNpcBuyersCommand,
+    RiftWorldTownRunNpcAuctionCommand,
+    RiftWorldTownSettleAuctionCommand,
+    RiftWorldTownProcessAuctionTickCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -191,6 +222,19 @@ public static class RiftWorldCommandBus
                     InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
                 WorldPlotGateAdmissionCommand c => WithPlayer("WorldPlot.Gate.Admission", conn =>
                     InvokeGeneratedReducer(conn, "RequestWorldPlotGateEntry", c.PlotId)),
+                // RIFTWORLD_PLOT_GATE_PERMISSION_ROUTES_V1
+                WorldPlotGateSavePolicyCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SavePolicy", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerSaveWorldPlotGatePolicy", c.PlotId, c.Enabled, c.AccessMode, c.MinimumPlayerLevel, c.AllowVisitorsToBuild, c.AllowVisitorsToUseStations, c.AllowVisitorsToOpenStorage)),
+                WorldPlotGateSetMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SetMember", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerSetWorldPlotGateMember", c.PlotId, c.MemberIdentity, c.Role)),
+                WorldPlotGateRemoveMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RemoveMember", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerRemoveWorldPlotGateMember", c.PlotId, c.MemberIdentity)),
+                WorldPlotGateCreateInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.CreateInvitation", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerCreateWorldPlotGateInvitation", c.PlotId, c.InvitationId, c.TargetIdentity, c.DurationMinutes, c.Role)),
+                WorldPlotGateRevokeInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RevokeInvitation", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerRevokeWorldPlotGateInvitation", c.PlotId, c.InvitationId)),
+                WorldPlotGatePolicyAdmissionCommand c => WithPlayer("WorldPlot.Gate.PolicyAdmission", conn =>
+                    InvokeGeneratedReducer(conn, "RequestWorldPlotGateAdmission", c.PlotId, c.RequestId)),
                 World3DSceneBeginUploadCommand c => WithPlayerOrAdmin("World3D.Scene.BeginUpload", conn =>
                     InvokeGeneratedReducer(conn, "BeginWorld3DSceneSave", c.SessionId, c.SceneId, c.PlotId, c.ChunkCount)),
                 World3DSceneUploadChunkCommand c => WithPlayerOrAdmin("World3D.Scene.UploadChunk", conn =>
@@ -198,6 +242,23 @@ public static class RiftWorldCommandBus
                 World3DSceneCommitUploadCommand c => WithPlayerOrAdmin("World3D.Scene.CommitUpload", conn =>
                     InvokeGeneratedReducer(conn, "CommitWorld3DSceneSave", c.SessionId)),
 
+                                // RIFTWORLD_DYNAMIC_ADMIN_BUS_ROUTES_V1
+                WorldPlotConfigureDungeonCommand c => WithPlayerOrAdmin("WorldPlot.Dungeon.Configure", conn =>
+                    InvokeGeneratedReducer(conn, "ConfigureWorldPlotDungeon", c.PlotId, c.Enabled, c.DungeonType, c.Difficulty, c.MaxPartySize)),
+                RiftWorldTownAwardExperienceCommand c => WithAdmin("TownEconomy.AwardExperience", conn =>
+                    InvokeGeneratedReducer(conn, "AwardWorldPlotTownExperience", c.PlotId, c.Amount)),
+                RiftWorldTownDamageBuildingCommand c => WithAdmin("TownEconomy.DamageBuilding", conn =>
+                    InvokeGeneratedReducer(conn, "DamageWorldPlotTownBuilding", c.PlotId, c.Damage, c.Source)),
+                RiftWorldTownPlaceAuctionBidCommand c => WithPlayer("TownEconomy.PlaceBid", conn =>
+                    InvokeGeneratedReducer(conn, "PlaceWorldPlotTownBid", c.ListingId, c.Amount)),
+                RiftWorldTownSeedNpcBuyersCommand => WithAdmin("TownEconomy.SeedNpcBuyers", conn =>
+                    InvokeGeneratedReducer(conn, "SeedWorldPlotNpcBuyers")),
+                RiftWorldTownRunNpcAuctionCommand c => WithAdmin("TownEconomy.RunNpcAuction", conn =>
+                    InvokeGeneratedReducer(conn, "RunWorldPlotTownNpcAuction", c.ListingId)),
+                RiftWorldTownSettleAuctionCommand c => WithAdmin("TownEconomy.SettleAuction", conn =>
+                    InvokeGeneratedReducer(conn, "SettleExpiredWorldPlotTownAuction", c.ListingId)),
+                RiftWorldTownProcessAuctionTickCommand => WithAdmin("TownEconomy.ProcessAuctionTick", conn =>
+                    InvokeGeneratedReducer(conn, "ProcessWorldPlotTownAuctionTick")),
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
             };

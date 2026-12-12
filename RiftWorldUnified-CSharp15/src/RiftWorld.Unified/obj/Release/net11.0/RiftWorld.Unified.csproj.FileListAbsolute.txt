@@ -1,0 +1,13 @@
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\bin\Release\net11.0\RiftWorld.Unified.deps.json
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\bin\Release\net11.0\RiftWorld.Unified.dll
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\bin\Release\net11.0\RiftWorld.Unified.pdb
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.GeneratedMSBuildEditorConfig.editorconfig
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.AssemblyInfoInputs.cache
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.AssemblyInfo.cs
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.csproj.CoreCompileInputs.cache
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.sourcelink.json
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.dll
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\refint\RiftWorld.Unified.dll
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorld.Unified.pdb
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\ref\RiftWorld.Unified.dll
+E:\mmorpggo\testbeta1\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\obj\Release\net11.0\RiftWorl.2333B8BF.Up2Date

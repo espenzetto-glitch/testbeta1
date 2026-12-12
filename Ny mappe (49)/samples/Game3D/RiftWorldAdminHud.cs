@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using System;
 using System.Globalization;
 using System.IO;
@@ -15,10 +15,10 @@ using Rl = Raylib_cs.Raylib;
 /// </summary>
 public static class RiftWorldAdminHud
 {
-    private enum Page { Overview, World, Waves, Abilities, Logs, Layout, Studio }
+    private enum Page { Overview, World, Waves, Abilities, Logs, Layout, Studio, Workspace } // RIFTWORLD_DYNAMIC_ADMIN_F8_WORKSPACE_V1
 
     private static bool _visible = true;
-    private static Page _page = Page.Overview;
+    private static Page _page = Page.Workspace;
     private static float _waveCount = 5f;
     private static float _damageMultiplier = 100f;
     private static bool _bossesEnabled = true;
@@ -58,6 +58,8 @@ public static class RiftWorldAdminHud
         get => _visible;
         set => _visible = value;
     }
+
+    public static void OpenLegacyStudio() => _page = Page.Studio;
 
     /// <summary>Draw once per frame from the host application's existing DrawHud(World) callback.</summary>
     public static void Draw(World world)
@@ -251,8 +253,8 @@ public static class RiftWorldAdminHud
         Rl.DrawRectangleLinesEx(new Rectangle(navX, navY, navW, navH), 1f, GoldMuted);
         Gui.TextSized(navX + 10, navY + 10, "CONTROL", 10, GoldBright, bold: true);
 
-        string[] labels = { "Overview", "World Rules", "Waves & Bosses", "Abilities", "Command Log", "Layout", "Admin Studio" };
-        Page[] pages = { Page.Overview, Page.World, Page.Waves, Page.Abilities, Page.Logs, Page.Layout, Page.Studio };
+        string[] labels = { "WORKSPACE", "LEGACY STUDIO", "LAYOUT" };
+        Page[] pages = { Page.Workspace, Page.Studio, Page.Layout };
         float tabY = navY + 31;
         for (int i = 0; i < labels.Length; i++)
         {
@@ -282,6 +284,7 @@ public static class RiftWorldAdminHud
             case Page.Logs: DrawLogs(content, online); break;
             case Page.Layout: DrawLayoutEditor(content); break;
             // RIFTWORLD_ADMIN_STUDIO_RUNTIME_PAGE_V1
+            case Page.Workspace: Game3D.RiftWorldAdminDynamicWorkspaceHud.DrawPage(content, world); break;
             case Page.Studio: Game3D.RiftWorldAdminStudioRuntime.DrawPage(content, world); break;
         }
 

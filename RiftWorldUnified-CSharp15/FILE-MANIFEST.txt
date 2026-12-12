@@ -1,0 +1,19 @@
+RiftWorld Unified C# 15 Core
+
+src/RiftWorld.Unified/RiftWorld.Unified.csproj
+src/RiftWorld.Unified/UnionPolyfill.cs
+src/RiftWorld.Unified/Commands.cs
+src/RiftWorld.Unified/Models.cs
+src/RiftWorld.Unified/IRiftWorldStore.cs
+src/RiftWorld.Unified/RiftWorldCommandService.cs
+src/RiftWorld.Unified/InMemoryRiftWorldStore.cs
+src/RiftWorld.Unified/RiftWorldResultText.cs
+tests/RiftWorld.Unified.SmokeTests/RiftWorld.Unified.SmokeTests.csproj
+tests/RiftWorld.Unified.SmokeTests/Program.cs
+tools/Install-RiftWorldUnified.ps1
+BackendIntegration/README.md
+Game3DIntegration/README.md
+README.md
+
+The in-memory store is for tests only. The production SpacetimeDB adapter must use the
+actual existing table accessors and authenticated ReducerContext sender.

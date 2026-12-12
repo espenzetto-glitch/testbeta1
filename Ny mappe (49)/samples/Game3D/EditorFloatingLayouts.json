@@ -18,9 +18,9 @@
     "collapsed": false
   },
   "RiftWorldUnifiedWorkspaceEditorScript::RIFTWORLD / UNIFIED CONTROL CENTER": {
-    "x": 397.55554,
-    "y": 475,
-    "width": 875.5,
+    "x": 775,
+    "y": 334.5,
+    "width": 979.55554,
     "height": 544,
     "visible": false,
     "locked": false,
@@ -51,6 +51,6 @@
     "height": 720,
     "visible": false,
     "locked": false,
-    "collapsed": false
+    "collapsed": true
   }
 }

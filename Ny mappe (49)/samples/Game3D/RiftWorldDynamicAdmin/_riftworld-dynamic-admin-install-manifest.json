@@ -1,0 +1,28 @@
+﻿{
+    "package":  "RiftWorld-CSharp15-Dynamic-Admin-Workspace",
+    "installedAt":  "2026-12-12T23:24:38.5698941+01:00",
+    "game3dProject":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\Game3D.csproj",
+    "destination":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\RiftWorldDynamicAdmin",
+    "files":  [
+                  {
+                      "name":  "RiftWorldAdminContracts.cs",
+                      "sha256":  "7C044698687708E58A91D6CE2C2551CDB2A22E85BD0860FCFC45A1B95D8448EB"
+                  },
+                  {
+                      "name":  "RiftWorldAdminEditorCatalog.cs",
+                      "sha256":  "06AF849D2B844C4954913C586C8B73F5F84BC75D4D3533E1EBAD8FE121D054D4"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceController.cs",
+                      "sha256":  "AF872613399E7621D8791B71F16B262934D11BBE419D1F8BC7BAFB14A04AB638"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceState.cs",
+                      "sha256":  "5B14B75E14938A4AEB3D67BAB220CD1446577BB219403AECF5C49A19FAE3CAA3"
+                  },
+                  {
+                      "name":  "RiftWorldAdminWorkspaceSurface.cs",
+                      "sha256":  "C9640AEE977565F3134597ED9A4246CB3B13130A6321AACE9D8E966659A59AB8"
+                  }
+              ]
+}

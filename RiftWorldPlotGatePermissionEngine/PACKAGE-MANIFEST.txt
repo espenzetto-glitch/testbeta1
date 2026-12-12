@@ -1,0 +1,18 @@
+RiftWorldPlotGatePermissionEngine
+
+Prepared against:
+  Repository: espenzetto-glitch/testbeta1
+  Branch: beta1a
+  Commit: 420980c5f0e08ec00f014623a9e46a501675b3b1
+
+Contents:
+  Install-RiftWorldPlotGatePermissionEngine.ps1  - root PowerShell launcher
+  Install/Install-RiftWorldPlotGatePermissionEngine.ps1 - guarded additive installer
+  Game3D/WorldPlotGatePermissionAdmin.cs - owner/manager access editor
+  Game3D/RiftWorldPlotPermissionGateAdmissionBridge.cs - shared-connection admission bridge
+  Server/WorldPlotGatePermissions.Module.partial.cs - SpacetimeDB tables and reducers
+  README.md - installation, behaviour, security boundaries and test plan
+
+The installer makes timestamped backups and performs exact-anchor patches.
+It does not publish to Maincloud, regenerate bindings, or build the projects.
+Run the installer with -DryRun before applying it.

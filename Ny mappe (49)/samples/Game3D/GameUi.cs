@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Numerics;
 using Raylib_cs;
 using SharpEngine.Graphics3D;
@@ -69,7 +69,7 @@ public sealed class GameUi
         _physicalGateUi = this;
         ScenePortal.ServerAdmissionRequested -= OnPhysicalPlotGateAdmissionRequested;
         ScenePortal.ServerAdmissionRequested += OnPhysicalPlotGateAdmissionRequested;
-        Add("player", 280, 74, false); Add("target", 280, 74, false); Add("bar", 594, 72, false);
+        Add("player", 340, 96, false); // RIFTWORLD_PLAYER_FULL_STATS_HUD_V1 Add("target", 280, 74, false); Add("bar", 594, 72, false);
         Add("spell", 360, 460, true); Add("admin", 760, 530, true); Add("menu", 410, 34, false); Add("chat", 420, 220, false); Add("plots", 640, 500, true);
     }
     void Add(string n, float w, float h, bool title) { _w[n] = new Win { Name = n, W = w, H = h, TitleDrag = title }; _order.Add(n); }
@@ -143,8 +143,8 @@ public sealed class GameUi
             {
                 switch (w.Name)
                 {
-                    case "player": w.X = sw / 2f - 290; w.Y = 10; break;
-                    case "target": w.X = sw / 2f + 10; w.Y = 10; break;
+                    case "player": w.X = sw / 2f - 320; w.Y = 10; break;
+                    case "target": w.X = sw / 2f + 40; w.Y = 10; break;
                     case "bar": w.X = (sw - w.W) / 2f; w.Y = sh - w.H - 24; break;
                     case "spell": w.X = 20; w.Y = 90; break;
                     case "plots": w.X = Math.Max(20, (sw - w.W) * 0.5f); w.Y = Math.Max(45, (sh - w.H) * 0.5f); break;
@@ -204,7 +204,7 @@ public sealed class GameUi
         net.Identity.Replace("0x", "").Equals(AdminHex.Replace("0x", ""), StringComparison.OrdinalIgnoreCase);
 
     // ---- widgets ----
-    bool Hit(Rectangle r) => Rl.CheckCollisionPointRec(_m, r);
+    bool Hit(Rectangle r) => !RiftWorldPlotOwnerStudio.IsOpen && Rl.CheckCollisionPointRec(_m, r);
 
     void Panel(Rectangle r, string? title)
     {
@@ -374,15 +374,15 @@ public sealed class GameUi
                 ScenePortal.RegisterServerGatedScene(plot.PlotId, plot.SceneId);
         }
 
-        if (Rl.IsKeyPressed(KeyboardKey.F9)) _edit = !_edit;
-        if (admin && Rl.IsKeyPressed(KeyboardKey.F10)) _admin = !_admin;
-        if (inWorld && _rebind < 0 && Rl.IsKeyPressed(KeyboardKey.B)) _spell = !_spell;
+        if (!RiftWorldPlotOwnerStudio.IsOpen && Rl.IsKeyPressed(KeyboardKey.F9)) _edit = !_edit;
+        if (!RiftWorldPlotOwnerStudio.IsOpen && admin && Rl.IsKeyPressed(KeyboardKey.F10)) _admin = !_admin;
+        if (!RiftWorldPlotOwnerStudio.IsOpen && inWorld && _rebind < 0 && Rl.IsKeyPressed(KeyboardKey.B)) _spell = !_spell;
         if (!inWorld) _spell = false;
         if (!inWorld) _plots = false;
 
         _w["player"].Show = _w["target"].Show = _w["bar"].Show = inWorld;
         _w["chat"].Show = inWorld; _w["spell"].Show = _spell; _w["admin"].Show = _admin; _w["menu"].Show = true; _w["plots"].Show = _plots;
-        HandleDrag(sw, sh);
+        if (!RiftWorldPlotOwnerStudio.IsOpen) HandleDrag(sw, sh);
         Plain();
 
         if (inWorld)
@@ -403,7 +403,7 @@ public sealed class GameUi
 
             if (!_edit)
             {
-                if (_rebind >= 0)
+                if (_rebind >= 0 && !RiftWorldPlotOwnerStudio.IsOpen)
                 {
                     int k = Rl.GetKeyPressed();
                     if (k != 0)
@@ -412,22 +412,25 @@ public sealed class GameUi
                         _rebind = -1;
                     }
                 }
-                else if (!_chatFocus) HandleKeys(net, me!);
+                else if (!_chatFocus && !RiftWorldPlotOwnerStudio.IsOpen) HandleKeys(net, me!);
             }
 
             Begin(_w["player"]); DrawPlayerFrame(me!); End();
-            Begin(_w["target"]); DrawTargetFrame(net, me!); End();
-            Begin(_w["bar"]); DrawActionBar(net, me!); End();
-            Begin(_w["chat"]); DrawChat(net); End();
+            if (!RiftWorldPlotOwnerStudio.IsOpen)
+            {
+                Begin(_w["target"]); DrawTargetFrame(net, me!); End();
+                Begin(_w["bar"]); DrawActionBar(net, me!); End();
+                Begin(_w["chat"]); DrawChat(net); End();
+            }
             ProcessPendingPlotGateEntry(net);
-            if (_plots) { Begin(_w["plots"]); DrawPlotMarketplace(net, me!); End(); }
-            if (_spell) { Begin(_w["spell"]); DrawSpellbook(net, me!, learned); End(); }
+            if (!RiftWorldPlotOwnerStudio.IsOpen && _plots) { Begin(_w["plots"]); DrawPlotMarketplace(net, me!); End(); }
+            if (!RiftWorldPlotOwnerStudio.IsOpen && _spell) { Begin(_w["spell"]); DrawSpellbook(net, me!, learned); End(); }
         }
         else DrawEnter(net, sw, sh);
 
-        if (_admin) { Begin(_w["admin"]); DrawAdmin(net); End(); }
+        if (_admin && !RiftWorldPlotOwnerStudio.IsOpen) { Begin(_w["admin"]); DrawAdmin(net); End(); }
         DrawMenu(inWorld, admin);
-        if (_edit) DrawEditOverlay(sw, sh);
+        if (_edit && !RiftWorldPlotOwnerStudio.IsOpen) DrawEditOverlay(sw, sh);
 
         if (_rebind >= 0)
         {
@@ -442,6 +445,10 @@ public sealed class GameUi
             Rl.DrawText(_msg, sw / 2 - w / 2, sh - 150, 18, CGold);
         }
         if (_logoutReq) { _logoutReq = false; DoLogout(net); }
+
+        // RIFTWORLD_PLOT_OWNER_STUDIO_UI_V1
+        // RIFTWORLD_PLOT_OWNER_STUDIO_CALL_V1
+        RiftWorldPlotOwnerStudio.Draw(net);
     }
 
     void HandleKeys(NetClient net, PlayerCharacter me)
@@ -504,12 +511,18 @@ public sealed class GameUi
     }
 
     // ---- HUD windows (local coordinates) ----
+    // RIFTWORLD_PLAYER_FULL_STATS_HUD_V1
+    // The PlayerCharacter schema currently supplies every value shown here:
+    // name, class, level, health, max health, total XP, gold and world X/Y.
     void DrawPlayerFrame(PlayerCharacter me)
     {
-        Panel(new Rectangle(0, 0, 280, 74), null);
+        Panel(new Rectangle(0, 0, 340, 96), null);
         Rl.DrawText(me.Name + "  -  Lv " + me.Level + " " + me.ClassName, 10, 8, 16, CGold);
-        Bar(new Rectangle(10, 30, 260, 16), me.Health / (float)Math.Max(1u, me.MaxHealth), CGreen, me.Health + " / " + me.MaxHealth);
-        Rl.DrawText("XP " + me.Experience + "    Gold " + me.Gold, 10, 52, 14, CTxt);
+        Bar(new Rectangle(10, 30, 320, 16), me.Health / (float)Math.Max(1u, me.MaxHealth), CGreen,
+            me.Health + " / " + me.MaxHealth + " HP");
+        Rl.DrawText("XP " + me.Experience.ToString(CultureInfo.InvariantCulture) +
+            "    GOLD " + me.Gold.ToString("N0", CultureInfo.InvariantCulture), 10, 52, 14, CTxt);
+        Rl.DrawText("WORLD POSITION  X " + me.X + "   Y " + me.Y, 10, 74, 12, CDim);
     }
 
     void DrawTargetFrame(NetClient net, PlayerCharacter me)
@@ -648,6 +661,76 @@ public sealed class GameUi
     // This window is rendered by GameUi.Frame, the same Play Mode path as player,
     // target, action bar, chat and spellbook. It reuses NetClient's existing subscription.
     // RIFTWORLD_PHYSICAL_GATE_UI_BRIDGE_V1
+    // RIFTWORLD_PLOT_OWNER_STUDIO_GATE_ENTRY_V1
+    /// <summary>Uses the existing player connection and normal server gate admission flow.</summary>
+    public static void RequestPlotGateEntryFromOwnerStudio(string plotId, string sceneId)
+    {
+        _physicalGateUi?.BeginOwnerStudioPlotEntry(plotId, sceneId);
+    }
+
+    private void BeginOwnerStudioPlotEntry(string plotId, string sceneId)
+    {
+        NetClient? net = NetClient.Current;
+        plotId = (plotId ?? string.Empty).Trim();
+        sceneId = (sceneId ?? string.Empty).Trim();
+
+        if (plotId.Length == 0 || sceneId.Length == 0)
+        {
+            Say("PLOT GATE ERROR: plot ID and scene ID are required.");
+            return;
+        }
+        if (_plotGateEntryPending)
+        {
+            Say("Another plot-entry request is already pending.");
+            return;
+        }
+        if (net is null || !net.Ready || net.Conn is null)
+        {
+            Say("Connect to RiftWorld before requesting plot entry.");
+            return;
+        }
+
+        WorldPlotParcel? plot = net.Conn.Db.WorldPlotParcel.Iter()
+            .FirstOrDefault(p => string.Equals(p.PlotId, plotId, StringComparison.Ordinal));
+        if (plot is null || !plot.Owned ||
+            !string.Equals(plot.Owner.ToString(), net.Identity, StringComparison.OrdinalIgnoreCase))
+        {
+            Say("PLOT GATE BLOCKED: the current identity is not the subscribed plot owner.");
+            return;
+        }
+        if (!string.Equals(SceneManager.NameOf(plot.SceneId), SceneManager.NameOf(sceneId), StringComparison.OrdinalIgnoreCase))
+        {
+            Say("PLOT GATE BLOCKED: requested scene does not match the server plot record.");
+            return;
+        }
+        if (!SceneManager.Exists(sceneId) || !SceneManager.BuildScenes.Any(s =>
+            string.Equals(s, sceneId, StringComparison.OrdinalIgnoreCase)))
+        {
+            Say("PLOT GATE BLOCKED: the plot scene is missing or not in Build Settings.");
+            return;
+        }
+
+        _plotGateEntryPending = true;
+        _physicalGateEntryPending = false;
+        _pendingPlotGatePlotId = plotId;
+        _pendingPlotGateSceneId = sceneId;
+        _pendingPlotGateStartedUtc = DateTime.UtcNow;
+
+        global::Game3D.RiftWorldCommandResult request =
+            global::Game3D.RiftWorldCommandBus.Dispatch(
+                new global::Game3D.WorldPlotGateAdmissionCommand(plotId));
+        if (!request.Accepted)
+        {
+            _plotGateEntryPending = false;
+            _pendingPlotGatePlotId = string.Empty;
+            _pendingPlotGateSceneId = string.Empty;
+            Say("PLOT GATE REQUEST FAILED: " + request.Message);
+        }
+        else
+        {
+            Say("Checking plot owner admission with the RiftWorld server...");
+        }
+    }
     private static void OnPhysicalPlotGateAdmissionRequested(ScenePortal portal)
     {
         GameUi? ui = _physicalGateUi;

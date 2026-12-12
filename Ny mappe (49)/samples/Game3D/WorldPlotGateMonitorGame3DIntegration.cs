@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -43,11 +43,31 @@ public static class WorldPlotGateMonitorGame3DIntegration
         bool isPlotOwner = currentPlayer is { Ready: true } && plot.Owned &&
             string.Equals(plot.Owner.ToString(), currentPlayer.Identity, StringComparison.OrdinalIgnoreCase);
         bool isAdministrator = RiftWorldAdminSession.CanAdmin;
-        if (!isPlotOwner && !isAdministrator)
+        string currentIdentity = currentPlayer?.Identity ?? string.Empty;
+        // RIFTWORLD_PLOT_GATE_PERMISSION_MANAGER_CHECK_V1
+        long managerCheckNow = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000L;
+        bool isPlotManager = currentPlayer is { Ready: true } &&
+            (ReadRows(connection, "WorldPlotGateMember").Any(row =>
+                string.Equals(GetValue<string>(row, "PlotId"), plot.PlotId, StringComparison.Ordinal) &&
+                string.Equals(GetValue<string>(row, "MemberIdentity"), currentIdentity, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(GetValue<string>(row, "Role"), "manager", StringComparison.OrdinalIgnoreCase)) ||
+             ReadRows(connection, "WorldPlotGateInvitation").Any(row =>
+                string.Equals(GetValue<string>(row, "PlotId"), plot.PlotId, StringComparison.Ordinal) &&
+                string.Equals(GetValue<string>(row, "TargetIdentity"), currentIdentity, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(GetValue<string>(row, "Role"), "manager", StringComparison.OrdinalIgnoreCase) &&
+                !GetValue<bool>(row, "Revoked") && GetValue<long>(row, "ExpiresUnixMicroseconds") > managerCheckNow));
+        if (!isPlotOwner && !isPlotManager && !isAdministrator)
         {
             ui.Separator();
             ui.Heading("GATE MONITOR  /  " + plot.PlotId);
-            ui.Dim("Only this plot's owner or a RiftWorld administrator can manage its Gate Monitor.");
+            ui.Dim("Only this plot's owner, an assigned plot manager or a RiftWorld administrator can manage its Gate Monitor.");
+            return;
+        }
+
+        // RIFTWORLD_PLOT_GATE_MANAGER_PANEL_ONLY_V1
+        if (isPlotManager && !isPlotOwner && !isAdministrator)
+        {
+            WorldPlotGatePermissionAdmin.DrawPanel(ui, plot, connection);
             return;
         }
 
@@ -125,7 +145,9 @@ public static class WorldPlotGateMonitorGame3DIntegration
             Dispatch(new WorldPlotGateAdmissionCommand(plot.PlotId));
 
         ui.Dim(_status);
-        ui.Dim("A ScenePortal with GatePlotId requests server admission on E; the target plot scene loads only after the committed server result.");
+        ui.Dim("A ScenePortal with GatePlotId requests server admission on E; both existing Gate Monitor rules and the new explicit plot policy must approve entry.");
+        // RIFTWORLD_PLOT_GATE_PERMISSION_PANEL_V1
+        WorldPlotGatePermissionAdmin.DrawPanel(ui, plot, connection);
     }
 
     private static void Dispatch(RiftWorldCommand command)

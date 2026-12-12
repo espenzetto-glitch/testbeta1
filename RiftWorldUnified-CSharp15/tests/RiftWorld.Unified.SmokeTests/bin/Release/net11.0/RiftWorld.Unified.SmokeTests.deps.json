@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v11.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v11.0": {
+      "RiftWorld.Unified.SmokeTests/1.0.0": {
+        "dependencies": {
+          "RiftWorld.Unified": "1.0.0"
+        },
+        "runtime": {
+          "RiftWorld.Unified.SmokeTests.dll": {}
+        }
+      },
+      "RiftWorld.Unified/1.0.0": {
+        "runtime": {
+          "RiftWorld.Unified.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "RiftWorld.Unified.SmokeTests/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "RiftWorld.Unified/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

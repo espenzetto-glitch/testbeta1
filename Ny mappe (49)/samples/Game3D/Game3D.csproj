@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>$(SharpTfm)</TargetFramework>
@@ -42,5 +42,8 @@
   <!-- RIFTWORLD_EXCLUDE_BACKUP_SOURCE_FILES_V1 -->
   <ItemGroup>
     <Compile Remove="_backups/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\RiftWorldUnified-CSharp15\src\RiftWorld.Unified\RiftWorld.Unified.csproj" />
   </ItemGroup>
 </Project>
