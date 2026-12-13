@@ -82,6 +82,13 @@ world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotPhysicalDebug
 world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotGatePhysicalDebugger.Draw3D(renderWorld);
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
+// RIFTWORLD_3D_MOVEMENT_SYNC_HOOK_V1
+float riftWorldMovementOffsetX = 0f;
+float riftWorldMovementOffsetY = 0f;
+float riftWorldLastSentX = 0f;
+float riftWorldLastSentY = 0f;
+long riftWorldLastMovementSend = 0;
+bool riftWorldMovementAnchorReady = false;
 
 // One connection hub drives player, admin, plots, gate admission and DiskShape.
 // The hub attaches services when NetClient authenticates and owns the sole frame pump.
@@ -125,6 +132,7 @@ void DrawHud(World w)
         WorldPlotsGame3DIntegration.TickPlayerWorld(w, net.Conn, SceneManager.CurrentName); // RIFTWORLD_TOWN_ECONOMY_PLAYER_WORLD_TICK_V1
 
     ui.Frame(net);
+    SyncRiftWorld3DMovement();
     global::Game3D.WorldPlotMultiplayerProbe.Draw(net);
     global::Game3D.WorldPlotPhysicalDebuggerOverlay.DrawOverlay();
 
@@ -143,6 +151,88 @@ void DrawHud(World w)
     Rl.DrawText($"objects: {w.Objects.Count}   triangles: {w.TrianglesDrawn:N0}", 10, 58, 20, Color.White);
     Rl.DrawText($"Server: {net.Status}", 10, 82, 20, Color.Yellow);
     RiftWorldTownAuctionClient.DrawPlayerHud(net); // RIFTWORLD_TOWN_AUCTION_PLAYER_HUD_V1
+}
+// RIFTWORLD_3D_MOVEMENT_SYNC_HOOK_V1
+void SyncRiftWorld3DMovement()
+{
+    var controllerType = SharpEngine.Graphics3D.Scripting.ScriptManager.Types
+        .FirstOrDefault(t => t.Name == "PlayerController");
+    var inputProperty = controllerType?.GetProperty("RiftWorldInputEnabled",
+        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+    var positionProperty = controllerType?.GetProperty("RiftWorldNetworkPosition",
+        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+
+    if (!player || !net.Ready || net.Conn is null || controllerType is null || inputProperty is null || positionProperty is null)
+    {
+        inputProperty?.SetValue(null, false);
+        riftWorldMovementAnchorReady = false;
+        return;
+    }
+
+    var me = net.Me();
+    if (me is null)
+    {
+        inputProperty.SetValue(null, false);
+        riftWorldMovementAnchorReady = false;
+        return;
+    }
+
+    inputProperty.SetValue(null, !ui.BlocksWorldMovement);
+    if (ui.BlocksWorldMovement)
+        return;
+
+    if (positionProperty.GetValue(null) is not System.Numerics.Vector3 localPosition)
+        return;
+
+    // Anchor the 3D character to the authenticated server coordinates once per session.
+    // SharpEngine forward at yaw zero is -Z, therefore server Y maps to -local Z.
+    if (!riftWorldMovementAnchorReady)
+    {
+        riftWorldMovementOffsetX = Convert.ToSingle(me.X, System.Globalization.CultureInfo.InvariantCulture) - localPosition.X;
+        riftWorldMovementOffsetY = Convert.ToSingle(me.Y, System.Globalization.CultureInfo.InvariantCulture) + localPosition.Z;
+        riftWorldLastSentX = Convert.ToSingle(me.X, System.Globalization.CultureInfo.InvariantCulture);
+        riftWorldLastSentY = Convert.ToSingle(me.Y, System.Globalization.CultureInfo.InvariantCulture);
+        riftWorldMovementAnchorReady = true;
+        return;
+    }
+
+    float serverX = localPosition.X + riftWorldMovementOffsetX;
+    float serverY = -localPosition.Z + riftWorldMovementOffsetY;
+    float dx = serverX - riftWorldLastSentX;
+    float dy = serverY - riftWorldLastSentY;
+    if ((dx * dx) + (dy * dy) < 0.20f * 0.20f)
+        return;
+
+    long now = Environment.TickCount64;
+    if (now - riftWorldLastMovementSend < 120)
+        return;
+
+    // Invoke the existing MoveTo API using its declared numeric parameter types.
+    // This avoids introducing another connection or a second movement reducer.
+    var moveTo = net.GetType().GetMethods(
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+        .FirstOrDefault(m => m.Name == "MoveTo" && m.GetParameters().Length == 2);
+    if (moveTo is null)
+        return;
+
+    try
+    {
+        var parameters = moveTo.GetParameters();
+        var targetX = Convert.ChangeType(serverX,
+            Nullable.GetUnderlyingType(parameters[0].ParameterType) ?? parameters[0].ParameterType,
+            System.Globalization.CultureInfo.InvariantCulture);
+        var targetY = Convert.ChangeType(serverY,
+            Nullable.GetUnderlyingType(parameters[1].ParameterType) ?? parameters[1].ParameterType,
+            System.Globalization.CultureInfo.InvariantCulture);
+        moveTo.Invoke(net, new[] { targetX, targetY });
+        riftWorldLastSentX = serverX;
+        riftWorldLastSentY = serverY;
+        riftWorldLastMovementSend = now;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine("[RIFTWORLD 3D MOVEMENT SYNC] MoveTo failed: " + ex.GetBaseException().Message);
+    }
 }
 
 

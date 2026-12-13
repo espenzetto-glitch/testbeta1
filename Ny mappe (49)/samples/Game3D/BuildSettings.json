@@ -35,6 +35,10 @@
     {
       "Path": "Scenes/beta",
       "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-0011",
+      "Enabled": true
     }
   ],
   "StreamWorld": true,
@@ -88,6 +92,10 @@
     },
     {
       "Path": "Scenes/beta",
+      "Enabled": true
+    },
+    {
+      "Path": "Scenes/Plot_plot-0011",
       "Enabled": true
     }
   ]

@@ -53,7 +53,8 @@ public sealed class GameUi
     int _rebind = -1, _selSlot = -1, _tab, _scroll, _spScroll;
     string _sel = "", _confirm = "", _msg = "", _name = NetClient.PlayerName; double _msgT;
     ulong _target; string _targetPlayerIdentity = ""; long _lastMove, _lastAtk;
-    Win? _drag; Vector2 _dOff; string _chat = ""; bool _chatFocus;
+    Win? _drag; Vector2 _dOff; string _chat = ""; bool _chatFocus;
+    public bool BlocksWorldMovement { get; private set; } = true; // RIFTWORLD_3D_MOVEMENT_INPUT_OWNER_V1
     bool _plots, _myPlotsOnly;
     string _selectedPlotId = "";
     int _plotScroll;
@@ -403,6 +404,7 @@ public sealed class GameUi
             }
             if (changed) Save();
 
+            BlocksWorldMovement = !inWorld || _chatFocus || _edit || _spell || _admin || _rebind >= 0 || RiftWorldPlotOwnerStudio.IsOpen;
             if (!_edit)
             {
                 if (_rebind >= 0 && !RiftWorldPlotOwnerStudio.IsOpen)
@@ -456,18 +458,10 @@ public sealed class GameUi
     void HandleKeys(NetClient net, PlayerCharacter me)
     {
         long now = Environment.TickCount64;
-        if (!Rl.IsMouseButtonDown(MouseButton.Right) && now - _lastMove > 90)
-        {
-            int dx = 0, dy = 0;
-            if (Rl.IsKeyDown(KeyboardKey.W)) dy = 5;
-            else if (Rl.IsKeyDown(KeyboardKey.S)) dy = -5;
-            if (Rl.IsKeyDown(KeyboardKey.A)) dx = -5;
-            else if (Rl.IsKeyDown(KeyboardKey.D)) dx = 5;
-            if (dx != 0 || dy != 0) { _lastMove = now; net.MoveTo(me.X + dx, me.Y + dy); }
-        }
+        // RIFTWORLD_3D_MOVEMENT_INPUT_OWNER_V1: PlayerController owns local WASD movement; Program syncs it to the server.
         if (Rl.IsKeyPressed(KeyboardKey.T)) { _targetPlayerIdentity = ""; CycleTarget(net, me); }
         if (Rl.IsKeyPressed(KeyboardKey.Y)) CyclePlayerTarget(net, me);
-        if (Rl.IsKeyDown(KeyboardKey.Space) && now - _lastAtk > 250)
+        if (Rl.IsKeyDown(KeyboardKey.LeftControl) && now - _lastAtk > 250)
         {
             _lastAtk = now;
             var t = Target(net, me);

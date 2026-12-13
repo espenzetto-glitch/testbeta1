@@ -1,26 +1,26 @@
 ﻿SharpEngine log report
 ======================
-Created : 2026-12-13 01:20:22
-Scene   : beta
+Created : 2026-12-13 20:28:24
+Scene   : NewScene1
 Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
 System  : .NET 11.0.0, Microsoft Windows 10.0.26300
-Summary : 2 error(s), 7 warning(s), 16 message(s)
+Summary : 2 error(s), 7 warning(s), 1 message(s)
 
 COMPILE PROBLEMS (latest build)
 -------------------------------
-1. WARNING CS8632   PlayerController.cs  line 11, column 48
+1. WARNING CS8632   PlayerController.cs  line 15, column 48
    The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-      11 |     private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
+      15 |     private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
                                                           ^
 
-2. WARNING CS8632   PlayerController.cs  line 12, column 30
+2. WARNING CS8632   PlayerController.cs  line 16, column 30
    The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-      12 |     private static GameObject? _claimedLocalPlayerObject;
+      16 |     private static GameObject? _claimedLocalPlayerObject;
                                         ^
 
-3. WARNING CS8632   PlayerController.cs  line 33, column 23
+3. WARNING CS8632   PlayerController.cs  line 37, column 23
    The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-      33 |     private GameObject? _camera;
+      37 |     private GameObject? _camera;
                                  ^
 
 4. WARNING CS0162   _1.cs  line 190, column 31
@@ -45,36 +45,22 @@ COMPILE PROBLEMS (latest build)
 
 LOG (oldest first)
 ------------------
-[01:20:18] WARNING compiler: PlayerController.cs(11,48)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[01:20:18] WARNING compiler: PlayerController.cs(12,30)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[01:20:18] WARNING compiler: PlayerController.cs(33,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[01:20:18] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
-[01:20:18] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
-[01:20:18] WARNING compiler: RiftWorldAdminEditorTool.cs(263,13)  CS8602: Dereference of a possibly null reference.
-[01:20:18] WARNING compiler: RiftWorldAdminEditorTool.cs(268,13)  CS8602: Dereference of a possibly null reference.
-[01:20:18] info    compiler: Compiled 11 file(s) in 710 ms: LocalPlayerBETAMesh, PlayerController, RiftWorldAdminComponent, WorldStreamEntityLink, test
-[01:20:19] info    editor: Editor started. Script output, compiler results and errors appear here (Code window > Log).
-[01:20:20] info    RIFTWORLD CONNECTED: [RIFTWORLD CONNECTED] Identity: C2001520AC4A3CC959EF5074A0D7EDD3878429447DE60CA15EB85E9688561686
-[01:20:20] info    RIFTWORLD ADMIN: [RIFTWORLD ADMIN] Attached to the existing NetClient connection. No second socket created.
-[01:20:20] info    DISKSHAPE: [DISKSHAPE] CRUD bridge attached to the existing Game3D SpacetimeDB connection.
-[01:20:20] info    DISKSHAPE: [DISKSHAPE] Existing DiskShape rows and append-only reducers are preserved.
-[01:20:20] info    DISKSHAPE: [DISKSHAPE] JSON root: C:\Users\Espenj\AppData\Local\RiftWorld\DiskShapeJson
-[01:20:20] info    CONNECTION HUB: [CONNECTION HUB] DiskShape attached: C:\Users\Espenj\AppData\Local\RiftWorld\DiskShapeJson
-[01:20:20] info    CONNECTION HUB: [CONNECTION HUB] Player, Admin Studio, WorldPlots and service integrations share identity C2001520AC4A3CC959EF5074A0D7EDD3878429447DE60CA15EB85E9688561686.
-[01:20:20] info    console: RiftWorld admin callbacks attached to the existing client connection.
-[01:20:20] info    console: RiftWorld admin runtime is ready.
-[01:20:20] info    RIFTWORLD READY: [RIFTWORLD READY] Subscription applied; multiplayer session is ready.
-[01:20:20] info    CONNECTION HUB: [CONNECTION HUB] Shared SpacetimeDB table cache is ready.
-[01:20:20] info    DISKSHAPE: [DISKSHAPE] Existing database connection is available; synchronizing JSON files.
-[01:20:20] info    DISKSHAPE CACHE: [DISKSHAPE CACHE] 2 row(s) in the subscribed DiskShape table.
-[01:20:20] info    WORLD PLAYER: [WORLD PLAYER] Session changed; rejoining world presence.
-[01:20:20] ERROR   error: onGui: KeyNotFoundException: The given key 'target' was not present in the dictionary.
-      at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
-      at RiftWorld.Net.GameUi.Frame(NetClient net) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\GameUi.cs:line 383
-      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|5(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 125
+[20:28:19] WARNING compiler: PlayerController.cs(15,48)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[20:28:19] WARNING compiler: PlayerController.cs(16,30)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[20:28:19] WARNING compiler: PlayerController.cs(37,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[20:28:19] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
+[20:28:19] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
+[20:28:19] WARNING compiler: RiftWorldAdminEditorTool.cs(263,13)  CS8602: Dereference of a possibly null reference.
+[20:28:19] WARNING compiler: RiftWorldAdminEditorTool.cs(268,13)  CS8602: Dereference of a possibly null reference.
+[20:28:19] info    compiler: Compiled 11 file(s) in 659 ms: LocalPlayerBETAMesh, PlayerController, RiftWorldAdminComponent, WorldStreamEntityLink, test
+[20:28:21] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 120
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 80
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
       at SharpEngine.Graphics3D.App3D.<>c__DisplayClass0_0.<Run>b__3() in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 58
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
-[01:20:22] ERROR   error: onGui: KeyNotFoundException: The given key 'target' was not present in the dictionary.
-      at RiftWorld.Net.GameUi.Frame(NetClient net) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\GameUi.cs:line 383
-      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|5(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 125
+[20:28:24] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 119
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 80
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81

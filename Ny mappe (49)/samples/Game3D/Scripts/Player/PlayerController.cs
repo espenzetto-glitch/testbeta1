@@ -6,6 +6,10 @@
 /// </summary>
 public sealed class PlayerController : Component
 {
+    // RIFTWORLD_3D_MOVEMENT_SYNC_STATE_V1
+    public static Vector3 RiftWorldNetworkPosition { get; private set; }
+    public static bool RiftWorldInputEnabled { get; set; } = true;
+
     // WORLDSTREAM_SINGLE_LOCAL_PLAYER_GUARD: all merged scenes share one World.
     private static readonly object LocalPlayerClaimGate = new();
     private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
@@ -133,10 +137,13 @@ public sealed class PlayerController : Component
         var right = new Vector3(MathF.Cos(radians), 0f, MathF.Sin(radians));
         var movement = Vector3.Zero;
 
-        if (Platform.Input.IsKeyDown(KeyboardKey.W)) movement += forward;
-        if (Platform.Input.IsKeyDown(KeyboardKey.S)) movement -= forward;
-        if (Platform.Input.IsKeyDown(KeyboardKey.D)) movement += right;
-        if (Platform.Input.IsKeyDown(KeyboardKey.A)) movement -= right;
+        if (RiftWorldInputEnabled)
+        {
+            if (Platform.Input.IsKeyDown(KeyboardKey.W)) movement += forward;
+            if (Platform.Input.IsKeyDown(KeyboardKey.S)) movement -= forward;
+            if (Platform.Input.IsKeyDown(KeyboardKey.D)) movement += right;
+            if (Platform.Input.IsKeyDown(KeyboardKey.A)) movement -= right;
+        }
 
         if (movement.LengthSquared() > 0.0001f)
         {
@@ -155,7 +162,7 @@ public sealed class PlayerController : Component
             Transform.EulerAngles = angles;
         }
 
-        if (KeyEvents.WasPressed(KeyboardKey.Space) && !_jumping)
+        if (RiftWorldInputEnabled && KeyEvents.WasPressed(KeyboardKey.Space) && !_jumping)
         {
             _jumping = true;
             _verticalSpeed = JumpSpeed;
@@ -179,6 +186,7 @@ public sealed class PlayerController : Component
         var finalPosition = Transform.Position;
         finalPosition.Y = _groundY + _jumpHeight + _socialVerticalOffset;
         Transform.Position = finalPosition;
+        RiftWorldNetworkPosition = Transform.Position; // RIFTWORLD_3D_MOVEMENT_SYNC_STATE_V1
     }
 
     private void UpdateLook()
@@ -230,6 +238,7 @@ public sealed class PlayerController : Component
 
     private void ReadSocialInput()
     {
+        if (!RiftWorldInputEnabled) return;
         // E is intentionally unused because the default ScenePortal interaction key is E.
         if (KeyEvents.WasPressed(KeyboardKey.F)) QueueAction(new Chat());
         else if (KeyEvents.WasPressed(KeyboardKey.J)) QueueAction(new Joke(true));
@@ -239,8 +248,8 @@ public sealed class PlayerController : Component
         else if (KeyEvents.WasPressed(KeyboardKey.K)) QueueAction(new Kiss());
         else if (KeyEvents.WasPressed(KeyboardKey.P)) QueueAction(new ProposeMarriage());
         else if (KeyEvents.WasPressed(KeyboardKey.Q)) QueueAction(new Argue());
-        else if (KeyEvents.WasPressed(KeyboardKey.T)) QueueAction(new ChallengeToDuel());
-        else if (KeyEvents.WasPressed(KeyboardKey.Y)) QueueAction(new OfferAlliance());
+        else if (KeyEvents.WasPressed(KeyboardKey.V)) QueueAction(new ChallengeToDuel());
+        else if (KeyEvents.WasPressed(KeyboardKey.N)) QueueAction(new OfferAlliance());
         else if (KeyEvents.WasPressed(KeyboardKey.U)) QueueAction(new DeclareWar());
     }
 

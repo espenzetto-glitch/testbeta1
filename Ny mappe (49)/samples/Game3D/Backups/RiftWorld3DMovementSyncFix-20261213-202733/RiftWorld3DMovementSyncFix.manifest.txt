@@ -1,0 +1,3 @@
+﻿BackupRoot=E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Backups\RiftWorld3DMovementSyncFix-20261213-202733
+InstalledAt=2026-12-13T20:27:33.9459600+01:00
+Files=GameUi.cs;Program.cs;Scripts\Player\PlayerController.cs
