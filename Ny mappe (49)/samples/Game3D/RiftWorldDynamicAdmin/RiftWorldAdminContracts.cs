@@ -25,7 +25,10 @@ public sealed record SetAbilityEnabledOperation(string AbilityCode, bool Enabled
 public sealed record SpawnExtraWaveOperation(int Count);
 public sealed record InspectPlotOperation(string PlotId);
 public sealed record UpdatePlotAccessOperation(string PlotId, string PlayerIdentity, string Permission, bool Granted);
+public sealed record ConfigureGateMonitorOperation(string PlotId, bool Enabled);
+public sealed record UpdateGateAccessPolicyOperation(string PlotId, bool Enabled, string AccessMode, uint MinimumPlayerLevel, bool AllowVisitorsToBuild, bool AllowVisitorsToUseStations, bool AllowVisitorsToOpenStorage);
 public sealed record UpsertGateRuleOperation(string RuleId, string Subject, string MatchValue, string Effect, bool Enabled, string PlotId = "plot-001", string Message = "Admission rule configured by the plot owner.");
+public sealed record DeleteGateRuleOperation(string PlotId, string RuleId);
 public sealed record UpdateTownAuctionOperation(string PlotId, long StartingBid, long BuyoutPrice, long EndsAtUnixSeconds);
 public sealed record ConfigureDungeonOperation(string DungeonId, string ConfigJson);
 public sealed record SyncWorld3DSceneOperation(string SceneId);
@@ -34,8 +37,10 @@ public sealed record RefreshMultiplayerRosterOperation;
 public sealed record InspectWorldStreamOperation(string RegionId);
 public sealed record InspectDiskShapeOperation(string ShapeId);
 public sealed record SetAdminModuleEnabledOperation(string ModuleId, bool Enabled);
+public sealed record UpdateAdminEditorConfigOperation(string ModuleId, string ConfigJson);
 public sealed record LoadAdminActivityOperation(int MaximumRows);
 public sealed record ConfigureWorldPlotDungeonOperation(string PlotId, bool Enabled, string DungeonType, string Difficulty, uint MaxPartySize);
+public sealed record RequestDungeonInstanceOperation(string PlotId);
 public sealed record PublishAsyncWorldEventOperation(string EventType, string Payload);
 public sealed record AwardTownExperienceOperation(string PlotId, uint Amount);
 public sealed record DamageTownBuildingOperation(string PlotId, uint Damage, string Source);
@@ -55,7 +60,10 @@ public union RiftWorldAdminOperation(
     SpawnExtraWaveOperation,
     InspectPlotOperation,
     UpdatePlotAccessOperation,
+    ConfigureGateMonitorOperation,
+    UpdateGateAccessPolicyOperation,
     UpsertGateRuleOperation,
+    DeleteGateRuleOperation,
     UpdateTownAuctionOperation,
     ConfigureDungeonOperation,
     SyncWorld3DSceneOperation,
@@ -64,8 +72,10 @@ public union RiftWorldAdminOperation(
     InspectWorldStreamOperation,
     InspectDiskShapeOperation,
     SetAdminModuleEnabledOperation,
+    UpdateAdminEditorConfigOperation,
     LoadAdminActivityOperation,
     ConfigureWorldPlotDungeonOperation,
+    RequestDungeonInstanceOperation,
     PublishAsyncWorldEventOperation,
     AwardTownExperienceOperation,
     DamageTownBuildingOperation,

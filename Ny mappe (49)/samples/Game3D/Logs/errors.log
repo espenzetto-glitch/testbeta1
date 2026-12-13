@@ -60,3 +60,17 @@ System.InvalidOperationException: Collection was modified; enumeration operation
       at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|5(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 125
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
 ----------------------------------------------------------------------
+[2026-12-13 01:20:20] onGui
+    KeyNotFoundException: The given key 'target' was not present in the dictionary.
+      at System.Collections.Generic.Dictionary`2.get_Item(TKey key)
+      at RiftWorld.Net.GameUi.Frame(NetClient net) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\GameUi.cs:line 383
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|5(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 125
+      at SharpEngine.Graphics3D.App3D.<>c__DisplayClass0_0.<Run>b__3() in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 58
+      at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
+----------------------------------------------------------------------
+[2026-12-13 01:20:22] onGui
+    KeyNotFoundException: The given key 'target' was not present in the dictionary.
+      at RiftWorld.Net.GameUi.Frame(NetClient net) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\GameUi.cs:line 383
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|5(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 125
+      at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
+----------------------------------------------------------------------

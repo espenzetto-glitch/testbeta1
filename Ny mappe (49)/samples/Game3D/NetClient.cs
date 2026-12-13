@@ -73,11 +73,21 @@ public sealed class NetClient
                     "RiftWorld", "spacetime-client-token.txt")
             : LegacyProfileTokenPath);
 
-    private static string? LoadSavedToken()
+        // Local SpacetimeDB has its own signing identity.
+    // Never reuse the Maincloud/admin token against localhost.
+    private static bool IsLocalSpacetimeServer =>
+        Uri.TryCreate(ServerUri, UriKind.Absolute, out var endpoint) && endpoint.IsLoopback;
+
+    private static string LocalServerTokenPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "RiftWorld", "Tokens", "local-spacetimedb.token");
+private static string? LoadSavedToken()
     {
-        string[] candidates = Profile == "default"
-            ? new[] { TokenPath, LegacyProfileTokenPath }
-            : new[] { TokenPath };
+        string[] candidates = IsLocalSpacetimeServer
+            ? new[] { LocalServerTokenPath }
+            : Profile == "default"
+                ? new[] { TokenPath, LegacyProfileTokenPath }
+                : new[] { TokenPath };
 
         foreach (string path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -260,8 +270,9 @@ public sealed class NetClient
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(TokenPath)!);
-            File.WriteAllText(TokenPath, token);
+            string path = IsLocalSpacetimeServer ? LocalServerTokenPath : TokenPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, token);
         }
         catch (Exception ex)
         {

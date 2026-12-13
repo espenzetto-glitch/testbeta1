@@ -78,6 +78,9 @@ public sealed record RiftWorldTownSeedNpcBuyersCommand();
 public sealed record RiftWorldTownRunNpcAuctionCommand(string ListingId);
 public sealed record RiftWorldTownSettleAuctionCommand(string ListingId);
 public sealed record RiftWorldTownProcessAuctionTickCommand();
+// RIFTWORLD_LIVE_STATE_DUNGEON_COMMAND_V1
+public sealed record WorldPlotDungeonRequestCommand(string PlotId, string RequestId);
+
 public union RiftWorldCommand(
     PlayerEnterWorldCommand,
     PlayerMoveWorldCommand,
@@ -125,7 +128,8 @@ public union RiftWorldCommand(
     RiftWorldTownSeedNpcBuyersCommand,
     RiftWorldTownRunNpcAuctionCommand,
     RiftWorldTownSettleAuctionCommand,
-    RiftWorldTownProcessAuctionTickCommand);
+    RiftWorldTownProcessAuctionTickCommand,
+    WorldPlotDungeonRequestCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -259,6 +263,8 @@ public static class RiftWorldCommandBus
                     InvokeGeneratedReducer(conn, "SettleExpiredWorldPlotTownAuction", c.ListingId)),
                 RiftWorldTownProcessAuctionTickCommand => WithAdmin("TownEconomy.ProcessAuctionTick", conn =>
                     InvokeGeneratedReducer(conn, "ProcessWorldPlotTownAuctionTick")),
+                WorldPlotDungeonRequestCommand c => WithPlayerOrAdmin("WorldPlot.Dungeon.RequestInstance", conn =>
+                    InvokeGeneratedReducer(conn, "RequestWorldPlotDungeonInstance", c.PlotId, c.RequestId)),
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
             };

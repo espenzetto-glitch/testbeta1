@@ -69,7 +69,9 @@ public sealed class GameUi
         _physicalGateUi = this;
         ScenePortal.ServerAdmissionRequested -= OnPhysicalPlotGateAdmissionRequested;
         ScenePortal.ServerAdmissionRequested += OnPhysicalPlotGateAdmissionRequested;
-        Add("player", 340, 96, false); // RIFTWORLD_PLAYER_FULL_STATS_HUD_V1 Add("target", 280, 74, false); Add("bar", 594, 72, false);
+        Add("player", 340, 96, false); // RIFTWORLD_PLAYER_FULL_STATS_HUD_V1
+        Add("target", 280, 74, false);
+        Add("bar", 594, 72, false);
         Add("spell", 360, 460, true); Add("admin", 760, 530, true); Add("menu", 410, 34, false); Add("chat", 420, 220, false); Add("plots", 640, 500, true);
     }
     void Add(string n, float w, float h, bool title) { _w[n] = new Win { Name = n, W = w, H = h, TitleDrag = title }; _order.Add(n); }

@@ -8,6 +8,8 @@ using Raylib_cs;
 using RiftWorld.Net;
 using SharpEngine.Graphics3D;
 using SharpEngine.Graphics3D.Editor;
+using SpacetimeDB;
+using DbConnection = SpacetimeDB.Types.DbConnection;
 using Game3D.RiftWorldDynamicAdmin;
 using Rl = Raylib_cs.Raylib;
 
@@ -26,12 +28,24 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     private static float _editorScroll;
     private static readonly Dictionary<string, float> _editorScrollById = new(StringComparer.OrdinalIgnoreCase);
     private static string _status = "Workspace ready.";
+    private static bool _editorRequireConfirmation;
 
     private static string _playerIdentity = string.Empty;
-    private static string _plotId = "plot-001"; // Plots & Ownership editor
-    private static string _gatePlotId = "plot-001";
-    private static string _dungeonPlotId = "plot-001";
-    private static string _townPlotId = "plot-001";
+    // One selected plot is shared by Plots, Gate, Dungeons and Town Economy.
+    // Moving between editors therefore carries ownership and permission context with it.
+    private static string _selectedPlotId = "plot-001";
+    private static string _plotId { get => _selectedPlotId; set => _selectedPlotId = value; }
+    private static string _gatePlotId { get => _selectedPlotId; set => _selectedPlotId = value; }
+    private static string _dungeonPlotId { get => _selectedPlotId; set => _selectedPlotId = value; }
+    private static string _townPlotId { get => _selectedPlotId; set => _selectedPlotId = value; }
+    private static string _gateLoadedPlotId = string.Empty;
+    private static bool _gateMonitorEnabled;
+    private static bool _gatePolicyEnabled;
+    private static string _gateAccessMode = "public";
+    private static string _gateMinimumLevel = "1";
+    private static bool _gateAllowVisitorBuild;
+    private static bool _gateAllowVisitorUse;
+    private static bool _gateAllowVisitorStorage;
     private static string _memberIdentity = string.Empty;
     private static string _memberRole = "visitor";
     private static bool _memberGranted = true;
@@ -48,6 +62,7 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     private static string _gateMessage = "This item is not permitted inside this plot.";
     private static bool _gateRuleEnabled = true;
     private static string _listingId = string.Empty;
+    private static string _townAuctionLoadedPlotId = string.Empty;
     private static string _bidAmount = "100";
     private static string _townXpAmount = "50";
     private static string _townDamageAmount = "100";
@@ -60,6 +75,7 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     private static string _eventPayload = "{\"source\":\"game3d-admin-workspace\",\"message\":\"test event\"}";
     private static string _moduleId = "overview";
     private static bool _moduleEnabled = true;
+    private static string _moduleConfigJson = "{\"readOnly\":false,\"requireConfirmation\":true,\"refreshIntervalMs\":300,\"defaultPlotId\":\"plot-001\",\"permissionProfile\":\"standard\"}";
 
     private static readonly Color Panel = new(12, 15, 22, 238);
     private static readonly Color PanelSoft = new(20, 24, 33, 242);
@@ -86,6 +102,15 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         Gui.TextSized(x, y, "RIFTWORLD  /  DYNAMIC ADMIN WORKSPACE", 13, Gold, bold: true);
         y += 20;
         NetClient? player = NetClient.Current;
+        DbConnection? liveConnection = player?.Conn ?? RiftWorldAdminSession.Connection;
+        bool liveSubscriptionReady = player?.Ready == true || RiftWorldAdminSession.IsSubscribed;
+        string liveIdentity = !string.IsNullOrWhiteSpace(player?.Identity)
+            ? player!.Identity
+            : RiftWorldAdminSession.Identity;
+        RiftWorldAdminLiveStateSnapshot live = RiftWorldAdminLiveStateProjection.Capture(
+            liveConnection, liveIdentity, liveSubscriptionReady);
+        RiftWorldAdminReducerOutcomeMonitor.Attach(liveConnection);
+        RiftWorldDungeonAdmissionCoordinator.Tick(live);
         string connection = RiftWorldAdminSession.CanAdmin
             ? "ADMIN AUTHORIZED"
             : RiftWorldAdminSession.IsSubscribed ? "PLAYER LINK READY / ADMIN READ-ONLY" : "WAITING FOR SHARED CONNECTION";
@@ -106,9 +131,18 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         if (!string.Equals(previousSearch, _search, StringComparison.Ordinal))
             DispatchLocal(new SetAdminWorkspaceSearchCommand(_search));
 
+        IReadOnlyList<AdminEditorDescriptor> visibleEditors = RiftWorldAdminEditorManifestProjection.Visible(
+            RiftWorldAdminEditorCatalog.All, live.ModuleManifest, controller.State.SearchText);
+        if (visibleEditors.Count > 0 && !visibleEditors.Any(editor =>
+                string.Equals(editor.Id, controller.State.SelectedEditorId, StringComparison.OrdinalIgnoreCase)))
+        {
+            DispatchLocal(new SelectAdminEditorCommand(visibleEditors[0].Id));
+            state = controller.State;
+        }
+
         float listTop = navigation.Y + 45;
         var listArea = new Rectangle(navigation.X + 3, listTop, navigation.Width - 6, navigation.Height - 49);
-        var visible = controller.VisibleEditors;
+        var visible = visibleEditors;
         Gui.BeginScroll(listArea, ref _navigationScroll, MathF.Max(listArea.Height, visible.Count * 23f + 4f));
         try
         {
@@ -143,7 +177,7 @@ public static class RiftWorldAdminDynamicWorkspaceHud
             try
             {
                 var scrolledBody = new Rectangle(body.X, body.Y - _editorScroll, body.Width, body.Height);
-                DrawEditor(scrolledBody, selectedEditor, player);
+                DrawEditor(scrolledBody, selectedEditor, player, live);
             }
             finally
             {
@@ -170,43 +204,71 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     {
         if (_configured) return;
         RiftWorldDynamicAdminWorkspace.Configure(new RiftWorldAdminWorkspaceBusTransport());
+        RiftWorldAdminReducerOutcomeMonitor.OutcomeReceived -= OnReducerOutcome;
+        RiftWorldAdminReducerOutcomeMonitor.OutcomeReceived += OnReducerOutcome;
+        RiftWorldDungeonAdmissionCoordinator.StatusChanged -= OnDungeonStatusChanged;
+        RiftWorldDungeonAdmissionCoordinator.StatusChanged += OnDungeonStatusChanged;
         _configured = true;
+    }
+
+    private static void OnReducerOutcome(RiftWorldAdminReducerOutcome outcome)
+    {
+        _status = outcome.Status + " / " + outcome.Message;
+        RiftWorldAdminLiveStateProjection.Invalidate();
+    }
+
+    private static void OnDungeonStatusChanged(string message)
+    {
+        _status = message;
+        RiftWorldAdminLiveStateProjection.Invalidate();
     }
 
     private static float EditorContentHeight(string editorId, float viewportHeight)
         => editorId switch
         {
-            "town-economy" => MathF.Max(viewportHeight, 650f),
-            "gate" => MathF.Max(viewportHeight, 470f),
-            "world-rules" => MathF.Max(viewportHeight, 390f),
-            "world-plots" => MathF.Max(viewportHeight, 430f),
-            "dungeons" => MathF.Max(viewportHeight, 390f),
-            "async-idc" => MathF.Max(viewportHeight, 390f),
-            "modules" => MathF.Max(viewportHeight, 390f),
-            _ => viewportHeight
+            "town-economy" => MathF.Max(viewportHeight + 110f, 720f),
+            "gate" => MathF.Max(viewportHeight + 150f, 760f),
+            "world-rules" => MathF.Max(viewportHeight + 110f, 460f),
+            "world-plots" => MathF.Max(viewportHeight + 110f, 500f),
+            "dungeons" => MathF.Max(viewportHeight + 110f, 470f),
+            "async-idc" => MathF.Max(viewportHeight + 110f, 460f),
+            "modules" => MathF.Max(viewportHeight + 115f, 560f),
+            _ => viewportHeight + 110f
         };
 
-    private static void DrawEditor(Rectangle body, AdminEditorDescriptor editor, NetClient? player)
+    private static void DrawEditor(Rectangle body, AdminEditorDescriptor editor, NetClient? player, RiftWorldAdminLiveStateSnapshot live)
     {
         float x = body.X + 8;
         float y = body.Y + 7;
         float width = body.Width - 16;
+        RiftWorldAdminEditorCapability capability = RiftWorldAdminEditorAccessPolicy.ForEditor(editor.Id, live);
+        RiftWorldAdminLiveStateProjection.SetRefreshInterval(capability.Settings.RefreshIntervalMilliseconds);
+        _editorRequireConfirmation = capability.Settings.RequireConfirmation;
+        ApplyDefaultPlotSetting(editor.Id, capability.Settings.DefaultPlotId);
         Gui.TextSized(x, y, Gui.FitText(editor.Title.ToUpperInvariant(), width), 11, Gold, bold: true);
         y += 17;
         Gui.TextSized(x, y, Gui.FitText(editor.Description, width), 8, Muted);
-        y += 24;
+        y += 15;
+        DrawLiveStateContext(x, ref y, width, editor.Id, live, capability);
+        y += 4;
 
         float bottom = body.Y + EditorContentHeight(editor.Id, body.Height) - 42;
+        if (!capability.CanRead)
+        {
+            DrawMessage(new Rectangle(x, y, width, MathF.Max(28f, bottom - y)),
+                "READ ACCESS BLOCKED. " + capability.Explanation, Warning);
+            return;
+        }
         switch (editor.Id)
         {
-            case "overview": DrawOverview(x, ref y, width, player, bottom); break;
-            case "players": DrawPlayers(x, ref y, width, bottom); break;
+            case "overview": DrawOverview(x, ref y, width, player, bottom, live); break;
+            case "players": DrawPlayers(x, ref y, width, bottom, live); break;
             case "world-rules": DrawWorldRules(x, ref y, width, bottom); break;
-            case "abilities": DrawAbilities(x, ref y, width, bottom); break;
+            case "abilities": DrawAbilities(x, ref y, width, bottom, live); break;
             case "world-plots": DrawPlots(x, ref y, width, bottom); break;
-            case "gate": DrawGate(x, ref y, width, bottom); break;
-            case "town-economy": DrawTownEconomy(x, ref y, width, bottom); break;
-            case "dungeons": DrawDungeons(x, ref y, width, bottom); break;
+            case "gate": DrawGate(x, ref y, width, bottom, live); break;
+            case "town-economy": DrawTownEconomy(x, ref y, width, bottom, live); break;
+            case "dungeons": DrawDungeons(x, ref y, width, bottom, live); break;
             case "world3d": DrawWorld3D(x, ref y, width, bottom); break;
             case "async-idc": DrawAsyncIdc(x, ref y, width, bottom); break;
             case "multiplayer": DrawMultiplayer(x, ref y, width, player, bottom); break;
@@ -218,15 +280,16 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         }
     }
 
-    private static void DrawOverview(float x, ref float y, float width, NetClient? player, float bottom)
+    private static void DrawOverview(float x, ref float y, float width, NetClient? player, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
         TextLine(x, ref y, width, "ADMIN SESSION  " + RiftWorldAdminSession.StatusText,
             RiftWorldAdminSession.CanAdmin ? Good : Warning);
         TextLine(x, ref y, width, "PLAYER SESSION  " + (player?.Status ?? "NOT STARTED"),
             player?.Ready == true ? Good : Muted);
-        TextLine(x, ref y, width, "SCENE  " + SceneManager.CurrentName, Text);
-        TextLine(x, ref y, width, "PLAYERS  " + RiftWorldAdminSession.Players.Count + "   MONSTERS  " + RiftWorldAdminSession.Monsters.Count, Text);
-        TextLine(x, ref y, width, "ABILITIES  " + RiftWorldAdminSession.Abilities.Count + "   RIFTS  " + RiftWorldAdminSession.Rifts.Count, Text);
+        TextLine(x, ref y, width, "SCENE  " + SceneManager.CurrentName + "   SELECTED PLOT  " + _selectedPlotId, Text);
+        TextLine(x, ref y, width, "REDUCER CONFIRMATION  " + RiftWorldAdminReducerOutcomeMonitor.AttachStatus, Muted);
+        TextLine(x, ref y, width, "PLAYERS  " + live.Players.Count + "   MONSTERS  " + RiftWorldAdminSession.Monsters.Count, Text);
+        TextLine(x, ref y, width, "ABILITIES  " + live.Abilities.Count + "   RIFTS  " + RiftWorldAdminSession.Rifts.Count, Text);
         TextLine(x, ref y, width, "PLOTS  " + CountRows("WorldPlotParcel") + "   GATE RULES  " + CountRows("WorldPlotGateRule"), Text);
         TextLine(x, ref y, width, "AUCTIONS  " + CountRows("WorldPlotTownAuctionListing") + "   DUNGEONS  " + CountRows("WorldPlotDungeonConfig"), Text);
         y += 5;
@@ -237,9 +300,14 @@ public static class RiftWorldAdminDynamicWorkspaceHud
                 : "Administrator authorization is required.", RiftWorldAdminSession.CanAdmin, bottom);
     }
 
-    private static void DrawPlayers(float x, ref float y, float width, float bottom)
+    private static void DrawPlayers(float x, ref float y, float width, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
-        TextLine(x, ref y, width, "SUBSCRIBED CHARACTER ROWS  " + RiftWorldAdminSession.Players.Count, Text);
+        RiftWorldPlayerLiveState? current = RiftWorldPlayerLiveStateProvider.Current;
+        TextLine(x, ref y, width, "SUBSCRIBED CHARACTER ROWS  " + live.Players.Count, Text);
+        TextLine(x, ref y, width, current is null ? "CURRENT PLAYER  awaiting shared player subscription" :
+            "CURRENT PLAYER  " + current.Name + "  LV " + current.Level + "  XP " + current.Experience +
+            "  GOLD " + current.Gold + "  HP " + current.Health + "/" + current.MaxHealth +
+            "  ITEMS " + current.InventoryItems + "  ABILITIES " + current.LearnedAbilities, Muted);
         Field(x, ref y, width, "Player identity", "rw-player-identity", ref _playerIdentity, "identity string");
         ActionButton(x, ref y, width, "INSPECT PLAYER CACHE", () =>
             Run(new InspectPlayerOperation(string.IsNullOrWhiteSpace(_playerIdentity) ? NetClient.Current?.Identity ?? string.Empty : _playerIdentity)),
@@ -257,9 +325,9 @@ public static class RiftWorldAdminDynamicWorkspaceHud
             (int)MathF.Round(_waves), _bossesEnabled ? 1 : 0, _respawnEnabled, _damagePercent)), RiftWorldAdminSession.CanAdmin, bottom);
     }
 
-    private static void DrawAbilities(float x, ref float y, float width, float bottom)
+    private static void DrawAbilities(float x, ref float y, float width, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
-        TextLine(x, ref y, width, "ABILITY DEFINITIONS  " + RiftWorldAdminSession.Abilities.Count, Text);
+        TextLine(x, ref y, width, "ABILITY DEFINITIONS  " + live.Abilities.Count, Text);
         Field(x, ref y, width, "Ability code", "rw-ability-code", ref _abilityCode, "e.g. mend");
         CheckRow(x, ref y, width, "Ability enabled", "rw-ability-enabled", ref _abilityEnabled);
         ActionButton(x, ref y, width, "SAVE ABILITY STATE", () => Run(new SetAbilityEnabledOperation(_abilityCode, _abilityEnabled)), RiftWorldAdminSession.CanAdmin, bottom);
@@ -268,7 +336,9 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     private static void DrawPlots(float x, ref float y, float width, float bottom)
     {
         TextLine(x, ref y, width, "SUBSCRIBED PLOT ROWS  " + CountRows("WorldPlotParcel"), Text);
-        Field(x, ref y, width, "Plot ID", "rw-plot-id", ref _plotId, "plot-001");
+        string plotIdInput = _plotId;
+        Field(x, ref y, width, "Plot ID", "rw-plot-id", ref plotIdInput, "plot-001");
+        _plotId = plotIdInput;
         ActionButton(x, ref y, width, "INSPECT PLOT CACHE", () => Run(new InspectPlotOperation(_plotId)), !string.IsNullOrWhiteSpace(_plotId), bottom);
         y += 3;
         Field(x, ref y, width, "Member identity", "rw-plot-member", ref _memberIdentity, "player identity");
@@ -278,25 +348,79 @@ public static class RiftWorldAdminDynamicWorkspaceHud
             RiftWorldAdminSession.CanAdmin || NetClient.Current?.Ready == true, bottom);
     }
 
-    private static void DrawGate(float x, ref float y, float width, float bottom)
+    private static void DrawGate(float x, ref float y, float width, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
-        Field(x, ref y, width, "Plot ID", "rw-gate-plot", ref _gatePlotId, "plot-001");
-        Field(x, ref y, width, "Rule ID", "rw-gate-rule", ref _ruleId, "gate-rule-001");
-        Field(x, ref y, width, "Subject type", "rw-gate-subject", ref _subjectType, "item / level / role");
-        Field(x, ref y, width, "Match value", "rw-gate-match", ref _matchValue, "matching value");
-        Field(x, ref y, width, "Effect", "rw-gate-effect", ref _gateEffect, "allow or deny");
+        if (!string.Equals(_gateLoadedPlotId, _gatePlotId, StringComparison.OrdinalIgnoreCase))
+        {
+            _gateLoadedPlotId = _gatePlotId;
+            RiftWorldAdminLiveRow? monitor = live.FindGateMonitor(_gatePlotId);
+            RiftWorldAdminLiveRow? policy = live.FindGatePolicy(_gatePlotId);
+            _gateMonitorEnabled = monitor?.GetBool("Enabled") ?? false;
+            _gatePolicyEnabled = policy?.GetBool("Enabled") ?? false;
+            _gateAccessMode = policy?.Get("AccessMode", "public") ?? "public";
+            _gateMinimumLevel = policy?.Get("MinimumPlayerLevel", "1") ?? "1";
+            _gateAllowVisitorBuild = policy?.GetBool("AllowVisitorsToBuild") ?? false;
+            _gateAllowVisitorUse = policy?.GetBool("AllowVisitorsToUseStations") ?? false;
+            _gateAllowVisitorStorage = policy?.GetBool("AllowVisitorsToOpenStorage") ?? false;
+        }
+
+        string gatePlotIdInput = _gatePlotId;
+        Field(x, ref y, width, "Shared plot ID", "rw-gate-plot", ref gatePlotIdInput, "plot-001");
+        _gatePlotId = gatePlotIdInput;
+        CheckRow(x, ref y, width, "Legacy Gate Monitor enabled", "rw-gate-monitor-enabled", ref _gateMonitorEnabled);
+        ActionButton(x, ref y, width, "SAVE GATE MONITOR", () => Run(new ConfigureGateMonitorOperation(_gatePlotId, _gateMonitorEnabled)),
+            RiftWorldAdminEditorAccessPolicy.CanManagePlot(_gatePlotId, live, allowManager: false), bottom, requireConfirmation: true);
+
+        CheckRow(x, ref y, width, "Modern Gate access policy enabled", "rw-gate-policy-enabled", ref _gatePolicyEnabled);
+        Field(x, ref y, width, "Access mode", "rw-gate-access-mode", ref _gateAccessMode, "public / members / invite-only / private");
+        Field(x, ref y, width, "Minimum player level", "rw-gate-min-level", ref _gateMinimumLevel, "1-1000");
+        CheckRow(x, ref y, width, "Allow visitor building", "rw-gate-visitor-build", ref _gateAllowVisitorBuild);
+        CheckRow(x, ref y, width, "Allow visitor station use", "rw-gate-visitor-use", ref _gateAllowVisitorUse);
+        CheckRow(x, ref y, width, "Allow visitor storage", "rw-gate-visitor-storage", ref _gateAllowVisitorStorage);
+        bool validLevel = uint.TryParse(_gateMinimumLevel, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsedLevel) && parsedLevel >= 1 && parsedLevel <= 1000;
+        ActionButton(x, ref y, width, "SAVE MODERN ACCESS POLICY", () => Run(new UpdateGateAccessPolicyOperation(
+            _gatePlotId, _gatePolicyEnabled, _gateAccessMode, parsedLevel,
+            _gateAllowVisitorBuild, _gateAllowVisitorUse, _gateAllowVisitorStorage)),
+            RiftWorldAdminEditorAccessPolicy.CanManagePlot(_gatePlotId, live, allowManager: true) && validLevel,
+            bottom, requireConfirmation: true);
+
+        Field(x, ref y, width, "Legacy rule ID", "rw-gate-rule", ref _ruleId, "gate-rule-001");
+        Field(x, ref y, width, "Subject type", "rw-gate-subject", ref _subjectType, "item / rarity / prefab / entity / tag");
+        Field(x, ref y, width, "Match value", "rw-gate-match", ref _matchValue, "identity / item / rarity");
+        Field(x, ref y, width, "Effect", "rw-gate-effect", ref _gateEffect, "allow / deny");
         Field(x, ref y, width, "Message", "rw-gate-message", ref _gateMessage, "Admission message");
         CheckRow(x, ref y, width, "Rule enabled", "rw-gate-enabled", ref _gateRuleEnabled);
-        ActionButton(x, ref y, width, "SAVE GATE RULE", () => Run(new UpsertGateRuleOperation(
+        ActionButton(x, ref y, width, "SAVE LEGACY GATE RULE", () => Run(new UpsertGateRuleOperation(
             _ruleId, _subjectType, _matchValue, _gateEffect, _gateRuleEnabled, _gatePlotId, _gateMessage)),
-            RiftWorldAdminSession.CanAdmin || NetClient.Current?.Ready == true, bottom);
-        TextLine(x, ref y, width, "The server validates plot ownership and gate permissions.", Muted);
+            RiftWorldAdminEditorAccessPolicy.CanManagePlot(_gatePlotId, live, allowManager: false), bottom, requireConfirmation: true);
+        ActionButton(x, ref y, width, "DELETE LEGACY GATE RULE", () => Run(new DeleteGateRuleOperation(_gatePlotId, _ruleId)),
+            RiftWorldAdminEditorAccessPolicy.CanManagePlot(_gatePlotId, live, allowManager: false), bottom, requireConfirmation: true);
+        TextLine(x, ref y, width, "Legacy Monitor accepts allow/deny rules for item, rarity, prefab, entity and tag. These rules are active only while the Monitor is enabled. Modern owner/member/invitation access policy is evaluated separately.", Muted);
     }
 
-    private static void DrawTownEconomy(float x, ref float y, float width, float bottom)
+    private static void DrawTownEconomy(float x, ref float y, float width, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
-        TextLine(x, ref y, width, "AUCTIONS  " + CountRows("WorldPlotTownAuctionListing") + "   NPC BUYERS  " + CountRows("WorldPlotNpcBuyer"), Text);
-        Field(x, ref y, width, "Plot ID", "rw-town-plot", ref _townPlotId, "plot-001");
+        if (!string.Equals(_townAuctionLoadedPlotId, _townPlotId, StringComparison.OrdinalIgnoreCase))
+            _townAuctionLoadedPlotId = _townPlotId;
+
+        RiftWorldAdminLiveRow? selectedPlot = live.FindPlot(_townPlotId);
+        RiftWorldAdminLiveRow? selectedAuction = live.FindLatestAuction(_townPlotId);
+        bool selectedListingStillActive = live.AuctionListings.Any(row =>
+            string.Equals(row.Get("ListingId"), _listingId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(row.Get("PlotId"), _townPlotId, StringComparison.OrdinalIgnoreCase) &&
+            !row.GetBool("IsClosed") && !row.GetBool("WasSettled"));
+        if (!selectedListingStillActive && selectedAuction is not null)
+            _listingId = selectedAuction.Get("ListingId");
+        else if (selectedAuction is null && !selectedListingStillActive)
+            _listingId = string.Empty;
+        TextLine(x, ref y, width, "PLOT OWNER  " + (selectedPlot?.Get("Owner", "unknown") ?? "plot not found") +
+            "   TOWN  " + (live.FindTown(_townPlotId)?.Get("Level", "not initialized") ?? "not initialized"), Text);
+        TextLine(x, ref y, width, "ACTIVE LISTING  " + (selectedAuction?.Get("ListingId", "none") ?? "none") +
+            "   HIGHEST BID  " + (selectedAuction?.Get("HighestBid", selectedAuction?.Get("OpeningBid", "0") ?? "0") ?? "0"), Muted);
+        TextLine(x, ref y, width, "AUCTIONS  " + live.AuctionListings.Count + "   NPC BUYERS  " + live.NpcBuyers.Count, Text);
+        string townPlotIdInput = _townPlotId;
+        Field(x, ref y, width, "Plot ID", "rw-town-plot", ref townPlotIdInput, "plot-001");
+        _townPlotId = townPlotIdInput;
         Field(x, ref y, width, "Listing ID", "rw-town-listing", ref _listingId, "auction listing ID");
         Field(x, ref y, width, "Bid amount", "rw-town-bid", ref _bidAmount, "whole gold amount");
         bool validBid = ulong.TryParse(_bidAmount, NumberStyles.None, CultureInfo.InvariantCulture, out ulong parsedBid) && parsedBid > 0;
@@ -317,9 +441,11 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         ActionButton(x, ref y, width, "PROCESS AUCTION TICK", () => Run(new ProcessTownAuctionTickOperation()), RiftWorldAdminSession.CanAdmin, bottom, requireConfirmation: true);
     }
 
-    private static void DrawDungeons(float x, ref float y, float width, float bottom)
+    private static void DrawDungeons(float x, ref float y, float width, float bottom, RiftWorldAdminLiveStateSnapshot live)
     {
-        Field(x, ref y, width, "Plot ID", "rw-dungeon-plot", ref _dungeonPlotId, "owned plot ID");
+        string dungeonPlotIdInput = _dungeonPlotId;
+        Field(x, ref y, width, "Plot ID", "rw-dungeon-plot", ref dungeonPlotIdInput, "owned plot ID");
+        _dungeonPlotId = dungeonPlotIdInput;
         Field(x, ref y, width, "Dungeon type", "rw-dungeon-type", ref _dungeonType, "standard / boss / raid");
         Field(x, ref y, width, "Difficulty", "rw-dungeon-difficulty", ref _difficulty, "normal / hard / nightmare");
         FloatFieldRow(x, ref y, width, "Max party", "rw-dungeon-party", ref _partySize, 1f, 64f);
@@ -327,7 +453,13 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         ActionButton(x, ref y, width, "SAVE DUNGEON CONFIG", () => Run(new ConfigureWorldPlotDungeonOperation(
             _dungeonPlotId, _dungeonEnabled, _dungeonType, _difficulty, (uint)Math.Clamp((int)MathF.Round(_partySize), 1, 64))),
             RiftWorldAdminSession.CanAdmin || NetClient.Current?.Ready == true, bottom);
-        TextLine(x, ref y, width, "Only the plot owner or a WorldPlot administrator can configure the dungeon.", Muted);
+        ActionButton(x, ref y, width, "REQUEST INSTANCE (GATE CHECK FIRST)",
+            () => Run(new RequestDungeonInstanceOperation(_dungeonPlotId)),
+            RiftWorldAdminEditorAccessPolicy.CanManagePlot(_dungeonPlotId, live, allowManager: false) &&
+                live.FindDungeonConfig(_dungeonPlotId)?.GetBool("Enabled") == true,
+            bottom, requireConfirmation: true);
+        TextLine(x, ref y, width, "Gate policy and existing inventory/key rules must approve before the instance outbox is requested.", Muted);
+        TextLine(x, ref y, width, RiftWorldDungeonAdmissionCoordinator.Status, Warning);
     }
 
     private static void DrawWorld3D(float x, ref float y, float width, float bottom)
@@ -380,10 +512,143 @@ public static class RiftWorldAdminDynamicWorkspaceHud
 
     private static void DrawModules(float x, ref float y, float width, float bottom)
     {
-        Field(x, ref y, width, "Module ID", "rw-module-id", ref _moduleId, "existing module ID");
+        Field(x, ref y, width, "Editor ID", "rw-module-id", ref _moduleId, "known local editor ID");
         CheckRow(x, ref y, width, "Module enabled", "rw-module-enabled", ref _moduleEnabled);
-        ActionButton(x, ref y, width, "SAVE MODULE ENABLED STATE", () => Run(new SetAdminModuleEnabledOperation(_moduleId, _moduleEnabled)), RiftWorldAdminSession.CanAdmin, bottom);
-        TextLine(x, ref y, width, "Built-in modules are managed by the existing server manifest reducers.", Muted);
+        ActionButton(x, ref y, width, "SAVE MODULE ENABLED STATE", () => Run(new SetAdminModuleEnabledOperation(_moduleId, _moduleEnabled)), RiftWorldAdminSession.CanAdmin, bottom, requireConfirmation: true);
+        Field(x, ref y, width, "Config JSON", "rw-module-config", ref _moduleConfigJson, "readOnly / confirmation / refresh / plot / profile");
+        ActionButton(x, ref y, width, "SAVE SUB-EDITOR CONFIG", () => Run(new UpdateAdminEditorConfigOperation(_moduleId, _moduleConfigJson)), RiftWorldAdminSession.CanAdmin, bottom, requireConfirmation: true);
+        TextLine(x, ref y, width, "Allowed keys: readOnly, requireConfirmation, refreshIntervalMs (200-10000), defaultPlotId, permissionProfile (standard/read-only/admin-only). Config can tighten UI access but cannot grant server permissions.", Muted);
+    }
+
+    private static void ApplyDefaultPlotSetting(string editorId, string defaultPlotId)
+    {
+        if (string.IsNullOrWhiteSpace(defaultPlotId)) return;
+        switch (editorId)
+        {
+            case "world-plots": if (_plotId == "plot-001") _plotId = defaultPlotId; break;
+            case "gate": if (_gatePlotId == "plot-001") _gatePlotId = defaultPlotId; break;
+            case "dungeons": if (_dungeonPlotId == "plot-001") _dungeonPlotId = defaultPlotId; break;
+            case "town-economy": if (_townPlotId == "plot-001") _townPlotId = defaultPlotId; break;
+        }
+    }
+
+    private static void DrawLiveStateContext(
+        float x, ref float y, float width, string editorId,
+        RiftWorldAdminLiveStateSnapshot live, RiftWorldAdminEditorCapability capability)
+    {
+        Rl.DrawRectangleRec(new Rectangle(x - 2, y - 2, width + 4, 88), Panel);
+        Rl.DrawRectangleLinesEx(new Rectangle(x - 2, y - 2, width + 4, 88), 1f, Border);
+        string access = !capability.CanRead ? "WAITING FOR SUBSCRIPTION" : capability.CanWrite ? "READ / WRITE" : "READ ONLY";
+        TextLine(x + 4, ref y, width - 8,
+            "LIVE STATE  " + (live.Connected ? "SUBSCRIBED" : "OFFLINE") + "   ACCESS  " + access +
+            "   PROFILE  " + capability.Settings.PermissionProfile,
+            capability.CanWrite ? Good : Warning);
+        TextLine(x + 4, ref y, width - 8, "POLICY  " + capability.Explanation, Muted);
+        if (!capability.CanRead) return;
+
+        switch (editorId)
+        {
+            case "players":
+            {
+                RiftWorldAdminLiveRow? p = live.CurrentPlayer;
+                TextLine(x + 4, ref y, width - 8, p is null
+                    ? "PLAYER  No current PlayerCharacter row is visible."
+                    : "PLAYER  " + p.Get("Name") + "  LV " + p.Get("Level") + "  XP " + p.Get("Experience") +
+                      "  GOLD " + p.Get("Gold") + "  HP " + p.Get("Health") + "/" + p.Get("MaxHealth"), Text);
+                TextLine(x + 4, ref y, width - 8,
+                    "INVENTORY  " + live.InventoryForCurrentPlayer + "   LEARNED ABILITIES  " + live.LearnedAbilitiesForCurrentPlayer,
+                    Muted);
+                break;
+            }
+            case "world-plots":
+            case "gate":
+            case "dungeons":
+            case "town-economy":
+            {
+                string plotId = editorId switch
+                {
+                    "world-plots" => _plotId,
+                    "gate" => _gatePlotId,
+                    "dungeons" => _dungeonPlotId,
+                    _ => _townPlotId
+                };
+                RiftWorldAdminLiveRow? plot = live.FindPlot(plotId);
+                if (plot is null)
+                {
+                    TextLine(x + 4, ref y, width - 8, "PLOT  " + plotId + "  (not present in subscribed parcel rows)", Warning);
+                }
+                else
+                {
+                    TextLine(x + 4, ref y, width - 8,
+                        "PLOT  " + plotId + "   OWNER  " + plot.Get("Owner") + "   OWNED  " + plot.Get("Owned") +
+                        "   REV  " + plot.Get("Revision"), Text);
+                }
+
+                if (editorId == "gate" || editorId == "world-plots" || editorId == "dungeons")
+                {
+                    RiftWorldAdminLiveRow? policy = live.FindGatePolicy(plotId);
+                    RiftWorldAdminLiveRow? monitor = live.FindGateMonitor(plotId);
+                    TextLine(x + 4, ref y, width - 8,
+                        "GATE  " + (policy?.Get("AccessMode", "default") ?? "default") +
+                        "  ENABLED " + (policy?.Get("Enabled", "false") ?? "false") +
+                        "  MONITOR " + (monitor?.Get("Enabled", "false") ?? "false") +
+                        "  RULES " + live.GateRulesFor(plotId).Count +
+                        "  MEMBERS " + live.GateMembersFor(plotId).Count +
+                        "  INVITES " + live.GateInvitationsFor(plotId).Count, Muted);
+                }
+
+                if (editorId == "dungeons")
+                {
+                    RiftWorldAdminLiveRow? config = live.FindDungeonConfig(plotId);
+                    RiftWorldAdminLiveRow? request = live.FindLatestDungeonRequest(plotId);
+                    TextLine(x + 4, ref y, width - 8,
+                        "DUNGEON  " + (config is null ? "NOT CONFIGURED" :
+                            config.Get("DungeonType") + " / " + config.Get("Difficulty") + " / ENABLED=" + config.Get("Enabled")) +
+                        "   REQUEST  " + (request?.Get("Status", "none") ?? "none") +
+                        (request is null ? string.Empty : "  " + request.Get("Error")), Muted);
+                }
+                if (editorId == "town-economy")
+                {
+                    RiftWorldAdminLiveRow? town = live.FindTown(plotId);
+                    RiftWorldAdminLiveRow? auction = live.FindLatestAuction(plotId);
+                    TextLine(x + 4, ref y, width - 8,
+                        "TOWN  " + (town is null ? "NOT INITIALIZED" :
+                            "LV " + town.Get("Level") + "  XP " + town.Get("Experience") +
+                            "  HP " + town.Get("Health") + "/" + town.Get("MaxHealth")) +
+                        "   AUCTION  " + (auction is null ? "none" : auction.Get("ListingId") +
+                            "  BID " + auction.Get("HighestBid", auction.Get("OpeningBid")) +
+                            "  " + (auction.GetBool("IsClosed") ? "CLOSED" : "OPEN")), Muted);
+                }
+                break;
+            }
+            case "multiplayer":
+            case "worldstream":
+                TextLine(x + 4, ref y, width - 8,
+                    "WORLDSTREAM  players=" + live.WorldPlayers.Count + "  entities=" + live.WorldEntities.Count +
+                    "  player-rows=" + live.Players.Count, Text);
+                break;
+            case "activity":
+                TextLine(x + 4, ref y, width - 8,
+                    "RECENT STATE  commands=" + live.WorldCommands.Count + "  MMO events=" + live.MmoEvents.Count +
+                    "  plot audits=" + live.PlotAudits.Count + "  gate audits=" + live.GateAudits.Count, Text);
+                break;
+            case "modules":
+            {
+                RiftWorldAdminLiveRow? module = live.ModuleManifest.FirstOrDefault(row =>
+                    string.Equals(row.Get("ModuleId"), _moduleId, StringComparison.OrdinalIgnoreCase));
+                TextLine(x + 4, ref y, width - 8,
+                    "MODULE  " + _moduleId + "  " + (module is null ? "using local built-in defaults" :
+                        "enabled=" + module.Get("Enabled") + "  config=" + module.Get("ConfigJson", "{}")), Muted);
+                break;
+            }
+            default:
+                TextLine(x + 4, ref y, width - 8,
+                    "SHARED CACHE  players=" + live.Players.Count + " plots=" + live.Plots.Count +
+                    " gate rules=" + live.GateRules.Count + " auctions=" + live.AuctionListings.Count +
+                    " dungeon requests=" + live.DungeonRequests.Count, Muted);
+                break;
+        }
+        y += 6;
     }
 
     private static void Field(float x, ref float y, float width, string label, string id, ref string value, string hint)
@@ -415,6 +680,7 @@ public static class RiftWorldAdminDynamicWorkspaceHud
         float x, ref float y, float width, string label, Action action, bool enabled, float bottom,
         bool requireConfirmation = false)
     {
+        requireConfirmation = requireConfirmation || _editorRequireConfirmation;
         if (y + 26 > bottom) return;
         string buttonLabel = requireConfirmation && _armedConfirmation == label
             ? "CONFIRM  " + label
@@ -451,7 +717,7 @@ public static class RiftWorldAdminDynamicWorkspaceHud
     {
         try
         {
-            object? db = RiftWorldAdminSession.Connection?.Db;
+            object? db = (NetClient.Current?.Conn ?? RiftWorldAdminSession.Connection)?.Db;
             object? table = db?.GetType().GetProperty(accessor)?.GetValue(db);
             if (table is null) return 0;
             var iter = table.GetType().GetMethods().FirstOrDefault(m => m.Name == "Iter" && m.GetParameters().Length == 0);
