@@ -65,6 +65,8 @@ public static class RiftWorldAdminHud
     public static void Draw(World world)
     {
         if (world is null) return;
+        // RIFTWORLD_PLOT_OWNER_MODAL_ADMIN_HUD_GUARD_V1
+        if (global::Game3D.RiftWorldPlotOwnerWorkspace.IsOpen) return;
 
         // In editor mode the new native FloatingPanel editor tool owns the admin window.
         // Avoid drawing a duplicate game HUD over it. The player build still uses this HUD.

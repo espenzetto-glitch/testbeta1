@@ -206,7 +206,7 @@ public sealed class GameUi
         net.Identity.Replace("0x", "").Equals(AdminHex.Replace("0x", ""), StringComparison.OrdinalIgnoreCase);
 
     // ---- widgets ----
-    bool Hit(Rectangle r) => !RiftWorldPlotOwnerStudio.IsOpen && Rl.CheckCollisionPointRec(_m, r);
+    bool Hit(Rectangle r) => !RiftWorldPlotOwnerStudio.IsOpen && !global::Game3D.RiftWorldPlotOwnerWorkspace.IsOpen && Rl.CheckCollisionPointRec(_m, r);
 
     void Panel(Rectangle r, string? title)
     {

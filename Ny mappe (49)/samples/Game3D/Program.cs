@@ -78,6 +78,8 @@ var net = new NetClient();
 var connectionHub = new RiftWorldConnectionHub(net, message => Console.WriteLine(message));
 connectionHub.Connect();
 world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotPhysicalDebuggerOverlay.Draw3D(renderWorld, net, camera);
+// RIFTWORLD_PLOT_OWNER_PHYSICAL_DEBUG_RENDER_HOOK_V1
+world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotGatePhysicalDebugger.Draw3D(renderWorld);
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
 
@@ -127,6 +129,9 @@ void DrawHud(World w)
     global::Game3D.WorldPlotPhysicalDebuggerOverlay.DrawOverlay();
 
     RiftWorldAdminHud.Draw(w);
+    // RIFTWORLD_PLOT_OWNER_WORKSPACE_UI_HOOK_V1
+    global::Game3D.RiftWorldPlotOwnerWorkspace.Draw(net, w);
+    if (global::Game3D.RiftWorldPlotOwnerWorkspace.IsOpen) return;
     if (SharpEngine.Graphics3D.Editor.AdminEditor.Visible) return; // the editor has its own panels
 
     var scenes = SceneManager.BuildScenes;
