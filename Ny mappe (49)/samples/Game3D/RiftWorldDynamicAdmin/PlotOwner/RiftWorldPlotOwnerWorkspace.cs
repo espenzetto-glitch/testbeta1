@@ -19,7 +19,8 @@ namespace Game3D;
 /// </summary>
 public static class RiftWorldPlotOwnerWorkspace
 {
-    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical }
+    // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_V1
+    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors }
 
     private sealed class PlotEditorInstance
     {
@@ -37,6 +38,8 @@ public static class RiftWorldPlotOwnerWorkspace
         public string InviteIdentity = string.Empty;
         public string InviteRole = "visitor";
         public bool InviteInputFocused;
+        // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_STATE_V1
+        public int VisitorPage;
         public bool DungeonEnabled;
         public string DungeonType = "dungeon";
         public string DungeonDifficulty = "normal";
@@ -50,7 +53,7 @@ public static class RiftWorldPlotOwnerWorkspace
     }
 
     private static readonly Dictionary<string, PlotEditorInstance> Instances = new(StringComparer.Ordinal);
-    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG" };
+    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS" }; // RIFTWORLD_LIVE_PLOT_VISITORS_LABEL_V1
     private static readonly string[] AccessModes = { "public", "members", "invite-only", "private" };
     private static readonly string[] Roles = { "visitor", "builder", "manager" };
     private static readonly string[] DungeonTypes = { "dungeon", "raid", "arena", "challenge" };
@@ -246,6 +249,8 @@ public static class RiftWorldPlotOwnerWorkspace
             case Page.Dungeon: DrawDungeon(plot, instance, x, y, width); break;
             case Page.Town: DrawTown(connection, plot, instance, x, y, width); break;
             case Page.Physical: DrawPhysical(plot, instance, x, y, width); break;
+            // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_DISPATCH_V1
+            case Page.Visitors: DrawLiveVisitors(connection, plot, instance, x, y, width); break;
         }
     }
 
@@ -348,6 +353,113 @@ public static class RiftWorldPlotOwnerWorkspace
         TextDim(x, y, "The server checks ownership, Gate policy, invitations, members, rules and inventory. A queued request is not an approval.");
     }
 
+    // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_RENDER_V1
+    private static bool IsLiveVisitorPresence(SpacetimeDB.Timestamp updatedAt, long nowUnixMilliseconds)
+    {
+        long updatedAtMilliseconds = updatedAt.MicrosecondsSinceUnixEpoch / 1_000L;
+        if (updatedAtMilliseconds <= 0) return false;
+        long ageMilliseconds = nowUnixMilliseconds - updatedAtMilliseconds;
+        return ageMilliseconds <= 45_000L && ageMilliseconds >= -5_000L;
+    }
+
+    private static void DrawLiveVisitors(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance,
+        float x, float y, float width)
+    {
+        Heading(x, y, "LIVE VISITORS  /  WORLDSTREAM PRESENCE"); y += 34;
+        long nowMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        long nowMicroseconds = nowMilliseconds * 1_000L;
+
+        // Reuse the existing subscribed WorldStream.WorldPlayer table. This is the
+        // same identity-keyed presence data already consumed by multiplayer rendering.
+        var liveVisitors = connection.Db.@WorldStream.WorldPlayer.Iter()
+            .Where(row => string.Equals(row.Scene, plot.SceneId, StringComparison.OrdinalIgnoreCase))
+            .Where(row => !SameIdentity(row.Identity.ToString(), plot.Owner.ToString()))
+            .Where(row => IsLiveVisitorPresence(row.UpdatedAt, nowMilliseconds))
+            .OrderBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.Identity.ToString(), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var members = connection.Db.WorldPlotGateMember.Iter()
+            .Where(row => row.PlotId == plot.PlotId).ToList();
+        var invitations = connection.Db.WorldPlotGateInvitation.Iter()
+            .Where(row => row.PlotId == plot.PlotId && !row.Revoked && row.ExpiresUnixMicroseconds > nowMicroseconds)
+            .ToList();
+
+        Text(x, y, "PLOT  " + plot.PlotId + "    SCENE  " + plot.SceneId); y += 24;
+        Text(x, y, "PLAYERS INSIDE  " + liveVisitors.Count.ToString(CultureInfo.InvariantCulture)); y += 27;
+        if (liveVisitors.Count == 0)
+        {
+            TextDim(x, y, "No other players currently have fresh WorldStream presence in this plot scene.");
+            y += 30;
+        }
+        else
+        {
+            const int pageSize = 7;
+            int pageCount = Math.Max(1, (liveVisitors.Count + pageSize - 1) / pageSize);
+            instance.VisitorPage = Math.Clamp(instance.VisitorPage, 0, pageCount - 1);
+            int first = instance.VisitorPage * pageSize;
+            int last = Math.Min(liveVisitors.Count, first + pageSize);
+
+            for (int index = first; index < last; index++)
+            {
+                var visitor = liveVisitors[index];
+                string identity = visitor.Identity.ToString();
+                var member = members.FirstOrDefault(row => SameIdentity(row.MemberIdentity, identity));
+                var activeInvitation = invitations.FirstOrDefault(row => SameIdentity(row.TargetIdentity, identity));
+                string role = member is not null && !string.IsNullOrWhiteSpace(member.Role)
+                    ? member.Role.ToLowerInvariant()
+                    : activeInvitation is not null && !string.IsNullOrWhiteSpace(activeInvitation.Role)
+                        ? activeInvitation.Role.ToLowerInvariant()
+                        : "visitor";
+                if (role != "blocked" && activeInvitation is not null &&
+                    string.Equals(activeInvitation.Role, "manager", StringComparison.OrdinalIgnoreCase))
+                    role = "manager";
+
+                string displayName = string.IsNullOrWhiteSpace(visitor.DisplayName) ? "Unknown player" : visitor.DisplayName;
+                Text(x, y + 2, Clip(displayName, 23) + "  Â·  " + Short(identity));
+                TextDim(x, y + 20, "ROLE  " + role.ToUpperInvariant());
+
+                float actionX = x + width - 184;
+                if (string.Equals(role, "blocked", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (ActionButton(new Rectangle(actionX + 82, y + 8, 92, 27), "UNBLOCK", true, false))
+                    {
+                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateRemoveMemberCommand(plot.PlotId, identity));
+                        SetStatus(instance, result.Message);
+                    }
+                }
+                else
+                {
+                    if (member is null && activeInvitation is null &&
+                        ActionButton(new Rectangle(actionX, y + 8, 82, 27), "GRANT", true, false))
+                    {
+                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateSetMemberCommand(plot.PlotId, identity, "visitor"));
+                        SetStatus(instance, result.Message);
+                    }
+                    if (ActionButton(new Rectangle(actionX + 88, y + 8, 86, 27), "BLOCK", true, false))
+                    {
+                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateSetMemberCommand(plot.PlotId, identity, "blocked"));
+                        SetStatus(instance, result.Message);
+                    }
+                }
+                y += 43;
+            }
+
+            if (pageCount > 1)
+            {
+                y += 2;
+                if (ActionButton(new Rectangle(x, y, 92, 27), "PREVIOUS", instance.VisitorPage > 0, false))
+                    instance.VisitorPage--;
+                Text(x + 104, y + 7, "PAGE " + (instance.VisitorPage + 1) + " / " + pageCount);
+                if (ActionButton(new Rectangle(x + width - 92, y, 92, 27), "NEXT", instance.VisitorPage < pageCount - 1, false))
+                    instance.VisitorPage++;
+                y += 33;
+            }
+        }
+
+        TextDim(x, y + 4, "Presence expires after 45 seconds without a fresh WorldStream update."); y += 21;
+        TextDim(x, y + 4, "BLOCK denies future gate admission; it does not teleport a player already inside.");
+    }
     private static void DrawAccess(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance, float x, float y, float width)
     {
         Heading(x, y, "VISITORS, MEMBERS AND INVITATIONS"); y += 36;

@@ -1,0 +1,18 @@
+﻿{
+    "Package":  "RiftWorldPlotVisitorManagement-v3",
+    "Created":  "2026-12-13T23:11:49.4351344+01:00",
+    "RepoRoot":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)",
+    "ServerProject":  "E:\\Ny mappe (65)\\my-spacetime-app\\spacetimedb\\StdbModule.csproj",
+    "Files":  [
+                  {
+                      "Path":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\samples\\Game3D\\RiftWorldDynamicAdmin\\PlotOwner\\RiftWorldPlotOwnerWorkspace.cs",
+                      "HadOriginal":  true,
+                      "BackupPath":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\_RiftWorldPlotVisitorManagementBackups\\20261213-231149-413\\samples\\Game3D\\RiftWorldDynamicAdmin\\PlotOwner\\RiftWorldPlotOwnerWorkspace.cs"
+                  },
+                  {
+                      "Path":  "E:\\Ny mappe (65)\\my-spacetime-app\\spacetimedb\\WorldPlotGatePermissions.Module.partial.cs",
+                      "HadOriginal":  true,
+                      "BackupPath":  "E:\\mmorpggo\\testbeta1\\Ny mappe (49)\\_RiftWorldPlotVisitorManagementBackups\\20261213-231149-413\\_external\\E\\Ny mappe (65)\\my-spacetime-app\\spacetimedb\\WorldPlotGatePermissions.Module.partial.cs"
+                  }
+              ]
+}
