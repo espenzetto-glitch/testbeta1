@@ -1,6 +1,6 @@
 ﻿SharpEngine log report
 ======================
-Created : 2026-12-13 20:28:24
+Created : 2026-12-14 00:22:25
 Scene   : NewScene1
 Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
 System  : .NET 11.0.0, Microsoft Windows 10.0.26300
@@ -45,22 +45,23 @@ COMPILE PROBLEMS (latest build)
 
 LOG (oldest first)
 ------------------
-[20:28:19] WARNING compiler: PlayerController.cs(15,48)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[20:28:19] WARNING compiler: PlayerController.cs(16,30)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[20:28:19] WARNING compiler: PlayerController.cs(37,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-[20:28:19] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
-[20:28:19] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
-[20:28:19] WARNING compiler: RiftWorldAdminEditorTool.cs(263,13)  CS8602: Dereference of a possibly null reference.
-[20:28:19] WARNING compiler: RiftWorldAdminEditorTool.cs(268,13)  CS8602: Dereference of a possibly null reference.
-[20:28:19] info    compiler: Compiled 11 file(s) in 659 ms: LocalPlayerBETAMesh, PlayerController, RiftWorldAdminComponent, WorldStreamEntityLink, test
-[20:28:21] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
-      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 120
-      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 80
+[00:22:18] WARNING compiler: PlayerController.cs(15,48)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[00:22:18] WARNING compiler: PlayerController.cs(16,30)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[00:22:18] WARNING compiler: PlayerController.cs(37,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[00:22:18] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
+[00:22:18] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
+[00:22:18] WARNING compiler: RiftWorldAdminEditorTool.cs(263,13)  CS8602: Dereference of a possibly null reference.
+[00:22:18] WARNING compiler: RiftWorldAdminEditorTool.cs(268,13)  CS8602: Dereference of a possibly null reference.
+[00:22:18] info    compiler: Compiled 11 file(s) in 1080 ms: LocalPlayerBETAMesh, PlayerController, RiftWorldAdminComponent, WorldStreamEntityLink, test
+[00:22:19] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 123
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 83
       at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
       at SharpEngine.Graphics3D.App3D.<>c__DisplayClass0_0.<Run>b__3() in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 58
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
-[20:28:24] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
-      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 119
-      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 80
+[00:22:25] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 122
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 83
       at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
+      at SharpEngine.Graphics3D.App3D.<>c__DisplayClass0_0.<Run>b__3() in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 58
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
