@@ -65,6 +65,10 @@ public sealed record WorldPlotGateRemoveMemberCommand(string PlotId, string Memb
 public sealed record WorldPlotGateCreateInvitationCommand(string PlotId, string InvitationId, string TargetIdentity, uint DurationMinutes, string Role);
 public sealed record WorldPlotGateRevokeInvitationCommand(string PlotId, string InvitationId);
 public sealed record WorldPlotGatePolicyAdmissionCommand(string PlotId, string RequestId);
+// RIFTWORLD_PLOT_PRESENCE_COMMANDS_V1
+public sealed record WorldPlotGatePresenceHeartbeatCommand();
+public sealed record WorldPlotGateBlockPlayerCommand(string PlotId, string PlayerIdentity, string Reason);
+public sealed record WorldPlotGateUnblockPlayerCommand(string PlotId, string PlayerIdentity);
 public sealed record World3DSceneBeginUploadCommand(string SessionId, string SceneId, string PlotId, uint ChunkCount);
 public sealed record World3DSceneUploadChunkCommand(string SessionId, uint ChunkIndex, string Payload);
 public sealed record World3DSceneCommitUploadCommand(string SessionId);
@@ -115,6 +119,10 @@ public union RiftWorldCommand(
     WorldPlotGateCreateInvitationCommand,
     WorldPlotGateRevokeInvitationCommand,
     WorldPlotGatePolicyAdmissionCommand,
+    // RIFTWORLD_PLOT_PRESENCE_UNION_V1
+    WorldPlotGatePresenceHeartbeatCommand,
+    WorldPlotGateBlockPlayerCommand,
+    WorldPlotGateUnblockPlayerCommand,
     World3DSceneBeginUploadCommand,
     World3DSceneUploadChunkCommand,
     World3DSceneCommitUploadCommand,
@@ -239,6 +247,13 @@ public static class RiftWorldCommandBus
                     InvokeGeneratedReducer(conn, "OwnerRevokeWorldPlotGateInvitation", c.PlotId, c.InvitationId)),
                 WorldPlotGatePolicyAdmissionCommand c => WithPlayer("WorldPlot.Gate.PolicyAdmission", conn =>
                     InvokeGeneratedReducer(conn, "RequestWorldPlotGateAdmission", c.PlotId, c.RequestId)),
+                // RIFTWORLD_PLOT_PRESENCE_ROUTES_V1
+                WorldPlotGatePresenceHeartbeatCommand => WithPlayer("WorldPlot.Gate.PresenceHeartbeat", conn =>
+                    InvokeGeneratedReducer(conn, "RefreshMyWorldPlotGatePresence")),
+                WorldPlotGateBlockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.BlockPlayer", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerBlockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity, c.Reason)),
+                WorldPlotGateUnblockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UnblockPlayer", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerUnblockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity)),
                 World3DSceneBeginUploadCommand c => WithPlayerOrAdmin("World3D.Scene.BeginUpload", conn =>
                     InvokeGeneratedReducer(conn, "BeginWorld3DSceneSave", c.SessionId, c.SceneId, c.PlotId, c.ChunkCount)),
                 World3DSceneUploadChunkCommand c => WithPlayerOrAdmin("World3D.Scene.UploadChunk", conn =>

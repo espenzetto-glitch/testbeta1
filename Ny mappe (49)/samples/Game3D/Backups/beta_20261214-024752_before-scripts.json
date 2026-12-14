@@ -1,0 +1,1433 @@
+{
+  "version": 1,
+  "settings": {
+    "sunDirection": [
+      -0.4267896,
+      -0.8535792,
+      -0.29875273
+    ],
+    "sunColor": [
+      255,
+      244,
+      222,
+      255
+    ],
+    "sunIntensity": 1,
+    "ambient": 0.28,
+    "skyTop": [
+      70,
+      120,
+      200,
+      255
+    ],
+    "skyBottom": [
+      190,
+      215,
+      240,
+      255
+    ],
+    "showGrid": true,
+    "showAxes": true,
+    "sizeX": 60,
+    "sizeZ": 60,
+    "showBounds": true,
+    "clampCamera": true
+  },
+  "objects": [
+    {
+      "name": "Main Camera",
+      "active": true,
+      "position": [
+        0,
+        3.8660057,
+        1.2869391
+      ],
+      "rotation": [
+        -22.278416,
+        -0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "CameraComponent",
+          "properties": {
+            "Enabled": true,
+            "FieldOfView": 65
+          }
+        },
+        {
+          "type": "FlyCamera",
+          "properties": {
+            "Enabled": false,
+            "Speed": 6,
+            "FastMultiplier": 3,
+            "Sensitivity": 0.12
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ground",
+      "active": true,
+      "position": [
+        -1.0075226,
+        0,
+        6.663992
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        60,
+        1,
+        60
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Ground",
+            "Tint": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0,
+            "Shininess": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "Local Player - BETA",
+      "active": true,
+      "position": [
+        -369792,
+        0.9,
+        55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2004be0c401996b3c52be6662c4a7b63384245054bbd424b0cf8075735645b1",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "Local Player - BETA",
+      "active": true,
+      "position": [
+        -369792,
+        0.9,
+        55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2004be0c401996b3c52be6662c4a7b63384245054bbd424b0cf8075735645b1",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "GameObject",
+      "active": true,
+      "position": [
+        6,
+        4,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "ScenePortal",
+          "properties": {
+            "Enabled": true,
+            "TargetScene": "",
+            "Mode": "Load",
+            "Radius": 2.5,
+            "RequireInteract": true,
+            "InteractKey": "E",
+            "Prompt": "",
+            "ShowDebug": true,
+            "GatePlotId": "",
+            "AnimateGateOnApproval": true,
+            "OpenAnimationSeconds": 0.45,
+            "OpenScaleY": 0.16
+          }
+        }
+      ]
+    },
+    {
+      "name": "GameObject",
+      "active": true,
+      "position": [
+        6,
+        4,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": []
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": false,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "Local Player - tes",
+      "active": true,
+      "position": [
+        -35,
+        0.9,
+        130
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": false,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "Local Player - tes",
+      "active": true,
+      "position": [
+        -35,
+        0.9,
+        130
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Local Player - tes",
+      "active": true,
+      "position": [
+        -35,
+        0.9,
+        130
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6,
+        1.8,
+        0.6
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              155,
+              245,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Player",
+      "active": true,
+      "position": [
+        0,
+        0.9,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        1.8,
+        0.7
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cylinder",
+            "Tint": [
+              70,
+              140,
+              255,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.25,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "PlayerController",
+          "properties": {
+            "Enabled": true,
+            "MoveSpeed": 4.5,
+            "SprintMultiplier": 1.7,
+            "JumpSpeed": 5.5,
+            "Gravity": 18,
+            "CameraDistance": 5.5,
+            "CameraLift": 0.65,
+            "CameraFocusHeight": 0.8,
+            "CameraSmoothing": 14,
+            "CameraSensitivity": 0.14,
+            "CameraPitch": 16,
+            "FieldOfView": 65,
+            "CameraName": "Player Camera",
+            "InteractionRange": 4,
+            "Kingdom": "Northfire"
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "LoadedFromDatabase": false
+          }
+        },
+        {
+          "type": "WorldStreamEntityLink",
+          "properties": {
+            "Enabled": true,
+            "EntityId": "player-c2002f0e1ef63349abf36a308e0acf144c34ceeda0ab2b4fc5f057e096da3c9f",
+            "Scene": "beta",
+            "Kind": "player",
+            "Archetype": "Cylinder",
+            "ChunkX": 2,
+            "ChunkY": 0,
+            "OwnerIdentity": "C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F",
+            "IsLocalPlayer": true,
+            "LoadedFromDatabase": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": false,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 5,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": true,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": false,
+            "RespawnEnabled": true,
+            "AbilityDamageMultiplierPercent": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterIdText": "0",
+            "PlayerName": "Player",
+            "ClassName": "Mage",
+            "ApplyWorldRulesRequest": false,
+            "ToggleBossSpawningRequest": false,
+            "ToggleRespawnWavesRequest": false,
+            "SpawnExtraWaveRequest": false,
+            "SetAbilityEnabledRequest": false,
+            "ToggleAbilityRequest": false,
+            "LearnAbilityRequest": false,
+            "CastAbilityRequest": false,
+            "PrintDashboardRequest": false,
+            "EnterWorldRequest": false
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    },
+    {
+      "name": "RiftWorld Admin",
+      "active": false,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "RiftWorldAdminComponent",
+          "properties": {
+            "Enabled": true,
+            "WaveSpawnCount": 3,
+            "BossesEnabled": false,
+            "RespawnEnabled": true,
+            "AbilityDamage": 100,
+            "AbilityCode": "mend",
+            "AbilityEnabled": true,
+            "MonsterId": "0"
+          }
+        }
+      ],
+      "folder": "Systems/Administration"
+    }
+  ]
+}

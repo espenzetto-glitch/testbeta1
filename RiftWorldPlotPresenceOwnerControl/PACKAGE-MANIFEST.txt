@@ -1,0 +1,21 @@
+RiftWorldPlotPresenceOwnerControl
+
+Prepared for:
+  Repository: espenzetto-glitch/testbeta1
+  Branch: beta1a
+
+Contents:
+  Install-RiftWorldPlotPresenceOwnerControl.ps1
+  Install/Install-RiftWorldPlotPresenceOwnerControl.ps1
+  Server/WorldPlotGatePresence.Module.partial.cs
+  README.md
+
+Adds:
+  - Server-tracked WorldPlotGateOccupant presence table
+  - WorldPlotGateBlock table and owner/manager block/unblock reducers
+  - Heartbeat route through the existing NetClient / RiftWorldCommandBus
+  - Live occupant list in the existing World Plot Access & Roles UI
+
+The installer is additive, uses exact source anchors, makes timestamped backups,
+refuses ambiguous patches, and does not publish a database or regenerate bindings.
+Run with -DryRun before applying.

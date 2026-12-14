@@ -1,0 +1,249 @@
+﻿SharpEngine log report
+======================
+Created : 2026-12-14 02:45:14
+Scene   : beta
+Project : E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+System  : .NET 11.0.0, Microsoft Windows 10.0.26300
+Summary : 2 error(s), 7 warning(s), 531 message(s)
+
+COMPILE PROBLEMS (latest build)
+-------------------------------
+1. WARNING CS8632   PlayerController.cs  line 15, column 48
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      15 |     private static SharpEngine.Graphics3D.World? _claimedLocalPlayerWorld;
+                                                          ^
+
+2. WARNING CS8632   PlayerController.cs  line 16, column 30
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      16 |     private static GameObject? _claimedLocalPlayerObject;
+                                        ^
+
+3. WARNING CS8632   PlayerController.cs  line 37, column 23
+   The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+      37 |     private GameObject? _camera;
+                                 ^
+
+4. WARNING CS0162   _1.cs  line 190, column 31
+   Unreachable code detected
+     190 |                     if (Is2D) dy = fx.DirB * step;
+                                         ^
+
+5. WARNING CS0162   _1.cs  line 212, column 27
+   Unreachable code detected
+     212 |                 if (Is2D) obj.Transform.Rotate(new Vector3(0f, 0f, spin));
+                                     ^
+
+6. WARNING CS8602   RiftWorldAdminEditorTool.cs  line 263, column 13
+   Dereference of a possibly null reference.
+     263 |             _panel.Locked = _lockWindow;
+                       ^
+
+7. WARNING CS8602   RiftWorldAdminEditorTool.cs  line 268, column 13
+   Dereference of a possibly null reference.
+     268 |             _panel.Locked = _lockWindow;
+                       ^
+
+LOG (oldest first)
+------------------
+[02:45:07] WARNING compiler: PlayerController.cs(15,48)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[02:45:07] WARNING compiler: PlayerController.cs(16,30)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[02:45:07] WARNING compiler: PlayerController.cs(37,23)  CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
+[02:45:07] WARNING compiler: _1.cs(190,31)  CS0162: Unreachable code detected
+[02:45:07] WARNING compiler: _1.cs(212,27)  CS0162: Unreachable code detected
+[02:45:07] WARNING compiler: RiftWorldAdminEditorTool.cs(263,13)  CS8602: Dereference of a possibly null reference.
+[02:45:07] WARNING compiler: RiftWorldAdminEditorTool.cs(268,13)  CS8602: Dereference of a possibly null reference.
+[02:45:07] info    compiler: Compiled 11 file(s) in 652 ms: LocalPlayerBETAMesh, PlayerController, RiftWorldAdminComponent, WorldStreamEntityLink, test
+[02:45:07] info    editor: Editor started. Script output, compiler results and errors appear here (Code window > Log).
+[02:45:07] info    RIFTWORLD CONNECTED: [RIFTWORLD CONNECTED] Identity: C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F
+[02:45:07] info    RIFTWORLD ADMIN: [RIFTWORLD ADMIN] Attached to the existing NetClient connection. No second socket created.
+[02:45:07] info    DISKSHAPE: [DISKSHAPE] CRUD bridge attached to the existing Game3D SpacetimeDB connection.
+[02:45:07] info    DISKSHAPE: [DISKSHAPE] Existing DiskShape rows and append-only reducers are preserved.
+[02:45:07] info    DISKSHAPE: [DISKSHAPE] JSON root: C:\Users\Espenj\AppData\Local\RiftWorld\DiskShapeJson
+[02:45:07] info    CONNECTION HUB: [CONNECTION HUB] DiskShape attached: C:\Users\Espenj\AppData\Local\RiftWorld\DiskShapeJson
+[02:45:07] info    CONNECTION HUB: [CONNECTION HUB] Player, Admin Studio, WorldPlots and service integrations share identity C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F.
+[02:45:07] info    console: RiftWorld admin callbacks attached to the existing client connection.
+[02:45:07] info    console: RiftWorld admin runtime is ready.
+[02:45:07] info    RIFTWORLD READY: [RIFTWORLD READY] Subscription applied; multiplayer session is ready.
+[02:45:07] info    CONNECTION HUB: [CONNECTION HUB] Shared SpacetimeDB table cache is ready.
+[02:45:07] info    ABILITY +: [ABILITY +] arc_bolt - Arc Bolt, power=45, enabled=True
+[02:45:07] info    ABILITY +: [ABILITY +] frost_nova - Frost Nova, power=32, enabled=True
+[02:45:07] info    ABILITY +: [ABILITY +] meteor - Meteor, power=100, enabled=True
+[02:45:07] info    ABILITY +: [ABILITY +] mend - Mend, power=25, enabled=True
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C200A9BBA80FBA666DEE3B218B537D1E7F175659542FB3064D791767A0349EBD, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C20099D7F36469250FC05F0AA17811067A6B51EDD8719FE1DA35676751F3C3B5, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C2004BE0C401996B3C52BE6662C4A7B63384245054BBD424B0CF8075735645B1, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] frost_nova by C2004BE0C401996B3C52BE6662C4A7B63384245054BBD424B0CF8075735645B1, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C2004BE0C401996B3C52BE6662C4A7B63384245054BBD424B0CF8075735645B1, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C2000BDB42ADFB973301A1746134F74BF6BA9BB48958F9A861A493440D013943, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C2000BDB42ADFB973301A1746134F74BF6BA9BB48958F9A861A493440D013943, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C20096FAB6E28EC7548660C5E662C071D025EC1AA5880DD0658C4733C1C28771, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C20096FAB6E28EC7548660C5E662C071D025EC1AA5880DD0658C4733C1C28771, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C200AB4EC2DA45F702EC06DD04AE5BBE03DBC3D9532DA7B34C7366CD294FADDC, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C200AB4EC2DA45F702EC06DD04AE5BBE03DBC3D9532DA7B34C7366CD294FADDC, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] arc_bolt by C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] meteor by C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] frost_nova by C200D81E7A74BF8ABA76F08602994A40544C445419729FA93044E4E9805A856B, rank=1
+[02:45:07] info    ABILITY LEARNED: [ABILITY LEARNED] mend by C200D81E7A74BF8ABA76F08602994A40544C445419729FA93044E4E9805A856B, rank=1
+[02:45:07] info    ADMIN SETTINGS +: [ADMIN SETTINGS +] waves=3, bosses=False, respawn=True, ability damage=100%
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Mesterrex learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.   (x13)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Espen learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Espenj learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: BETA learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x13)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: BETA learned Frost Nova.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Frost Nova dealt 32 damage.   (x6)
+[02:45:07] info    ADMIN LOG: [ADMIN LOG] Dropped 23 messages because the log queue was full.
+[02:45:07] info    DISKSHAPE: [DISKSHAPE] Existing database connection is available; synchronizing JSON files.
+[02:45:07] info    DISKSHAPE CACHE: [DISKSHAPE CACHE] 6 row(s) in the subscribed DiskShape table.
+[02:45:07] info    WORLD PLAYER: [WORLD PLAYER] Session changed; rejoining world presence.
+[02:45:07] info    WORLD PLAYER: [WORLD PLAYER] Join requested: tes | scene=beta | chunk=(2,0) | identity=C2002F0E1EF63349ABF36A308E0ACF144C34CEEDA0AB2B4FC5F057E096DA3C9F
+[02:45:07] info    WORLD PLAYER: [WORLD PLAYER] Visible remote players: 0
+[02:45:07] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 123
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 83
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
+      at SharpEngine.Graphics3D.App3D.<>c__DisplayClass0_0.<Run>b__3() in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 58
+      at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Frost Nova dealt 32 damage.   (x3)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Frost Nova dealt 32 damage.   (x6)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: BETA learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x101)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: test learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: test learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Hero617 learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Hero617 learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x12)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Espenj-ws-test learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: Espenj-ws-test learned Mend.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=False, respawn=True.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x10)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] extra_wave_spawned: Admin spawned 3 monsters in Demo Rift 2.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=False, respawn=False.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=False, respawn=True.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.   (x5)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x15)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=False, respawn=True.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x11)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 35 health.   (x3)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] extra_wave_spawned: Admin spawned 3 monsters in Demo Rift 2.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 35 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 35 health.   (x9)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_toggled: Meteor enabled=True.   (x2)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=True, respawn=True.   (x3)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] world_rules_changed: Wave size 3, bosses=False, respawn=True.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] extra_wave_spawned: Admin spawned 3 monsters in Demo Rift 3.   (x2)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x7)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: tes learned Arc Bolt.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:07] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x5)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x8)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x6)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x8)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x7)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x3)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x5)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x5)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x4)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Mend restored 0 health.   (x2)
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_used: Arc Bolt dealt 45 damage.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_learned: tes learned Meteor.
+[02:45:08] info    ADMIN EVENT: [ADMIN EVENT] ability_healed: Meteor restored 0 health.   (x14)
+[02:45:12] ERROR   error: onGui: NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 122
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 83
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 141
+      at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81

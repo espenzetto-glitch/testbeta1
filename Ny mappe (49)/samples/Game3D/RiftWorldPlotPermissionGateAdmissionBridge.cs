@@ -37,6 +37,8 @@ public sealed class RiftWorldPlotPermissionGateAdmissionBridge : IDisposable
     private readonly Dictionary<string, PendingAdmission> _pendingByPlot = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PendingAdmission> _pendingByRequest = new(StringComparer.Ordinal);
     private bool _disposed;
+    // RIFTWORLD_PLOT_PRESENCE_HEARTBEAT_STATE_V1
+    private long _lastPresenceHeartbeatAt;
 
     public RiftWorldPlotPermissionGateAdmissionBridge(NetClient client, Action<string>? logger = null)
     {
@@ -106,6 +108,16 @@ public sealed class RiftWorldPlotPermissionGateAdmissionBridge : IDisposable
     public void Tick()
     {
         if (_disposed) return;
+
+        // RIFTWORLD_PLOT_PRESENCE_HEARTBEAT_TICK_V1
+        if (_client.Ready && _client.Conn is not null &&
+            Environment.TickCount64 - _lastPresenceHeartbeatAt >= 2500)
+        {
+            _lastPresenceHeartbeatAt = Environment.TickCount64;
+            RiftWorldCommandResult heartbeat = RiftWorldCommandBus.Dispatch(new WorldPlotGatePresenceHeartbeatCommand());
+            if (!heartbeat.Accepted)
+                _log("[PLOT PRESENCE] Heartbeat could not be queued: " + heartbeat.Message);
+        }
 
         while (_client.TryDequeueWorldPlotGateEntryResult(out WorldPlotGateEntryResult legacy))
         {

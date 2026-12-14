@@ -152,7 +152,67 @@ public static class WorldPlotGatePermissionAdmin
         foreach (object item in audit)
             ui.Dim(ReadString(item, "Action") + "  /  " + (ReadBool(item, "Allowed") ? "ALLOWED" : "DENIED") + "  /  " + ReadString(item, "ActorIdentity") + "  /  " + ReadString(item, "Message"));
 
-        ui.Dim(_status);
+        // RIFTWORLD_PLOT_PRESENCE_OWNER_PANEL_V1
+        ui.Separator();
+        ui.Heading("PLAYERS CURRENTLY INSIDE  /  " + plot.PlotId);
+        long presenceNow = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000L;
+        List<object> occupants = ReadRows(connection, "WorldPlotGateOccupant")
+            .Where(row => ReadString(row, "PlotId") == plot.PlotId &&
+                          presenceNow - ReadLong(row, "LastSeenUnixMicroseconds") <= 12L * 1000L * 1000L)
+            .OrderBy(row => ReadString(row, "DisplayName"), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        List<object> blocked = ReadRows(connection, "WorldPlotGateBlock")
+            .Where(row => ReadString(row, "PlotId") == plot.PlotId)
+            .ToList();
+
+        ui.Label("LIVE OCCUPANTS  " + occupants.Count);
+        if (occupants.Count == 0)
+            ui.Dim("No players are currently reported inside this plot. Presence updates every few seconds.");
+
+        foreach (object occupant in occupants.Take(30))
+        {
+            string occupantIdentity = ReadString(occupant, "PlayerIdentity");
+            string occupantName = ReadString(occupant, "DisplayName", "Player");
+            bool isBlocked = blocked.Any(row => string.Equals(
+                ReadString(row, "PlayerIdentity"), occupantIdentity, StringComparison.OrdinalIgnoreCase));
+            string position = "XYZ " + ReadString(occupant, "X", "0") + ", " +
+                ReadString(occupant, "Y", "0") + ", " + ReadString(occupant, "Z", "0");
+            ui.Label(occupantName + "  |  " +
+                (occupantIdentity.Length <= 14 ? occupantIdentity : occupantIdentity.Substring(0, 7) + "..." + occupantIdentity.Substring(occupantIdentity.Length - 4)) +
+                "  |  " + position + (isBlocked ? "  |  BLOCKED" : ""));
+            bool isPlotOwnerIdentity = string.Equals(plot.Owner.ToString(), occupantIdentity, StringComparison.OrdinalIgnoreCase);
+            if (isPlotOwnerIdentity)
+            {
+                ui.Dim("This player is the plot owner and cannot be blocked from their own plot.");
+            }
+            else if (isBlocked)
+            {
+                if (ui.Button("UNBLOCK " + occupantName))
+                    SetStatus(RiftWorldCommandBus.Dispatch(new WorldPlotGateUnblockPlayerCommand(plot.PlotId, occupantIdentity)));
+            }
+            else
+            {
+                if (ui.Button("BLOCK FUTURE ENTRY  /  " + occupantName))
+                    SetStatus(RiftWorldCommandBus.Dispatch(new WorldPlotGateBlockPlayerCommand(
+                        plot.PlotId, occupantIdentity, "Blocked by the plot owner or manager.")));
+            }
+        }
+        if (occupants.Count > 30) ui.Dim("Showing 30 of " + occupants.Count + " current occupants.");
+
+        List<object> plotBlocks = blocked
+            .OrderBy(row => ReadString(row, "PlayerIdentity"), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        ui.Label("BLOCKED PLAYERS  " + plotBlocks.Count);
+        foreach (object block in plotBlocks.Take(20))
+        {
+            string blockedIdentity = ReadString(block, "PlayerIdentity");
+            ui.Dim(blockedIdentity + "  /  " + ReadString(block, "Reason"));
+            if (ui.Button("UNBLOCK IDENTITY  " +
+                (blockedIdentity.Length <= 14 ? blockedIdentity : blockedIdentity.Substring(0, 7) + "..." + blockedIdentity.Substring(blockedIdentity.Length - 4))) )
+                SetStatus(RiftWorldCommandBus.Dispatch(new WorldPlotGateUnblockPlayerCommand(plot.PlotId, blockedIdentity)));
+        }
+        ui.Dim("Blocking prevents future admission. It does not teleport or instantly eject a player already inside.");
+        ui.Dim("WorldStream position is replicated by the existing player movement flow; precise anti-cheat enforcement depends on the server's movement validation.");        ui.Dim(_status);
         ui.Dim("Friends-only and guild-only modes need a social/guild membership source. This release supports public, members, invite-only and private modes.");
         ui.Dim("Visitor action toggles are policy values. Existing server-side build/use/storage reducers must call RequireWorldPlotGatePermission(ctx, plotId, action) before changing state.");
     }
