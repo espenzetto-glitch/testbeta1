@@ -1,4 +1,4 @@
-// Standalone 3D client with RiftWorld, SpacetimeDB and in-game administration integrations.
+﻿// Standalone 3D client with RiftWorld, SpacetimeDB and in-game administration integrations.
 //   dotnet run --project samples\Game3D
 // Run from the editor: Build Settings... > Build And Run produces a stand-alone player of this game.
 using Game3D;
@@ -82,6 +82,8 @@ world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotPhysicalDebug
 world.Render3D += (renderWorld, camera) => global::Game3D.WorldPlotGatePhysicalDebugger.Draw3D(renderWorld);
 var ui = new GameUi();
 var worldStream = new WorldStreamMultiplayerBridge();
+// RIFTWORLD_GAME3D_FULL_PLAYER_AI_BOTS_PROGRAM_V1
+var riftWorldAiBotRuntime = new RiftWorldAiBotRuntime();
 // RIFTWORLD_3D_MOVEMENT_SYNC_HOOK_V1
 float riftWorldMovementOffsetX = 0f;
 float riftWorldMovementOffsetY = 0f;
@@ -132,6 +134,7 @@ void DrawHud(World w)
         WorldPlotsGame3DIntegration.TickPlayerWorld(w, net.Conn, SceneManager.CurrentName); // RIFTWORLD_TOWN_ECONOMY_PLAYER_WORLD_TICK_V1
 
     ui.Frame(net);
+    riftWorldAiBotRuntime.Tick(w, net, SceneManager.CurrentName); // RIFTWORLD_GAME3D_FULL_PLAYER_AI_BOTS_PROGRAM_V1
     SyncRiftWorld3DMovement();
     global::Game3D.WorldPlotMultiplayerProbe.Draw(net);
     global::Game3D.WorldPlotPhysicalDebuggerOverlay.DrawOverlay();
@@ -234,5 +237,6 @@ void SyncRiftWorld3DMovement()
         Console.Error.WriteLine("[RIFTWORLD 3D MOVEMENT SYNC] MoveTo failed: " + ex.GetBaseException().Message);
     }
 }
+
 
 

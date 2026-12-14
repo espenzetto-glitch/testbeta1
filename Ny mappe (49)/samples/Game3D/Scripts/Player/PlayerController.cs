@@ -1,4 +1,4 @@
-/// <summary>
+﻿/// <summary>
 /// Third-person player controller for SharpEngine.
 /// Uses the project's C# 15 Interaction union declared in Scripts/World/_1.cs.
 /// Camera is a separate GameObject because SharpEngine does not currently
@@ -9,6 +9,11 @@ public sealed class PlayerController : Component
     // RIFTWORLD_3D_MOVEMENT_SYNC_STATE_V1
     public static Vector3 RiftWorldNetworkPosition { get; private set; }
     public static bool RiftWorldInputEnabled { get; set; } = true;
+    // RIFTWORLD_GAME3D_AI_BOT_CONTROL_V1
+    public static bool RiftWorldAiEnabled { get; set; }
+    public static bool RiftWorldAiTargetActive { get; set; }
+    public static float RiftWorldAiTargetX { get; set; }
+    public static float RiftWorldAiTargetZ { get; set; }
 
     // WORLDSTREAM_SINGLE_LOCAL_PLAYER_GUARD: all merged scenes share one World.
     private static readonly object LocalPlayerClaimGate = new();
@@ -63,6 +68,9 @@ public sealed class PlayerController : Component
 
     private static int SharedSpawnProfileSlot()
     {
+        string explicitSlotText = Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN_SLOT") ?? string.Empty;
+        if (int.TryParse(explicitSlotText, out int explicitSlot) && explicitSlot >= 0)
+            return explicitSlot % 32;
         string profile = Environment.GetEnvironmentVariable("RIFTWORLD_PROFILE") ?? "default";
         int slot = 0;
         foreach (char character in profile)
@@ -137,7 +145,14 @@ public sealed class PlayerController : Component
         var right = new Vector3(MathF.Cos(radians), 0f, MathF.Sin(radians));
         var movement = Vector3.Zero;
 
-        if (RiftWorldInputEnabled)
+        // RIFTWORLD_GAME3D_AI_BOT_CONTROL_V1: AI steering has priority only for explicitly launched bot clients.
+        if (RiftWorldInputEnabled && RiftWorldAiEnabled && RiftWorldAiTargetActive)
+        {
+            var aiDelta = new Vector3(RiftWorldAiTargetX - Transform.Position.X, 0f, RiftWorldAiTargetZ - Transform.Position.Z);
+            if (aiDelta.LengthSquared() > 0.01f)
+                movement = Vector3.Normalize(aiDelta);
+        }
+        else if (RiftWorldInputEnabled)
         {
             if (Platform.Input.IsKeyDown(KeyboardKey.W)) movement += forward;
             if (Platform.Input.IsKeyDown(KeyboardKey.S)) movement -= forward;
@@ -324,3 +339,4 @@ public sealed class PlayerController : Component
         return false;
     }
 }
+

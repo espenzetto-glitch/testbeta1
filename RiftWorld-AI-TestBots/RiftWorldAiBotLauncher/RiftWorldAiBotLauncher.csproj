@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SpacetimeDB.ClientSDK" Version="2.17.0" />
+    <PackageReference Include="SpacetimeDB.BSATN.Runtime" Version="2.17.0" />
+  </ItemGroup>
+
+  <!-- Compile the currently generated Game3D bindings without referencing or modifying Game3D. -->
+  <ItemGroup>
+    <Compile Include="..\..\Ny mappe (49)\samples\Game3D\WorldStreamCSharpBindings\**\*.cs"
+             Exclude="..\..\Ny mappe (49)\samples\Game3D\WorldStreamCSharpBindings\**\bin\**;..\..\Ny mappe (49)\samples\Game3D\WorldStreamCSharpBindings\**\obj\**"
+             Link="Bindings\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

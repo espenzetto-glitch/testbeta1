@@ -1,0 +1,62 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v11.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v11.0": {
+      "RiftWorldAiBotLauncher/1.0.0": {
+        "dependencies": {
+          "SpacetimeDB.BSATN.Runtime": "2.17.0",
+          "SpacetimeDB.ClientSDK": "2.17.0"
+        },
+        "runtime": {
+          "RiftWorldAiBotLauncher.dll": {}
+        }
+      },
+      "SpacetimeDB.BSATN.Runtime/2.17.0": {
+        "runtime": {
+          "lib/net10.0/SpacetimeDB.BSATN.Runtime.dll": {
+            "assemblyVersion": "2.17.0.0",
+            "fileVersion": "2.17.0.0",
+            "localPath": "SpacetimeDB.BSATN.Runtime.dll"
+          }
+        }
+      },
+      "SpacetimeDB.ClientSDK/2.17.0": {
+        "dependencies": {
+          "SpacetimeDB.BSATN.Runtime": "2.17.0"
+        },
+        "runtime": {
+          "lib/netstandard2.1/SpacetimeDB.ClientSDK.dll": {
+            "assemblyVersion": "2.17.0.0",
+            "fileVersion": "2.17.0.0",
+            "localPath": "SpacetimeDB.ClientSDK.dll"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "RiftWorldAiBotLauncher/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SpacetimeDB.BSATN.Runtime/2.17.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-f262soVRKyBCRJ1IhUeq+JTotjwSR+wQt89/SRURRgwkn3bZqbnein4IK6RvDORqK+r9FC++aZrz3HAt8FM/0w==",
+      "path": "spacetimedb.bsatn.runtime/2.17.0",
+      "hashPath": "spacetimedb.bsatn.runtime.2.17.0.nupkg.sha512"
+    },
+    "SpacetimeDB.ClientSDK/2.17.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-8fjPn79uPcQptKyNky9iDrd4fqZMrO06saY9vL+W5buUe+agsnMrL0TpHnNwyfepmb42K3Ibk41b6L78jVAcTQ==",
+      "path": "spacetimedb.clientsdk/2.17.0",
+      "hashPath": "spacetimedb.clientsdk.2.17.0.nupkg.sha512"
+    }
+  }
+}

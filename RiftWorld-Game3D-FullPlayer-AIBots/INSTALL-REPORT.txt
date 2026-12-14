@@ -1,0 +1,12 @@
+Package: RiftWorld-Game3D-FullPlayer-AIBots
+Integration style: additive only
+Engine: Custom SharpEngine Game3D (not Unity)
+Game client: Game3D player executable / --player
+Connection: existing NetClient and RiftWorldConnectionHub
+Character lifecycle: existing PlayerEnterWorldCommand -> EnterWorld(name, "Mage")
+Multiplayer: existing WorldStreamMultiplayerBridge and RiftWorldCommandBus
+Plot entry: existing RequestWorldPlotGateEntry + RequestWorldPlotGateAdmission routes; local runtime test portal option
+Presence: existing RefreshMyWorldPlotGatePresence server reducer / WorldPlotGateOccupant table; periodic policy recheck enables voluntary bot exit after owner block
+Existing headless launcher: preserved; no overwrite or removal
+Backend deployment: not performed by this package
+Build/runtime verification: not performed in the user's local Windows environment

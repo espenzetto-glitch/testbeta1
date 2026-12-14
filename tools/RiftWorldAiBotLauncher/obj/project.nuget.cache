@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "uoSYEKNfWKc=",
+  "success": true,
+  "projectFilePath": "E:\\mmorpggo\\testbeta1\\tools\\RiftWorldAiBotLauncher\\RiftWorldAiBotLauncher.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Espenj\\.nuget\\packages\\spacetimedb.bsatn.runtime\\2.17.0\\spacetimedb.bsatn.runtime.2.17.0.nupkg.sha512",
+    "C:\\Users\\Espenj\\.nuget\\packages\\spacetimedb.clientsdk\\2.17.0\\spacetimedb.clientsdk.2.17.0.nupkg.sha512"
+  ],
+  "logs": []
+}

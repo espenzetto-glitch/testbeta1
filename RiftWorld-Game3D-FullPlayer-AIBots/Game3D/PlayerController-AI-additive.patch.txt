@@ -1,0 +1,28 @@
+// RIFTWORLD_GAME3D_AI_BOT_CONTROL_V1 -- additive patch for the existing PlayerController.cs
+// 1) Insert these properties immediately after the existing RiftWorldInputEnabled property.
+public static bool RiftWorldAiEnabled { get; set; }
+public static bool RiftWorldAiTargetActive { get; set; }
+public static float RiftWorldAiTargetX { get; set; }
+public static float RiftWorldAiTargetZ { get; set; }
+
+// 2) In SharedSpawnProfileSlot(), insert this immediately after the opening brace.
+string explicitSlotText = Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN_SLOT") ?? string.Empty;
+if (int.TryParse(explicitSlotText, out int explicitSlot) && explicitSlot >= 0)
+    return explicitSlot % 32;
+
+// 3) Replace only the original keyboard-input block with this additive AI-first branch.
+if (RiftWorldInputEnabled && RiftWorldAiEnabled && RiftWorldAiTargetActive)
+{
+    var aiDelta = new Vector3(RiftWorldAiTargetX - Transform.Position.X, 0f, RiftWorldAiTargetZ - Transform.Position.Z);
+    if (aiDelta.LengthSquared() > 0.01f)
+        movement = Vector3.Normalize(aiDelta);
+}
+else if (RiftWorldInputEnabled)
+{
+    if (Platform.Input.IsKeyDown(KeyboardKey.W)) movement += forward;
+    if (Platform.Input.IsKeyDown(KeyboardKey.S)) movement -= forward;
+    if (Platform.Input.IsKeyDown(KeyboardKey.D)) movement += right;
+    if (Platform.Input.IsKeyDown(KeyboardKey.A)) movement -= right;
+}
+
+// All original movement, jump, gravity, animation, camera and social-action code remains in place.

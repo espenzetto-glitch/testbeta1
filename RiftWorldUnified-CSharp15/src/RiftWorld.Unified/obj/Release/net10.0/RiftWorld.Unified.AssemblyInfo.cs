@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RiftWorld.Unified")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b08b4f1c2a0dca824bec8e679ca7944086326f21")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+692f33d016ae89a0b2f45db6d627135ae78014e1")]
 [assembly: System.Reflection.AssemblyProductAttribute("RiftWorld.Unified")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RiftWorld.Unified")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
