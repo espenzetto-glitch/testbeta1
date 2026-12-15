@@ -202,3 +202,10 @@ System.InvalidOperationException: Collection was modified; enumeration operation
       at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 144
       at SharpEngine.Graphics3D.App3D.Guard(String where, World world, Action action) in E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D\App3D.cs:line 81
 ----------------------------------------------------------------------
+[2026-12-15 03:00:12] onGui
+    NullReferenceException: Object reference not set to an instance of an object.
+      at Game3D.RiftWorldPlotOwnerWorkspace.ReconcileInstances(DbConnection connection, IReadOnlyList`1 ownedPlots) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 122
+      at Game3D.RiftWorldPlotOwnerWorkspace.Draw(NetClient net, World world) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\RiftWorldDynamicAdmin\PlotOwner\RiftWorldPlotOwnerWorkspace.cs:line 83
+      at Program.<>c__DisplayClass0_0.<<Main>$>g__DrawHud|6(World w) in E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D\Program.cs:line 144
+      at SharpEngine.Graphics3D.App3D.Run(String title, Int32 width, Int32 height, World world, Action`1 onGui, Boolean editor)
+----------------------------------------------------------------------
