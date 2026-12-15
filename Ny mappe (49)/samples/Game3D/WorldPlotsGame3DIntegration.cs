@@ -98,7 +98,10 @@ private static string _status = "Waiting for RiftWorld subscription.";
 
         try
         {
-            SyncNativePlotObjects(editor.World, connection);
+            // RIFTWORLD_PLOT_GATE_SCENE_AUTOMIGRATION_HOOK_V1
+            // Admin editor pass: add missing gates to older plot scenes once, preserving existing scene objects.
+            if (RiftWorldAdminSession.CanAdmin)
+                WorldPlotGateSceneBuilder.EnsureForPlots(connection.Db.WorldPlotParcel.Iter(), _activeScene);            SyncNativePlotObjects(editor.World, connection);
             RiftWorldTownAuctionClient.ApplyVisualScale(editor.World, connection);
             RiftWorldTownAuctionClient.HostTick();
         }
@@ -147,7 +150,8 @@ private static string _status = "Waiting for RiftWorld subscription.";
             ? "MATCH / ACTIONS ENABLED"
             : RiftWorldAdminSession.IsConnected ? "MISMATCH / READ-ONLY" : "WAITING FOR CONNECTION"));
         ui.Label("PLAYER SESSION  " + (NetClient.Current?.Status ?? "Not started"));
-        ui.Dim(_status);
+        // RIFTWORLD_PLOT_GATE_SCENE_STATUS_V1
+        ui.Dim(WorldPlotGateSceneBuilder.Status);        ui.Dim(_status);
 
         // RIFTWORLD_PLOT_OWNER_PLAYER_CONNECTION_FALLBACK_V1
         DbConnection? adminConnection = null;
@@ -215,7 +219,9 @@ private static string _status = "Waiting for RiftWorld subscription.";
             _status = migration.Message;
         }
         ui.Heading("AVAILABLE LAND / PLOT DIRECTORY");
-        ui.Label("PLOTS  " + plots.Count.ToString(CultureInfo.InvariantCulture));
+        // RIFTWORLD_PLOT_GATE_SCENE_ADMIN_BUTTON_V1
+        if (RiftWorldAdminSession.CanAdmin && ui.Button("CREATE / VERIFY PHYSICAL GATES IN ALL PLOT SCENES"))
+            _status = WorldPlotGateSceneBuilder.EnsureForPlots(plots, _activeScene, force: true);        ui.Label("PLOTS  " + plots.Count.ToString(CultureInfo.InvariantCulture));
         if (plots.Count == 0)
         {
             ui.Dim(RiftWorldAdminSession.CanAdmin
@@ -606,14 +612,20 @@ private static string _status = "Waiting for RiftWorld subscription.";
 
     private static void SyncNativePlotObjects(World world, DbConnection connection)
     {
+        // RIFTWORLD_PLOT_GATE_SCENE_REGISTRATION_V1
+        // Register every plot before chunk streaming so direct scene hotkeys cannot bypass the gate.
+        List<WorldPlotParcel> plotRows = connection.Db.WorldPlotParcel.Iter().ToList();
+        WorldStreamer.SetProtectedPlotScenes(plotRows.Select(p => p.SceneId));
+        foreach (WorldPlotParcel plot in plotRows)
+            ScenePortal.RegisterServerGatedScene(plot.PlotId, plot.SceneId);
+
         HashSet<string> loadedScenes = GetLoadedSceneNames(world);
         if (loadedScenes.Count == 0 && !string.IsNullOrWhiteSpace(_activeScene))
             loadedScenes.Add(_activeScene);
         if (loadedScenes.Count == 0)
             return;
 
-        var plotsById = connection.Db.WorldPlotParcel.Iter()
-            .ToDictionary(p => p.PlotId, p => p, StringComparer.Ordinal);
+        var plotsById = plotRows.ToDictionary(p => p.PlotId, p => p, StringComparer.Ordinal);
         var visibleEntityIds = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (WorldPlotObject row in connection.Db.WorldPlotObject.Iter())

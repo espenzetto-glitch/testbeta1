@@ -659,6 +659,13 @@ public sealed class ScenePortal : Component
         if (!World.TryGetCamera(out var cam)) return;
         LastDistance = System.Numerics.Vector3.Distance(cam.Position, Transform.Position);
         InRange = LastDistance <= Radius;
+        // RIFTWORLD_PLOT_GATE_ACTIVE_SCENE_EXIT_SUPPRESSION_V1
+        // The streamed gate requests admission while the world is the anchor scene. Once the
+        // plot is loaded as the active scene, leave the separate Return Portal as the exit path.
+        if (!string.IsNullOrWhiteSpace(GatePlotId) &&
+            string.Equals(SceneManager.CurrentName, SceneManager.NameOf(TargetScene), StringComparison.OrdinalIgnoreCase))
+            return;
+
         // automatic portals wait a second after a scene loads so you do not bounce straight back;
         // portals that need a key press only need a moment so a quick press right after arriving still works
         float grace = RequireInteract ? 0.2f : 1.0f;

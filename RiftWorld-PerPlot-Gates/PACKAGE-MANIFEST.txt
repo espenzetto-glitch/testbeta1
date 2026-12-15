@@ -1,0 +1,5 @@
+RIFTWORLD PER-PLOT GATE PACKAGE
+Target branch: espenzetto-glitch/testbeta1 beta1a
+Adds: owner/admin reducers for per-plot gate monitor ensure, configure, rule upsert/delete, and migration.
+Uses existing: WorldPlotParcel, WorldPlotGateMonitor, WorldPlotGateRule, WorldPlotAdmin, Game3D command bus and Gate Monitor UI.
+No existing Game3D source or generated bindings are replaced.

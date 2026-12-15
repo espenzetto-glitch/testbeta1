@@ -184,7 +184,17 @@ public sealed class Game3DWorldPlotCommandDispatcher : IWorldPlotCommandDispatch
         // CreateSceneFile writes a native SharpEngine scene and calls WorldLayout.Ensure,
         // which takes the next free world-map cell without moving existing scenes.
         string sceneName = SceneManager.CreateSceneFile(c.SceneName);
-        WorldLayout.Ensure(sceneName);
+        // RIFTWORLD_PLOT_GATE_SCENE_CREATE_HOOK_V1
+        // Create the physical gate in the plot's own JSON scene before the plot row is published.
+        if (!WorldPlotGateSceneBuilder.EnsureGateForSceneFile(
+            sceneName, c.PlotId,
+            c.Bounds.MinX, c.Bounds.MinY, c.Bounds.MinZ,
+            c.Bounds.MaxX, c.Bounds.MaxY, c.Bounds.MaxZ,
+            SceneManager.CurrentName,
+            out string gateSceneMessage,
+            out _))
+            throw new InvalidOperationException(gateSceneMessage);
+        Console.WriteLine("[PLOT GATES] " + gateSceneMessage);        WorldLayout.Ensure(sceneName);
 
         // A streamed scene must be enabled in Build Settings. Keep all existing entries.
         if (!SceneManager.Config.Scenes.Any(s =>

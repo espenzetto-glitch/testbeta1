@@ -120,7 +120,8 @@ public static class RiftWorldPlotOwnerWorkspace
             }
 
             var policy = connection.Db.WorldPlotGatePolicy.Iter().FirstOrDefault(row => row.PlotId == plot.PlotId);
-            if (!string.IsNullOrWhiteSpace(policy.PlotId) && (!instance.HasPolicy || policy.UpdatedUnixMicroseconds != instance.PolicyUpdated))
+            // RIFTWORLD_PLOT_OWNER_NULL_ROW_GUARDS_V1: no policy row is a normal state for a new plot.
+            if (policy is not null && !string.IsNullOrWhiteSpace(policy.PlotId) && (!instance.HasPolicy || policy.UpdatedUnixMicroseconds != instance.PolicyUpdated))
             {
                 instance.HasPolicy = true;
                 instance.PolicyUpdated = policy.UpdatedUnixMicroseconds;
@@ -133,25 +134,30 @@ public static class RiftWorldPlotOwnerWorkspace
             }
 
             var monitor = connection.Db.WorldPlotGateMonitor.Iter().FirstOrDefault(row => row.PlotId == plot.PlotId);
-            instance.MonitorEnabled = !string.IsNullOrWhiteSpace(monitor.PlotId) && monitor.Enabled;
+            instance.MonitorEnabled = monitor is not null && !string.IsNullOrWhiteSpace(monitor.PlotId) && monitor.Enabled;
 
             var dungeon = connection.Db.WorldPlotDungeonConfig.Iter().FirstOrDefault(row => row.PlotId == plot.PlotId);
-            long dungeonUpdatedTicks = Convert.ToInt64(dungeon.UpdatedAt.MicrosecondsSinceUnixEpoch, CultureInfo.InvariantCulture);
-            if (!string.IsNullOrWhiteSpace(dungeon.PlotId) && (!instance.HasDungeonConfig || dungeonUpdatedTicks != instance.DungeonUpdatedTicks))
+            if (dungeon is not null && !string.IsNullOrWhiteSpace(dungeon.PlotId))
             {
-                instance.HasDungeonConfig = true;
-                instance.DungeonUpdatedTicks = dungeonUpdatedTicks;
-                instance.DungeonEnabled = dungeon.Enabled;
-                instance.DungeonType = string.IsNullOrWhiteSpace(dungeon.DungeonType) ? "dungeon" : dungeon.DungeonType;
-                instance.DungeonDifficulty = string.IsNullOrWhiteSpace(dungeon.Difficulty) ? "normal" : dungeon.Difficulty;
-                instance.MaxPartySize = Math.Clamp(dungeon.MaxPartySize, 1u, 64u);
+                long dungeonUpdatedTicks = dungeon.UpdatedAt is { } updatedAt
+                    ? Convert.ToInt64(updatedAt.MicrosecondsSinceUnixEpoch, CultureInfo.InvariantCulture)
+                    : 0L;
+                if (!instance.HasDungeonConfig || dungeonUpdatedTicks != instance.DungeonUpdatedTicks)
+                {
+                    instance.HasDungeonConfig = true;
+                    instance.DungeonUpdatedTicks = dungeonUpdatedTicks;
+                    instance.DungeonEnabled = dungeon.Enabled;
+                    instance.DungeonType = string.IsNullOrWhiteSpace(dungeon.DungeonType) ? "dungeon" : dungeon.DungeonType;
+                    instance.DungeonDifficulty = string.IsNullOrWhiteSpace(dungeon.Difficulty) ? "normal" : dungeon.Difficulty;
+                    instance.MaxPartySize = Math.Clamp(dungeon.MaxPartySize, 1u, 64u);
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(instance.LastGateAdmissionRequestId))
             {
                 var admission = connection.Db.WorldPlotGateAdmissionResult.Iter()
                     .FirstOrDefault(row => row.RequestId == instance.LastGateAdmissionRequestId);
-                if (!string.IsNullOrWhiteSpace(admission.RequestId))
+                if (admission is not null && !string.IsNullOrWhiteSpace(admission.RequestId))
                 {
                     SetStatus(instance, "Gate admission " + (admission.Approved ? "APPROVED" : "DENIED") + ": " + admission.Message);
                     instance.LastGateAdmissionRequestId = string.Empty;
@@ -162,7 +168,7 @@ public static class RiftWorldPlotOwnerWorkspace
             {
                 var request = connection.Db.WorldPlotDungeonInstanceRequest.Iter()
                     .FirstOrDefault(row => row.RequestId == instance.LastDungeonRequestId);
-                if (!string.IsNullOrWhiteSpace(request.RequestId) && !string.Equals(request.Status, "queued", StringComparison.OrdinalIgnoreCase))
+                if (request is not null && !string.IsNullOrWhiteSpace(request.RequestId) && !string.Equals(request.Status, "queued", StringComparison.OrdinalIgnoreCase))
                 {
                     SetStatus(instance, "Dungeon request " + request.Status.ToUpperInvariant() + ": " + request.Error);
                     instance.LastDungeonRequestId = string.Empty;
@@ -274,8 +280,8 @@ public static class RiftWorldPlotOwnerWorkspace
         Tile(x + 306, y, 145, "INVITATIONS", invitations.ToString(CultureInfo.InvariantCulture));
         Tile(x + 459, y, 145, "ACTIVE RULES", rules.ToString(CultureInfo.InvariantCulture));
         y += 82;
-        Tile(x, y, 145, "TOWN LEVEL", string.IsNullOrWhiteSpace(town.PlotId) ? "Not created" : town.Level.ToString(CultureInfo.InvariantCulture));
-        Tile(x + 153, y, 145, "DUNGEON", string.IsNullOrWhiteSpace(dungeon.PlotId) ? "Not configured" : (dungeon.Enabled ? "ENABLED" : "DISABLED"));
+        Tile(x, y, 145, "TOWN LEVEL", town is null || string.IsNullOrWhiteSpace(town.PlotId) ? "Not created" : town.Level.ToString(CultureInfo.InvariantCulture));
+        Tile(x + 153, y, 145, "DUNGEON", dungeon is null || string.IsNullOrWhiteSpace(dungeon.PlotId) ? "Not configured" : (dungeon.Enabled ? "ENABLED" : "DISABLED"));
         Tile(x + 306, y, 145, "FOR SALE", plot.IsForSale ? "YES" : "NO");
         Tile(x + 459, y, 145, "LOCK STATE", plot.IsLocked ? "LOCKED" : "OPEN");
         y += 88;
@@ -554,7 +560,7 @@ public static class RiftWorldPlotOwnerWorkspace
     {
         Heading(x, y, "TOWN ECONOMY  /  SERVER STATE"); y += 36;
         var town = connection.Db.WorldPlotTown.Iter().FirstOrDefault(t => t.PlotId == plot.PlotId);
-        if (string.IsNullOrWhiteSpace(town.PlotId))
+        if (town is null || string.IsNullOrWhiteSpace(town.PlotId))
         {
             TextDim(x, y, "No town-hall progression row exists for this plot yet.");
             return;

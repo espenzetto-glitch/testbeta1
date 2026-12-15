@@ -45,6 +45,7 @@ public sealed class WorldStreamer
         public LoadedChunk? Chunk;
         public int Next;
         public JsonArray? Objects;
+        public bool ProtectedPlotPreview;
     }
 
     private readonly World _world;
@@ -60,6 +61,79 @@ public sealed class WorldStreamer
     private bool _autoChecked;
 
     public WorldStreamer(World world) => _world = world;
+    // RIFTWORLD_PLOT_GATE_PREVIEW_STREAM_FILTER_V1
+    // Plot scenes remain on the world map, but their private objects are not streamed as public chunks.
+    // The scene itself is still loaded in full after its ScenePortal receives server approval.
+    private static readonly object PlotGateSceneSync = new();
+    private static HashSet<string> _protectedPlotScenes = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void SetProtectedPlotScenes(IEnumerable<string> sceneNames)
+    {
+        var next = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (sceneNames is not null)
+        {
+            foreach (string scene in sceneNames)
+            {
+                string name = SceneManager.NameOf(scene ?? string.Empty);
+                if (name.Length > 0) next.Add(name);
+            }
+        }
+        lock (PlotGateSceneSync) _protectedPlotScenes = next;
+    }
+
+    private static bool IsProtectedPlotScene(string scene)
+    {
+        string name = SceneManager.NameOf(scene ?? string.Empty);
+        lock (PlotGateSceneSync) return _protectedPlotScenes.Contains(name);
+    }
+
+    private static void RegisterDetectedProtectedPlotScene(string scene)
+    {
+        string name = SceneManager.NameOf(scene ?? string.Empty);
+        if (name.Length == 0) return;
+        lock (PlotGateSceneSync) _protectedPlotScenes.Add(name);
+    }
+
+    private static bool HasServerGatedPlotPortal(JsonObject root, string scene)
+    {
+        if (root["objects"] is not JsonArray objects) return false;
+        foreach (JsonObject go in objects.OfType<JsonObject>())
+        {
+            if (go["components"] is not JsonArray components) continue;
+            foreach (JsonObject component in components.OfType<JsonObject>())
+            {
+                if (!string.Equals(component["type"]?.ToString(), "ScenePortal", StringComparison.Ordinal))
+                    continue;
+                if (component["properties"] is not JsonObject properties) continue;
+                string gatePlotId = properties["GatePlotId"]?.ToString() ?? string.Empty;
+                string targetScene = SceneManager.NameOf(properties["TargetScene"]?.ToString() ?? string.Empty);
+                if (gatePlotId.Length > 0 && string.Equals(targetScene, SceneManager.NameOf(scene), StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsPublicPlotPreviewObject(JsonObject source)
+    {
+        string name = source["name"]?.ToString() ?? string.Empty;
+        string folder = source["folder"]?.ToString() ?? string.Empty;
+        return IsPublicPlotPreviewObject(name, folder);
+    }
+
+    private static bool IsPublicPlotPreviewObject(string name, string folder)
+    {
+        if (string.Equals(name, "Ground", StringComparison.OrdinalIgnoreCase)) return true;
+
+        const string gatePrefix = "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] ";
+        if (name.StartsWith(gatePrefix, StringComparison.Ordinal) &&
+            !name.EndsWith("Return Portal", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return string.Equals(folder, "WorldPlots/Public", StringComparison.OrdinalIgnoreCase) ||
+               folder.StartsWith("WorldPlots/Public/", StringComparison.OrdinalIgnoreCase) ||
+               folder.StartsWith("WorldPlots/Public\\", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Turn streaming on or off (the Build Settings value is applied by <see cref="App3D"/>).</summary>
     public bool Enabled { get => (_enabled || _merged.Count > 0) && !Failed; set => _enabled = value; }
@@ -215,6 +289,7 @@ public sealed class WorldStreamer
         QueueAroundPlayer();
         UnloadFar();
         Pump(ObjectsPerFrame, wait: false);
+        ApplyPlotGatePreviewPolicy();
         ClampCamera();
         Blend(dt);
     }
@@ -301,6 +376,8 @@ public sealed class WorldStreamer
                 if (!p.Parse!.IsCompleted && !wait) { i++; continue; }
                 p.Root = p.Parse.GetAwaiter().GetResult();
                 if (p.Root is null) { _pending.RemoveAt(i); continue; }   // unreadable: skip this chunk
+                p.ProtectedPlotPreview = IsProtectedPlotScene(p.Scene) || HasServerGatedPlotPortal(p.Root, p.Scene);
+                if (p.ProtectedPlotPreview) RegisterDetectedProtectedPlotScene(p.Scene);
 
                 var chunk = new LoadedChunk { Scene = p.Scene, X = p.X, Y = p.Y, Offset = CellCenter(p.X, p.Y) };
                 SceneSerializer.ApplySettings(chunk.Settings, p.Root);
@@ -315,6 +392,10 @@ public sealed class WorldStreamer
             {
                 budget--;
                 if (arr[p.Next++] is not JsonObject o) continue;
+                if (p.ProtectedPlotPreview &&
+                    !string.Equals(lc.Scene, _anchor?.Scene, StringComparison.OrdinalIgnoreCase) &&
+                    !IsPublicPlotPreviewObject(o))
+                    continue;
                 try
                 {
                     if (SceneSerializer.ReadChunkObject(_world, o, lc.Offset, lc.Scene) is { } go) lc.Objects.Add(go);
@@ -334,6 +415,27 @@ public sealed class WorldStreamer
         }
     }
 
+    private void ApplyPlotGatePreviewPolicy()
+    {
+        if (_anchor is null) return;
+
+        foreach (LoadedChunk chunk in _loaded)
+        {
+            if (!IsProtectedPlotScene(chunk.Scene) ||
+                string.Equals(chunk.Scene, _anchor.Scene, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            for (int i = chunk.Objects.Count - 1; i >= 0; i--)
+            {
+                GameObject go = chunk.Objects[i];
+                if (IsPublicPlotPreviewObject(go.Name, go.Folder ?? string.Empty))
+                    continue;
+
+                if (!go.Destroyed) _world.Destroy(go);
+                chunk.Objects.RemoveAt(i);
+            }
+        }
+    }
     // ---- camera and light -------------------------------------------------------------------------
 
     /// <summary>Keeps the camera inside the whole map (every cell of the grid) instead of inside the main scene.</summary>

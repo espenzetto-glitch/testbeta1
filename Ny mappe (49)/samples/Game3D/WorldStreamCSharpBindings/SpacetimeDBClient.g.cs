@@ -59,9 +59,11 @@ namespace SpacetimeDB.Types
             AddTable(WorldPlotDungeonInstanceRequest = new(conn));
             AddTable(WorldPlotGateAdmissionResult = new(conn));
             AddTable(WorldPlotGateAudit = new(conn));
+            AddTable(WorldPlotGateBlock = new(conn));
             AddTable(WorldPlotGateInvitation = new(conn));
             AddTable(WorldPlotGateMember = new(conn));
             AddTable(WorldPlotGateMonitor = new(conn));
+            AddTable(WorldPlotGateOccupant = new(conn));
             AddTable(WorldPlotGatePolicy = new(conn));
             AddTable(WorldPlotGateRule = new(conn));
             AddTable(WorldPlotNpcBuyer = new(conn));
@@ -589,9 +591,11 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.WorldPlotDungeonInstanceRequest().ToSql(),
             new QueryBuilder().From.WorldPlotGateAdmissionResult().ToSql(),
             new QueryBuilder().From.WorldPlotGateAudit().ToSql(),
+            new QueryBuilder().From.WorldPlotGateBlock().ToSql(),
             new QueryBuilder().From.WorldPlotGateInvitation().ToSql(),
             new QueryBuilder().From.WorldPlotGateMember().ToSql(),
             new QueryBuilder().From.WorldPlotGateMonitor().ToSql(),
+            new QueryBuilder().From.WorldPlotGateOccupant().ToSql(),
             new QueryBuilder().From.WorldPlotGatePolicy().ToSql(),
             new QueryBuilder().From.WorldPlotGateRule().ToSql(),
             new QueryBuilder().From.WorldPlotNpcBuyer().ToSql(),
@@ -632,9 +636,11 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<WorldPlotDungeonInstanceRequest, WorldPlotDungeonInstanceRequestCols, WorldPlotDungeonInstanceRequestIxCols> WorldPlotDungeonInstanceRequest() => new("world_plot_dungeon_instance_request", new WorldPlotDungeonInstanceRequestCols("world_plot_dungeon_instance_request"), new WorldPlotDungeonInstanceRequestIxCols("world_plot_dungeon_instance_request"));
         public global::SpacetimeDB.Table<WorldPlotGateAdmissionResult, WorldPlotGateAdmissionResultCols, WorldPlotGateAdmissionResultIxCols> WorldPlotGateAdmissionResult() => new("world_plot_gate_admission_result", new WorldPlotGateAdmissionResultCols("world_plot_gate_admission_result"), new WorldPlotGateAdmissionResultIxCols("world_plot_gate_admission_result"));
         public global::SpacetimeDB.Table<WorldPlotGateAudit, WorldPlotGateAuditCols, WorldPlotGateAuditIxCols> WorldPlotGateAudit() => new("world_plot_gate_audit", new WorldPlotGateAuditCols("world_plot_gate_audit"), new WorldPlotGateAuditIxCols("world_plot_gate_audit"));
+        public global::SpacetimeDB.Table<WorldPlotGateBlock, WorldPlotGateBlockCols, WorldPlotGateBlockIxCols> WorldPlotGateBlock() => new("world_plot_gate_block", new WorldPlotGateBlockCols("world_plot_gate_block"), new WorldPlotGateBlockIxCols("world_plot_gate_block"));
         public global::SpacetimeDB.Table<WorldPlotGateInvitation, WorldPlotGateInvitationCols, WorldPlotGateInvitationIxCols> WorldPlotGateInvitation() => new("world_plot_gate_invitation", new WorldPlotGateInvitationCols("world_plot_gate_invitation"), new WorldPlotGateInvitationIxCols("world_plot_gate_invitation"));
         public global::SpacetimeDB.Table<WorldPlotGateMember, WorldPlotGateMemberCols, WorldPlotGateMemberIxCols> WorldPlotGateMember() => new("world_plot_gate_member", new WorldPlotGateMemberCols("world_plot_gate_member"), new WorldPlotGateMemberIxCols("world_plot_gate_member"));
         public global::SpacetimeDB.Table<WorldPlotGateMonitor, WorldPlotGateMonitorCols, WorldPlotGateMonitorIxCols> WorldPlotGateMonitor() => new("world_plot_gate_monitor", new WorldPlotGateMonitorCols("world_plot_gate_monitor"), new WorldPlotGateMonitorIxCols("world_plot_gate_monitor"));
+        public global::SpacetimeDB.Table<WorldPlotGateOccupant, WorldPlotGateOccupantCols, WorldPlotGateOccupantIxCols> WorldPlotGateOccupant() => new("world_plot_gate_occupant", new WorldPlotGateOccupantCols("world_plot_gate_occupant"), new WorldPlotGateOccupantIxCols("world_plot_gate_occupant"));
         public global::SpacetimeDB.Table<WorldPlotGatePolicy, WorldPlotGatePolicyCols, WorldPlotGatePolicyIxCols> WorldPlotGatePolicy() => new("world_plot_gate_policy", new WorldPlotGatePolicyCols("world_plot_gate_policy"), new WorldPlotGatePolicyIxCols("world_plot_gate_policy"));
         public global::SpacetimeDB.Table<WorldPlotGateRule, WorldPlotGateRuleCols, WorldPlotGateRuleIxCols> WorldPlotGateRule() => new("world_plot_gate_rule", new WorldPlotGateRuleCols("world_plot_gate_rule"), new WorldPlotGateRuleIxCols("world_plot_gate_rule"));
         public global::SpacetimeDB.Table<WorldPlotNpcBuyer, WorldPlotNpcBuyerCols, WorldPlotNpcBuyerIxCols> WorldPlotNpcBuyer() => new("world_plot_npc_buyer", new WorldPlotNpcBuyerCols("world_plot_npc_buyer"), new WorldPlotNpcBuyerIxCols("world_plot_npc_buyer"));
@@ -763,6 +769,7 @@ namespace SpacetimeDB.Types
                 Reducer.MigrateWorldPlotGateMonitors args => Reducers.InvokeMigrateWorldPlotGateMonitors(eventContext, args),
                 Reducer.MoveWorldPlayer args => Reducers.InvokeMoveWorldPlayer(eventContext, args),
                 Reducer.OpenDemoRift args => Reducers.InvokeOpenDemoRift(eventContext, args),
+                Reducer.OwnerBlockWorldPlotGatePlayer args => Reducers.InvokeOwnerBlockWorldPlotGatePlayer(eventContext, args),
                 Reducer.OwnerConfigureWorldPlotGateMonitor args => Reducers.InvokeOwnerConfigureWorldPlotGateMonitor(eventContext, args),
                 Reducer.OwnerCreateWorldPlotGateInvitation args => Reducers.InvokeOwnerCreateWorldPlotGateInvitation(eventContext, args),
                 Reducer.OwnerDeleteWorldPlotGateRule args => Reducers.InvokeOwnerDeleteWorldPlotGateRule(eventContext, args),
@@ -770,12 +777,14 @@ namespace SpacetimeDB.Types
                 Reducer.OwnerRevokeWorldPlotGateInvitation args => Reducers.InvokeOwnerRevokeWorldPlotGateInvitation(eventContext, args),
                 Reducer.OwnerSaveWorldPlotGatePolicy args => Reducers.InvokeOwnerSaveWorldPlotGatePolicy(eventContext, args),
                 Reducer.OwnerSetWorldPlotGateMember args => Reducers.InvokeOwnerSetWorldPlotGateMember(eventContext, args),
+                Reducer.OwnerUnblockWorldPlotGatePlayer args => Reducers.InvokeOwnerUnblockWorldPlotGatePlayer(eventContext, args),
                 Reducer.OwnerUpsertWorldPlotGateRule args => Reducers.InvokeOwnerUpsertWorldPlotGateRule(eventContext, args),
                 Reducer.PlaceWorldPlotTownBid args => Reducers.InvokePlaceWorldPlotTownBid(eventContext, args),
                 Reducer.ProcessWorldPlotTownAuctionTick args => Reducers.InvokeProcessWorldPlotTownAuctionTick(eventContext, args),
                 Reducer.PublishRiftWorldAsyncEvent args => Reducers.InvokePublishRiftWorldAsyncEvent(eventContext, args),
                 Reducer.PurchaseWorldPlot args => Reducers.InvokePurchaseWorldPlot(eventContext, args),
                 Reducer.PutWorld3DSceneSaveChunk args => Reducers.InvokePutWorld3DSceneSaveChunk(eventContext, args),
+                Reducer.RefreshMyWorldPlotGatePresence args => Reducers.InvokeRefreshMyWorldPlotGatePresence(eventContext, args),
                 Reducer.RemoveWorldPlotCollaborator args => Reducers.InvokeRemoveWorldPlotCollaborator(eventContext, args),
                 Reducer.RequestWorldPlotDungeonInstance args => Reducers.InvokeRequestWorldPlotDungeonInstance(eventContext, args),
                 Reducer.RequestWorldPlotGateActionPermission args => Reducers.InvokeRequestWorldPlotGateActionPermission(eventContext, args),
