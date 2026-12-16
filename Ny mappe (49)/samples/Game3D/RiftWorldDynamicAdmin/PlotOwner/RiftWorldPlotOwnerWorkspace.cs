@@ -20,7 +20,7 @@ namespace Game3D;
 public static class RiftWorldPlotOwnerWorkspace
 {
     // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_V1
-    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors }
+    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors, Automation }
 
     private sealed class PlotEditorInstance
     {
@@ -53,7 +53,7 @@ public static class RiftWorldPlotOwnerWorkspace
     }
 
     private static readonly Dictionary<string, PlotEditorInstance> Instances = new(StringComparer.Ordinal);
-    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS" }; // RIFTWORLD_LIVE_PLOT_VISITORS_LABEL_V1
+    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS", "AUTOMATION" }; // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1
     private static readonly string[] AccessModes = { "public", "members", "invite-only", "private" };
     private static readonly string[] Roles = { "visitor", "builder", "manager" };
     private static readonly string[] DungeonTypes = { "dungeon", "raid", "arena", "challenge" };
@@ -257,6 +257,7 @@ public static class RiftWorldPlotOwnerWorkspace
             case Page.Physical: DrawPhysical(plot, instance, x, y, width); break;
             // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_DISPATCH_V1
             case Page.Visitors: DrawLiveVisitors(connection, plot, instance, x, y, width); break;
+            case Page.Automation: DrawAutomation(connection, plot, instance, x, y, width); break;
         }
     }
 
@@ -359,30 +360,35 @@ public static class RiftWorldPlotOwnerWorkspace
         TextDim(x, y, "The server checks ownership, Gate policy, invitations, members, rules and inventory. A queued request is not an approval.");
     }
 
-    // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_RENDER_V1
-    private static bool IsLiveVisitorPresence(SpacetimeDB.Timestamp updatedAt, long nowUnixMilliseconds)
+    // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1
+    private static bool IsFreshPlotOccupant(long updatedAtUnixMicroseconds, long nowUnixMicroseconds)
     {
-        long updatedAtMilliseconds = updatedAt.MicrosecondsSinceUnixEpoch / 1_000L;
-        if (updatedAtMilliseconds <= 0) return false;
-        long ageMilliseconds = nowUnixMilliseconds - updatedAtMilliseconds;
-        return ageMilliseconds <= 45_000L && ageMilliseconds >= -5_000L;
+        long age = nowUnixMicroseconds - updatedAtUnixMicroseconds;
+        return updatedAtUnixMicroseconds > 0 && age <= 45_000_000L && age >= -5_000_000L;
     }
 
     private static void DrawLiveVisitors(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance,
         float x, float y, float width)
     {
-        Heading(x, y, "LIVE VISITORS  /  WORLDSTREAM PRESENCE"); y += 34;
-        long nowMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        long nowMicroseconds = nowMilliseconds * 1_000L;
+        Heading(x, y, "PLOT PRESENCE  /  OWNER + VISITORS"); y += 34;
+        long nowMicroseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1_000L;
 
-        // Reuse the existing subscribed WorldStream.WorldPlayer table. This is the
-        // same identity-keyed presence data already consumed by multiplayer rendering.
-        var liveVisitors = connection.Db.@WorldStream.WorldPlayer.Iter()
-            .Where(row => string.Equals(row.Scene, plot.SceneId, StringComparison.OrdinalIgnoreCase))
-            .Where(row => !SameIdentity(row.Identity.ToString(), plot.Owner.ToString()))
-            .Where(row => IsLiveVisitorPresence(row.UpdatedAt, nowMilliseconds))
+        // The root occupant table is server-calculated from scene AND plot bounds.
+        // Unlike the old scene-only WorldPlayer query, this does not list people
+        // elsewhere in the same scene. The owner is intentionally retained.
+        var occupants = connection.Db.WorldPlotGateOccupant.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .Where(row => IsFreshPlotOccupant(row.LastSeenUnixMicroseconds, nowMicroseconds))
             .OrderBy(row => row.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(row => row.Identity.ToString(), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.PlayerIdentity, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var ownerPresence = occupants.FirstOrDefault(row => SameIdentity(row.PlayerIdentity, plot.Owner.ToString()));
+        string ownerName = ownerPresence is null || string.IsNullOrWhiteSpace(ownerPresence.DisplayName)
+            ? Short(plot.Owner.ToString())
+            : ownerPresence.DisplayName;
+        var visitors = occupants
+            .Where(row => !SameIdentity(row.PlayerIdentity, plot.Owner.ToString()))
             .ToList();
 
         var members = connection.Db.WorldPlotGateMember.Iter()
@@ -390,39 +396,44 @@ public static class RiftWorldPlotOwnerWorkspace
         var invitations = connection.Db.WorldPlotGateInvitation.Iter()
             .Where(row => row.PlotId == plot.PlotId && !row.Revoked && row.ExpiresUnixMicroseconds > nowMicroseconds)
             .ToList();
+        var blocks = connection.Db.WorldPlotGateBlock.Iter()
+            .Where(row => row.PlotId == plot.PlotId).ToList();
 
         Text(x, y, "PLOT  " + plot.PlotId + "    SCENE  " + plot.SceneId); y += 24;
-        Text(x, y, "PLAYERS INSIDE  " + liveVisitors.Count.ToString(CultureInfo.InvariantCulture)); y += 27;
-        if (liveVisitors.Count == 0)
+        Text(x, y, "OWNER  " + Clip(ownerName, 25) + "    " + (ownerPresence is null ? "NOT INSIDE THIS PLOT" : "INSIDE THIS PLOT")); y += 25;
+        Text(x, y, "PEOPLE INSIDE  " + occupants.Count.ToString(CultureInfo.InvariantCulture) +
+            "    VISITORS  " + visitors.Count.ToString(CultureInfo.InvariantCulture)); y += 27;
+
+        const int pageSize = 7;
+        int pageCount = Math.Max(1, (visitors.Count + pageSize - 1) / pageSize);
+        instance.VisitorPage = Math.Clamp(instance.VisitorPage, 0, pageCount - 1);
+        int first = instance.VisitorPage * pageSize;
+        int last = Math.Min(visitors.Count, first + pageSize);
+
+        if (visitors.Count == 0)
         {
-            TextDim(x, y, "No other players currently have fresh WorldStream presence in this plot scene.");
-            y += 30;
+            TextDim(x, y, "No other players currently have fresh presence inside this plot's bounds.");
+            y += 31;
         }
         else
         {
-            const int pageSize = 7;
-            int pageCount = Math.Max(1, (liveVisitors.Count + pageSize - 1) / pageSize);
-            instance.VisitorPage = Math.Clamp(instance.VisitorPage, 0, pageCount - 1);
-            int first = instance.VisitorPage * pageSize;
-            int last = Math.Min(liveVisitors.Count, first + pageSize);
-
             for (int index = first; index < last; index++)
             {
-                var visitor = liveVisitors[index];
-                string identity = visitor.Identity.ToString();
+                var visitor = visitors[index];
+                string identity = visitor.PlayerIdentity;
                 var member = members.FirstOrDefault(row => SameIdentity(row.MemberIdentity, identity));
                 var activeInvitation = invitations.FirstOrDefault(row => SameIdentity(row.TargetIdentity, identity));
-                string role = member is not null && !string.IsNullOrWhiteSpace(member.Role)
-                    ? member.Role.ToLowerInvariant()
-                    : activeInvitation is not null && !string.IsNullOrWhiteSpace(activeInvitation.Role)
-                        ? activeInvitation.Role.ToLowerInvariant()
-                        : "visitor";
-                if (role != "blocked" && activeInvitation is not null &&
-                    string.Equals(activeInvitation.Role, "manager", StringComparison.OrdinalIgnoreCase))
-                    role = "manager";
+                var block = blocks.FirstOrDefault(row => SameIdentity(row.PlayerIdentity, identity));
+                string role = block is not null || (member is not null && string.Equals(member.Role, "blocked", StringComparison.OrdinalIgnoreCase))
+                    ? "blocked"
+                    : member is not null && !string.IsNullOrWhiteSpace(member.Role)
+                        ? member.Role.ToLowerInvariant()
+                        : activeInvitation is not null && !string.IsNullOrWhiteSpace(activeInvitation.Role)
+                            ? activeInvitation.Role.ToLowerInvariant()
+                            : "visitor";
 
                 string displayName = string.IsNullOrWhiteSpace(visitor.DisplayName) ? "Unknown player" : visitor.DisplayName;
-                Text(x, y + 2, Clip(displayName, 23) + "  Â·  " + Short(identity));
+                Text(x, y + 2, Clip(displayName, 24) + "  Â·  " + Short(identity));
                 TextDim(x, y + 20, "ROLE  " + role.ToUpperInvariant());
 
                 float actionX = x + width - 184;
@@ -430,7 +441,9 @@ public static class RiftWorldPlotOwnerWorkspace
                 {
                     if (ActionButton(new Rectangle(actionX + 82, y + 8, 92, 27), "UNBLOCK", true, false))
                     {
-                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateRemoveMemberCommand(plot.PlotId, identity));
+                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateUnblockPlayerCommand(plot.PlotId, identity));
+                        if (member is not null && string.Equals(member.Role, "blocked", StringComparison.OrdinalIgnoreCase))
+                            RiftWorldCommandBus.Dispatch(new WorldPlotGateRemoveMemberCommand(plot.PlotId, identity));
                         SetStatus(instance, result.Message);
                     }
                 }
@@ -444,7 +457,8 @@ public static class RiftWorldPlotOwnerWorkspace
                     }
                     if (ActionButton(new Rectangle(actionX + 88, y + 8, 86, 27), "BLOCK", true, false))
                     {
-                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateSetMemberCommand(plot.PlotId, identity, "blocked"));
+                        var result = RiftWorldCommandBus.Dispatch(new WorldPlotGateBlockPlayerCommand(
+                            plot.PlotId, identity, "Blocked by the plot owner."));
                         SetStatus(instance, result.Message);
                     }
                 }
@@ -463,8 +477,82 @@ public static class RiftWorldPlotOwnerWorkspace
             }
         }
 
-        TextDim(x, y + 4, "Presence expires after 45 seconds without a fresh WorldStream update."); y += 21;
-        TextDim(x, y + 4, "BLOCK denies future gate admission; it does not teleport a player already inside.");
+        TextDim(x, y + 4, "The owner is always shown; the owner is marked inside only while physically within the plot bounds."); y += 21;
+        TextDim(x, y + 4, "BLOCK prevents future admission. It does not teleport a player already inside.");
+    }
+
+    private static void DrawAutomation(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance,
+        float x, float y, float width)
+    {
+        Heading(x, y, "PLOT PRESENCE AUTOMATION"); y += 28;
+        TextDim(x, y, "Rules react to owner/visitor entry and exit events. Actions are stored as intents for future consumers."); y += 24;
+
+        var rules = connection.Db.PlotPresenceAutomation.AutomationRule.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .OrderBy(row => row.EventType, StringComparer.Ordinal)
+            .ThenBy(row => row.RuleId, StringComparer.Ordinal)
+            .ToList();
+        var recentEvents = connection.Db.PlotPresenceAutomation.PresenceEvent.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .OrderByDescending(row => row.OccurredUnixMicroseconds)
+            .Take(5)
+            .ToList();
+        var intents = connection.Db.PlotPresenceAutomation.AutomationIntent.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .ToList();
+        int pending = intents.Count(row => string.Equals(row.Status, "pending", StringComparison.OrdinalIgnoreCase));
+
+        Text(x, y, "RULES  " + rules.Count + "    RECENT EVENTS  " + recentEvents.Count + "    PENDING INTENTS  " + pending); y += 28;
+
+        float bw = MathF.Max(150, (width - 12) * 0.5f);
+        if (ActionButton(new Rectangle(x, y, bw, 29), "ADD OWNER ENTERED", true, false))
+            AddPresenceAutomationRule(plot.PlotId, "owner_entered", instance);
+        if (ActionButton(new Rectangle(x + bw + 12, y, bw, 29), "ADD OWNER LEFT", true, false))
+            AddPresenceAutomationRule(plot.PlotId, "owner_left", instance);
+        y += 36;
+        if (ActionButton(new Rectangle(x, y, bw, 29), "ADD VISITOR ENTERED", true, false))
+            AddPresenceAutomationRule(plot.PlotId, "visitor_entered", instance);
+        if (ActionButton(new Rectangle(x + bw + 12, y, bw, 29), "ADD VISITOR LEFT", true, false))
+            AddPresenceAutomationRule(plot.PlotId, "visitor_left", instance);
+        y += 43;
+
+        Heading(x, y, "AUTOMATION RULES"); y += 25;
+        if (rules.Count == 0)
+        {
+            TextDim(x, y, "No rules yet. Add one above to start recording matching events as intents."); y += 22;
+        }
+        foreach (var rule in rules.Take(5))
+        {
+            Text(x, y + 2, Clip(rule.EventType.ToUpperInvariant() + "  â†’  " + rule.ActionType.ToUpperInvariant(), 56));
+            TextDim(x, y + 18, (rule.Enabled ? "ENABLED" : "DISABLED") + "  Â·  " + Short(rule.RuleId));
+            if (ActionButton(new Rectangle(x + width - 90, y + 4, 82, 26), "DELETE", true, false))
+            {
+                var result = RiftWorldCommandBus.Dispatch(
+                    new WorldPlotPresenceAutomationDeleteRuleCommand(plot.PlotId, rule.RuleId));
+                SetStatus(instance, result.Message);
+            }
+            y += 39;
+        }
+
+        y += 2;
+        Heading(x, y, "RECENT PRESENCE EVENTS"); y += 24;
+        if (recentEvents.Count == 0)
+        {
+            TextDim(x, y, "No owner/visitor entry or exit events have been recorded yet."); y += 20;
+        }
+        foreach (var presenceEvent in recentEvents.Take(4))
+        {
+            TextDim(x, y, presenceEvent.EventType.ToUpperInvariant() + "  Â·  " + Clip(presenceEvent.DisplayName, 22));
+            y += 19;
+        }
+        TextDim(x, y + 4, "Queued intents are not executed automatically. NPC, gate and notification consumers can be added later.");
+    }
+
+    private static void AddPresenceAutomationRule(string plotId, string eventType, PlotEditorInstance instance)
+    {
+        var result = RiftWorldCommandBus.Dispatch(new WorldPlotPresenceAutomationUpsertRuleCommand(
+            plotId, Guid.NewGuid().ToString("N"), eventType, "log_event", "{}", true));
+        SetStatus(instance, result.Message);
     }
     private static void DrawAccess(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance, float x, float y, float width)
     {

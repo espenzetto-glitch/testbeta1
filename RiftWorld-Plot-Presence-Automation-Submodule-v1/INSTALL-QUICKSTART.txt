@@ -1,0 +1,21 @@
+RIFTWORLD PLOT PRESENCE + AUTOMATION SUBMODULE v1.1 - C# 15 HOST COMPATIBLE
+
+1. Extract this folder under E:\mmorpggo\testbeta1.
+2. Open Windows PowerShell 5.1.
+3. Run the installer with -DryRun first.
+4. If the dry-run passes, run the same installer without -DryRun.
+5. Run Build-CSharp15-Compatible.ps1 (it preserves root C# 15 and compiles the submodule with the documented C# 14 boundary).
+   Do not pass -p:LangVersion=15.0 globally.
+6. Follow README.md -> Build and generate bindings for manual steps if preferred.
+7. Only publish after the WASM, generated API and Game3D build checks pass.
+
+Default project paths in your current setup:
+  Repo:    E:\mmorpggo\testbeta1
+  Game3D:  E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D
+  Backend: E:\Ny mappe (65)\my-spacetime-app\spacetimedb
+
+Keybinds:
+  F6 = Plot Owner Workspace
+  F7 = Physical Gate Debugger
+
+Inside F6, the new side-bar pages are LIVE VISITORS and AUTOMATION.

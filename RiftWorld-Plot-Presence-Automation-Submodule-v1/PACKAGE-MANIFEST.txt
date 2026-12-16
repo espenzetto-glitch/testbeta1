@@ -1,0 +1,40 @@
+RIFTWORLD PLOT PRESENCE + AUTOMATION SUBMODULE v1.1 - C# 15 HOST COMPATIBLE
+
+Package type:
+  Additive source + PowerShell 5.1 installer for the existing RiftWorld beta1a project.
+
+Included:
+  README.md
+  INSTALL-QUICKSTART.txt
+  Build-CSharp15-Compatible.ps1
+  Install-RiftWorldPlotPresenceAutomation.ps1
+  Backend/RiftWorldPlotPresenceAutomation/RiftWorldPlotPresenceAutomation.csproj
+  Backend/RiftWorldPlotPresenceAutomation/Module.cs
+  Backend/Root/RiftWorldPlotPresenceAutomation.Namespace.cs
+  Backend/Root/WorldPlotPresenceAutomation.Module.partial.cs
+  Docs/SPACETIMEDB-SUBMODULE-RESEARCH.md
+
+Primary additions:
+  - Owner row always visible on F6 > LIVE VISITORS, with inside/outside state.
+  - Visitor list uses the server-calculated per-plot occupant table.
+  - Dedicated gate block/unblock reducers remain in use.
+  - Native SpacetimeDB C# submodule mounted into the existing main database under
+    plot_presence_automation.
+  - Owner/visitor enter/exit event history and configurable per-plot rules.
+  - Durable automation intents for future NPC, gate, alert and other consumers.
+  - Additive command-bus and owner workspace integration.
+
+Preservation:
+  The installer checks anchors, backs up modified files, rolls back on a failed write,
+  and does not remove existing RiftWorld integrations. It leaves the root LangVersion
+  unchanged to preserve existing C# 15 union code.
+
+Important behavior boundary:
+  The package queues automation intents. It does not itself execute NPC, door,
+  notification, or gate-profile actions. A later consumer must process those intents.
+
+Verification status:
+  ZIP contents and installer patch anchors were statically reviewed against the beta1a
+  source files. This package has NOT been compiled or run on the user's Windows project.
+  Run the included -DryRun first, then Build-CSharp15-Compatible.ps1. A successful
+  mixed C# 15-root/C# 14-submodule WASM build is required before publishing.

@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "settings": {
+    "sunDirection": [
+      -0.4267896,
+      -0.8535792,
+      -0.29875273
+    ],
+    "sunColor": [
+      255,
+      244,
+      222,
+      255
+    ],
+    "sunIntensity": 1,
+    "ambient": 0.28,
+    "skyTop": [
+      70,
+      120,
+      200,
+      255
+    ],
+    "skyBottom": [
+      190,
+      215,
+      240,
+      255
+    ],
+    "showGrid": true,
+    "showAxes": true,
+    "sizeX": 60,
+    "sizeZ": 60,
+    "showBounds": true,
+    "clampCamera": true
+  },
+  "objects": [
+    {
+      "name": "Main Camera",
+      "active": true,
+      "position": [
+        6,
+        4,
+        9
+      ],
+      "rotation": [
+        -15.501359,
+        33.690067,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "CameraComponent",
+          "properties": {
+            "Enabled": true,
+            "FieldOfView": 60
+          }
+        },
+        {
+          "type": "FlyCamera",
+          "properties": {
+            "Enabled": true,
+            "Speed": 6,
+            "FastMultiplier": 3,
+            "Sensitivity": 0.12
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ground",
+      "active": true,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        60,
+        1,
+        60
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Ground",
+            "Tint": [
+              255,
+              255,
+              255,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0,
+            "Shininess": 32
+          }
+        }
+      ]
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Left Stone Post",
+      "active": true,
+      "position": [
+        -2.88,
+        1.75,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.64,
+        3.5,
+        0.92
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              112,
+              116,
+              124,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Right Stone Post",
+      "active": true,
+      "position": [
+        2.88,
+        1.75,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.64,
+        3.5,
+        0.92
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              112,
+              116,
+              124,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Stone Lintel",
+      "active": true,
+      "position": [
+        0,
+        3.3,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        6.4,
+        0.55,
+        1.02
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              132,
+              137,
+              145,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Left Capital",
+      "active": true,
+      "position": [
+        -2.88,
+        3.64,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.82,
+        0.28,
+        1.12
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              151,
+              155,
+              160,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Right Capital",
+      "active": true,
+      "position": [
+        2.88,
+        3.64,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.82,
+        0.28,
+        1.12
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              151,
+              155,
+              160,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Stone Threshold",
+      "active": true,
+      "position": [
+        0,
+        0.06,
+        8.95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        5.88,
+        0.12,
+        1.02
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              91,
+              96,
+              105,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Door Leaf",
+      "active": true,
+      "position": [
+        0,
+        1.39,
+        8.82
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        5.6800003,
+        2.78,
+        0.28
+      ],
+      "components": [
+        {
+          "type": "MeshRenderer",
+          "properties": {
+            "Enabled": true,
+            "ModelPath": "",
+            "ModelPart": "",
+            "TexturePath": "",
+            "TileU": 1,
+            "TileV": 1,
+            "PrimitiveName": "Cube",
+            "Tint": [
+              91,
+              54,
+              32,
+              255
+            ],
+            "Unlit": false,
+            "DoubleSided": true,
+            "Specular": 0.18,
+            "Shininess": 32
+          }
+        },
+        {
+          "type": "ScenePortal",
+          "properties": {
+            "Enabled": true,
+            "TargetScene": "Plot_plot-0011",
+            "Mode": "Load",
+            "Radius": 4,
+            "RequireInteract": true,
+            "InteractKey": "E",
+            "Prompt": "Press E to request entry to this plot.",
+            "ShowDebug": false,
+            "GatePlotId": "plot-00111111111",
+            "AnimateGateOnApproval": true,
+            "OpenAnimationSeconds": 0.55,
+            "OpenScaleY": 0.1
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    },
+    {
+      "name": "[RIFTWORLD_PLOT_GATE_SCENE_BUILDER_V1] plot-00111111111 :: Return Portal",
+      "active": true,
+      "position": [
+        0,
+        1.05,
+        8.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "components": [
+        {
+          "type": "ScenePortal",
+          "properties": {
+            "Enabled": true,
+            "TargetScene": "beta",
+            "Mode": "Load",
+            "Radius": 2.8,
+            "RequireInteract": true,
+            "InteractKey": "E",
+            "Prompt": "Press E to return to the shared world.",
+            "ShowDebug": false,
+            "GatePlotId": "",
+            "AnimateGateOnApproval": false,
+            "OpenAnimationSeconds": 0.45,
+            "OpenScaleY": 0.16
+          }
+        }
+      ],
+      "folder": "WorldPlots/Gates/plot-00111111111"
+    }
+  ]
+}

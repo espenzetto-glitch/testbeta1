@@ -658,7 +658,7 @@
           "type": "ScenePortal",
           "properties": {
             "Enabled": true,
-            "TargetScene": "beta",
+            "TargetScene": "NewScene1",
             "Mode": "Load",
             "Radius": 2.8,
             "RequireInteract": true,

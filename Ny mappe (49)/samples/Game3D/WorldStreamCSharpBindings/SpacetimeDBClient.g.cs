@@ -14,9 +14,12 @@ namespace SpacetimeDB.Types
 {
     public sealed partial class RemoteReducers : RemoteBase
     {
+        public global::SpacetimeDB.Types.@PlotPresenceAutomation.RemoteReducers @PlotPresenceAutomation { get; }
         public global::SpacetimeDB.Types.@WorldStream.RemoteReducers @WorldStream { get; }
         internal RemoteReducers(DbConnection conn) : base(conn)
         {
+            @PlotPresenceAutomation = new(conn);
+            @PlotPresenceAutomation.InternalOnUnhandledReducerError += (ctx, error) => InternalOnUnhandledReducerError?.Invoke(ctx, error);
             @WorldStream = new(conn);
             @WorldStream.InternalOnUnhandledReducerError += (ctx, error) => InternalOnUnhandledReducerError?.Invoke(ctx, error);
         }
@@ -25,15 +28,18 @@ namespace SpacetimeDB.Types
 
     public sealed partial class RemoteProcedures : RemoteBase
     {
+        public global::SpacetimeDB.Types.@PlotPresenceAutomation.RemoteProcedures @PlotPresenceAutomation { get; }
         public global::SpacetimeDB.Types.@WorldStream.RemoteProcedures @WorldStream { get; }
         internal RemoteProcedures(DbConnection conn) : base(conn)
         {
+            @PlotPresenceAutomation = new(conn);
             @WorldStream = new(conn);
         }
     }
 
     public sealed partial class RemoteTables : RemoteTablesBase
     {
+        public global::SpacetimeDB.Types.@PlotPresenceAutomation.RemoteTables @PlotPresenceAutomation { get; }
         public global::SpacetimeDB.Types.@WorldStream.RemoteTables @WorldStream { get; }
         public RemoteTables(DbConnection conn)
         {
@@ -72,6 +78,7 @@ namespace SpacetimeDB.Types
             AddTable(WorldPlotTown = new(conn));
             AddTable(WorldPlotTownAuctionBid = new(conn));
             AddTable(WorldPlotTownAuctionListing = new(conn));
+            @PlotPresenceAutomation = new(conn, AddTable);
             @WorldStream = new(conn, AddTable);
         }
     }
@@ -604,6 +611,9 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.WorldPlotTown().ToSql(),
             new QueryBuilder().From.WorldPlotTownAuctionBid().ToSql(),
             new QueryBuilder().From.WorldPlotTownAuctionListing().ToSql(),
+            new QueryBuilder().From.@PlotPresenceAutomation.AutomationIntent().ToSql(),
+            new QueryBuilder().From.@PlotPresenceAutomation.AutomationRule().ToSql(),
+            new QueryBuilder().From.@PlotPresenceAutomation.PresenceEvent().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldChunk().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldEntity().ToSql(),
             new QueryBuilder().From.@WorldStream.WorldPlayer().ToSql(),
@@ -613,6 +623,7 @@ namespace SpacetimeDB.Types
 
     public sealed class From
     {
+        public global::SpacetimeDB.Types.@PlotPresenceAutomation.From @PlotPresenceAutomation { get; } = new();
         public global::SpacetimeDB.Types.@WorldStream.From @WorldStream { get; } = new();
         public global::SpacetimeDB.Table<AbilityDefinition, AbilityDefinitionCols, AbilityDefinitionIxCols> AbilityDefinition() => new("ability_definition", new AbilityDefinitionCols("ability_definition"), new AbilityDefinitionIxCols("ability_definition"));
         public global::SpacetimeDB.Table<DiskEvent, DiskEventCols, DiskEventIxCols> DiskEvent() => new("disk_event", new DiskEventCols("disk_event"), new DiskEventIxCols("disk_event"));
@@ -773,12 +784,14 @@ namespace SpacetimeDB.Types
                 Reducer.OwnerConfigureWorldPlotGateMonitor args => Reducers.InvokeOwnerConfigureWorldPlotGateMonitor(eventContext, args),
                 Reducer.OwnerCreateWorldPlotGateInvitation args => Reducers.InvokeOwnerCreateWorldPlotGateInvitation(eventContext, args),
                 Reducer.OwnerDeleteWorldPlotGateRule args => Reducers.InvokeOwnerDeleteWorldPlotGateRule(eventContext, args),
+                Reducer.OwnerDeleteWorldPlotPresenceAutomationRule args => Reducers.InvokeOwnerDeleteWorldPlotPresenceAutomationRule(eventContext, args),
                 Reducer.OwnerRemoveWorldPlotGateMember args => Reducers.InvokeOwnerRemoveWorldPlotGateMember(eventContext, args),
                 Reducer.OwnerRevokeWorldPlotGateInvitation args => Reducers.InvokeOwnerRevokeWorldPlotGateInvitation(eventContext, args),
                 Reducer.OwnerSaveWorldPlotGatePolicy args => Reducers.InvokeOwnerSaveWorldPlotGatePolicy(eventContext, args),
                 Reducer.OwnerSetWorldPlotGateMember args => Reducers.InvokeOwnerSetWorldPlotGateMember(eventContext, args),
                 Reducer.OwnerUnblockWorldPlotGatePlayer args => Reducers.InvokeOwnerUnblockWorldPlotGatePlayer(eventContext, args),
                 Reducer.OwnerUpsertWorldPlotGateRule args => Reducers.InvokeOwnerUpsertWorldPlotGateRule(eventContext, args),
+                Reducer.OwnerUpsertWorldPlotPresenceAutomationRule args => Reducers.InvokeOwnerUpsertWorldPlotPresenceAutomationRule(eventContext, args),
                 Reducer.PlaceWorldPlotTownBid args => Reducers.InvokePlaceWorldPlotTownBid(eventContext, args),
                 Reducer.ProcessWorldPlotTownAuctionTick args => Reducers.InvokeProcessWorldPlotTownAuctionTick(eventContext, args),
                 Reducer.PublishRiftWorldAsyncEvent args => Reducers.InvokePublishRiftWorldAsyncEvent(eventContext, args),

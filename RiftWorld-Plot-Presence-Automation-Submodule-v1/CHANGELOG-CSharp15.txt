@@ -1,0 +1,13 @@
+RIFTWORLD PACKAGE v1.1 - C# 15 HOST COMPATIBILITY
+
+- Preserves the existing root StdbModule.csproj LangVersion 15.0 and
+  Microsoft.Net.Compilers.Toolset 5.12.0 settings.
+- Keeps the native SpacetimeDB submodule assembly at LangVersion 14.0 because
+  the current official SpacetimeDB submodule guide still specifies C# 14.
+- Installer preflight now rejects projects that do not match the expected root
+  C# 15 compiler profile; it never edits the language-version settings.
+- Adds Build-CSharp15-Compatible.ps1 to validate the language-version boundary,
+  build WASM, back up and regenerate the active C# bindings, verify all new APIs,
+  and build Game3D without publishing remotely.
+- Important: C# 15-root + C# 14-submodule composition is a project-specific build
+  check, not an officially documented SpacetimeDB guarantee as of 2026-12-15.

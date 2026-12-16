@@ -84,6 +84,9 @@ public sealed record RiftWorldTownSettleAuctionCommand(string ListingId);
 public sealed record RiftWorldTownProcessAuctionTickCommand();
 // RIFTWORLD_LIVE_STATE_DUNGEON_COMMAND_V1
 public sealed record WorldPlotDungeonRequestCommand(string PlotId, string RequestId);
+// RIFTWORLD_PLOT_PRESENCE_AUTOMATION_COMMANDS_V1
+public sealed record WorldPlotPresenceAutomationUpsertRuleCommand(string PlotId, string RuleId, string EventType, string ActionType, string ConfigJson, bool Enabled);
+public sealed record WorldPlotPresenceAutomationDeleteRuleCommand(string PlotId, string RuleId);
 
 public union RiftWorldCommand(
     PlayerEnterWorldCommand,
@@ -137,7 +140,9 @@ public union RiftWorldCommand(
     RiftWorldTownRunNpcAuctionCommand,
     RiftWorldTownSettleAuctionCommand,
     RiftWorldTownProcessAuctionTickCommand,
-    WorldPlotDungeonRequestCommand);
+    WorldPlotDungeonRequestCommand,
+    WorldPlotPresenceAutomationUpsertRuleCommand,
+    WorldPlotPresenceAutomationDeleteRuleCommand);
 
 public sealed record RiftWorldCommandResult(bool Accepted, string Route, string Message)
 {
@@ -280,6 +285,10 @@ public static class RiftWorldCommandBus
                     InvokeGeneratedReducer(conn, "ProcessWorldPlotTownAuctionTick")),
                 WorldPlotDungeonRequestCommand c => WithPlayerOrAdmin("WorldPlot.Dungeon.RequestInstance", conn =>
                     InvokeGeneratedReducer(conn, "RequestWorldPlotDungeonInstance", c.PlotId, c.RequestId)),
+                WorldPlotPresenceAutomationUpsertRuleCommand c => WithPlayerOrAdmin("WorldPlot.PresenceAutomation.UpsertRule", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerUpsertWorldPlotPresenceAutomationRule", c.PlotId, c.RuleId, c.EventType, c.ActionType, c.ConfigJson, c.Enabled)),
+                WorldPlotPresenceAutomationDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.PresenceAutomation.DeleteRule", conn =>
+                    InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotPresenceAutomationRule", c.PlotId, c.RuleId)),
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
             };
