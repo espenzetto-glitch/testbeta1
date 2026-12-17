@@ -102,6 +102,7 @@ private static string _status = "Waiting for RiftWorld subscription.";
             // Admin editor pass: add missing gates to older plot scenes once, preserving existing scene objects.
             if (RiftWorldAdminSession.CanAdmin)
                 WorldPlotGateSceneBuilder.EnsureForPlots(connection.Db.WorldPlotParcel.Iter(), _activeScene);            SyncNativePlotObjects(editor.World, connection);
+            RiftWorldPlotAiSceneSync.Tick(editor.World, connection, _activeScene); // RIFTWORLD_PLOT_AI_SCENE_SYNC_HOOK_V1
             RiftWorldTownAuctionClient.ApplyVisualScale(editor.World, connection);
             RiftWorldTownAuctionClient.HostTick();
         }
@@ -131,6 +132,7 @@ private static string _status = "Waiting for RiftWorld subscription.";
         try
         {
             SyncNativePlotObjects(world, connection);
+            RiftWorldPlotAiSceneSync.Tick(world, connection, _activeScene); // RIFTWORLD_PLOT_AI_SCENE_SYNC_HOOK_V1
             RiftWorldTownAuctionClient.ApplyVisualScale(world, connection);
             RiftWorldTownAuctionClient.HostTick();
         }

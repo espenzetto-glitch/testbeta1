@@ -59,6 +59,9 @@ namespace SpacetimeDB.Types
             AddTable(RiftWorldWorld3DSceneUploadSession = new(conn));
             AddTable(WorldAdminSettings = new(conn));
             AddTable(WorldCommandLog = new(conn));
+            AddTable(WorldPlotAiAgent = new(conn));
+            AddTable(WorldPlotAiEditorEntitlement = new(conn));
+            AddTable(WorldPlotAiNavmesh = new(conn));
             AddTable(WorldPlotAudit = new(conn));
             AddTable(WorldPlotCollaborator = new(conn));
             AddTable(WorldPlotDungeonConfig = new(conn));
@@ -592,6 +595,9 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.RiftWorldWorld3DSceneUploadSession().ToSql(),
             new QueryBuilder().From.WorldAdminSettings().ToSql(),
             new QueryBuilder().From.WorldCommandLog().ToSql(),
+            new QueryBuilder().From.WorldPlotAiAgent().ToSql(),
+            new QueryBuilder().From.WorldPlotAiEditorEntitlement().ToSql(),
+            new QueryBuilder().From.WorldPlotAiNavmesh().ToSql(),
             new QueryBuilder().From.WorldPlotAudit().ToSql(),
             new QueryBuilder().From.WorldPlotCollaborator().ToSql(),
             new QueryBuilder().From.WorldPlotDungeonConfig().ToSql(),
@@ -641,6 +647,9 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<RiftWorldWorld3DSceneUploadSession, RiftWorldWorld3DSceneUploadSessionCols, RiftWorldWorld3DSceneUploadSessionIxCols> RiftWorldWorld3DSceneUploadSession() => new("rift_world_world_3_d_scene_upload_session", new RiftWorldWorld3DSceneUploadSessionCols("rift_world_world_3_d_scene_upload_session"), new RiftWorldWorld3DSceneUploadSessionIxCols("rift_world_world_3_d_scene_upload_session"));
         public global::SpacetimeDB.Table<WorldAdminSettings, WorldAdminSettingsCols, WorldAdminSettingsIxCols> WorldAdminSettings() => new("world_admin_settings", new WorldAdminSettingsCols("world_admin_settings"), new WorldAdminSettingsIxCols("world_admin_settings"));
         public global::SpacetimeDB.Table<WorldCommandLog, WorldCommandLogCols, WorldCommandLogIxCols> WorldCommandLog() => new("world_command_log", new WorldCommandLogCols("world_command_log"), new WorldCommandLogIxCols("world_command_log"));
+        public global::SpacetimeDB.Table<WorldPlotAiAgent, WorldPlotAiAgentCols, WorldPlotAiAgentIxCols> WorldPlotAiAgent() => new("world_plot_ai_agent", new WorldPlotAiAgentCols("world_plot_ai_agent"), new WorldPlotAiAgentIxCols("world_plot_ai_agent"));
+        public global::SpacetimeDB.Table<WorldPlotAiEditorEntitlement, WorldPlotAiEditorEntitlementCols, WorldPlotAiEditorEntitlementIxCols> WorldPlotAiEditorEntitlement() => new("world_plot_ai_editor_entitlement", new WorldPlotAiEditorEntitlementCols("world_plot_ai_editor_entitlement"), new WorldPlotAiEditorEntitlementIxCols("world_plot_ai_editor_entitlement"));
+        public global::SpacetimeDB.Table<WorldPlotAiNavmesh, WorldPlotAiNavmeshCols, WorldPlotAiNavmeshIxCols> WorldPlotAiNavmesh() => new("world_plot_ai_navmesh", new WorldPlotAiNavmeshCols("world_plot_ai_navmesh"), new WorldPlotAiNavmeshIxCols("world_plot_ai_navmesh"));
         public global::SpacetimeDB.Table<WorldPlotAudit, WorldPlotAuditCols, WorldPlotAuditIxCols> WorldPlotAudit() => new("world_plot_audit", new WorldPlotAuditCols("world_plot_audit"), new WorldPlotAuditIxCols("world_plot_audit"));
         public global::SpacetimeDB.Table<WorldPlotCollaborator, WorldPlotCollaboratorCols, WorldPlotCollaboratorIxCols> WorldPlotCollaborator() => new("world_plot_collaborator", new WorldPlotCollaboratorCols("world_plot_collaborator"), new WorldPlotCollaboratorIxCols("world_plot_collaborator"));
         public global::SpacetimeDB.Table<WorldPlotDungeonConfig, WorldPlotDungeonConfigCols, WorldPlotDungeonConfigIxCols> WorldPlotDungeonConfig() => new("world_plot_dungeon_config", new WorldPlotDungeonConfigCols("world_plot_dungeon_config"), new WorldPlotDungeonConfigIxCols("world_plot_dungeon_config"));
@@ -769,6 +778,8 @@ namespace SpacetimeDB.Types
                 Reducer.DeleteRiftWorldAdminStudioModule args => Reducers.InvokeDeleteRiftWorldAdminStudioModule(eventContext, args),
                 Reducer.DeleteWorldPlotGateRule args => Reducers.InvokeDeleteWorldPlotGateRule(eventContext, args),
                 Reducer.DeleteWorldPlotObject args => Reducers.InvokeDeleteWorldPlotObject(eventContext, args),
+                Reducer.EnsureWorldPlotAi args => Reducers.InvokeEnsureWorldPlotAi(eventContext, args),
+                Reducer.EnsureWorldPlotAiForOwnedPlots args => Reducers.InvokeEnsureWorldPlotAiForOwnedPlots(eventContext, args),
                 Reducer.EnsureWorldPlotGateMonitorForOwner args => Reducers.InvokeEnsureWorldPlotGateMonitorForOwner(eventContext, args),
                 Reducer.EnterWorld args => Reducers.InvokeEnterWorld(eventContext, args),
                 Reducer.InitializeAdminEditor args => Reducers.InvokeInitializeAdminEditor(eventContext, args),
@@ -803,6 +814,7 @@ namespace SpacetimeDB.Types
                 Reducer.RequestWorldPlotGateActionPermission args => Reducers.InvokeRequestWorldPlotGateActionPermission(eventContext, args),
                 Reducer.RequestWorldPlotGateAdmission args => Reducers.InvokeRequestWorldPlotGateAdmission(eventContext, args),
                 Reducer.RequestWorldPlotGateEntry args => Reducers.InvokeRequestWorldPlotGateEntry(eventContext, args),
+                Reducer.ResetWorldPlotAiNavmesh args => Reducers.InvokeResetWorldPlotAiNavmesh(eventContext, args),
                 Reducer.RiftWorldStreamDeleteMyEntity args => Reducers.InvokeRiftWorldStreamDeleteMyEntity(eventContext, args),
                 Reducer.RiftWorldStreamDeleteWorldEntity args => Reducers.InvokeRiftWorldStreamDeleteWorldEntity(eventContext, args),
                 Reducer.RiftWorldStreamJoinWorld args => Reducers.InvokeRiftWorldStreamJoinWorld(eventContext, args),
@@ -817,6 +829,11 @@ namespace SpacetimeDB.Types
                 Reducer.SeedWorldPlotNpcBuyers args => Reducers.InvokeSeedWorldPlotNpcBuyers(eventContext, args),
                 Reducer.SetRiftWorldAdminStudioModuleEnabled args => Reducers.InvokeSetRiftWorldAdminStudioModuleEnabled(eventContext, args),
                 Reducer.SettleExpiredWorldPlotTownAuction args => Reducers.InvokeSettleExpiredWorldPlotTownAuction(eventContext, args),
+                Reducer.SetWorldPlotAiBehaviour args => Reducers.InvokeSetWorldPlotAiBehaviour(eventContext, args),
+                Reducer.SetWorldPlotAiCell args => Reducers.InvokeSetWorldPlotAiCell(eventContext, args),
+                Reducer.SetWorldPlotAiEditorEntitlement args => Reducers.InvokeSetWorldPlotAiEditorEntitlement(eventContext, args),
+                Reducer.SetWorldPlotAiEnabled args => Reducers.InvokeSetWorldPlotAiEnabled(eventContext, args),
+                Reducer.SetWorldPlotAiGoal args => Reducers.InvokeSetWorldPlotAiGoal(eventContext, args),
                 Reducer.SetWorldPlotSale args => Reducers.InvokeSetWorldPlotSale(eventContext, args),
                 Reducer.UpsertDiskShapeFromJson args => Reducers.InvokeUpsertDiskShapeFromJson(eventContext, args),
                 Reducer.UpsertRiftWorldAdminStudioModule args => Reducers.InvokeUpsertRiftWorldAdminStudioModule(eventContext, args),
