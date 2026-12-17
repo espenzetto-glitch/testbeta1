@@ -37,6 +37,8 @@ public sealed class WorldStreamMultiplayerBridge
     private long _lastPublishAt;
 
     private string _joinedIdentity = "";
+    // RIFTWORLD_PERSISTED_WORLDPLAYER_RESTORE_V1
+    private string _restoredIdentity = "";
     private ulong _positionSequence;
     private int _lastConnectionEpoch = int.MinValue;
     private int _lastReportedRemoteCount = -1;
@@ -94,11 +96,48 @@ public sealed class WorldStreamMultiplayerBridge
             go.Components.Any(component =>
                 string.Equals(component.GetType().Name, "PlayerController", StringComparison.Ordinal)));
 
+        // RIFTWORLD_PERSISTED_WORLDPLAYER_RESTORE_V1
+        // Read the durable row BEFORE JoinWorld. The old code joined with the
+        // scene-authored spawn transform and could overwrite the last saved position.
+        var savedPlayer = net.Conn.Db.@WorldStream.WorldPlayer.Iter()
+            .FirstOrDefault(row => string.Equals(row.Identity.ToString(), net.Identity, StringComparison.OrdinalIgnoreCase));
+        bool hasSavedPlayerPosition = savedPlayer is not null &&
+            IsValidSavedPosition(savedPlayer.X, savedPlayer.Y, savedPlayer.Z, savedPlayer.Yaw);
+
+        if (!string.Equals(_restoredIdentity, net.Identity, StringComparison.OrdinalIgnoreCase))
+        {
+            if (hasSavedPlayerPosition)
+            {
+                // Resume after the last server-accepted sequence so the next update
+                // is newer than the row already stored by SpacetimeDB.
+                _positionSequence = savedPlayer!.Sequence;
+                if (controlledPlayer is not null)
+                {
+                    RestoreControlledPlayer(controlledPlayer,
+                        new Vector3(savedPlayer.X, savedPlayer.Y, savedPlayer.Z), savedPlayer.Yaw);
+                    _restoredIdentity = net.Identity;
+                    Console.WriteLine($"[WORLD PLAYER] Restored saved position for {me.Name}: scene={savedPlayer.Scene} pos=({savedPlayer.X:0.00},{savedPlayer.Y:0.00},{savedPlayer.Z:0.00}) sequence={savedPlayer.Sequence}");
+                }
+                // If PlayerController has not spawned yet, keep the saved transform
+                // for the bridge proxy and retry the real controller restore next tick.
+            }
+            else
+            {
+                // No saved row means this is a first-time/new player (or a legacy
+                // record that has no 3D position). Keep the authored/shared spawn.
+                _restoredIdentity = net.Identity;
+                Console.WriteLine("[WORLD PLAYER] No saved 3D position found; using the configured spawn.");
+            }
+        }
+
         Vector3 localPosition = controlledPlayer?.Transform.Position
-            ?? (IsSharedSpawnEnabled()
-                ? GetSharedSpawnPosition()
-                : new Vector3(me.X, PlayerHeight, me.Y));
-        float localYaw = controlledPlayer?.Transform.EulerAngles.Y ?? 0f;
+            ?? (hasSavedPlayerPosition
+                ? new Vector3(savedPlayer!.X, savedPlayer.Y, savedPlayer.Z)
+                : (IsSharedSpawnEnabled()
+                    ? GetSharedSpawnPosition()
+                    : new Vector3(me.X, PlayerHeight, me.Y)));
+        float localYaw = controlledPlayer?.Transform.EulerAngles.Y
+            ?? (hasSavedPlayerPosition ? savedPlayer!.Yaw : 0f);
 
         // Use the same coordinate grid as WorldStreamer. When streaming is not
         // active yet, resolve the open scene's stored WorldMap cell instead.
@@ -165,7 +204,10 @@ public sealed class WorldStreamMultiplayerBridge
         // compatibility proxy created above needs the bridge's cylinder scale.
         localObject.Transform.Position = localPosition;
         if (!usingControllerObject)
+        {
             localObject.Transform.Scale = new Vector3(PlayerScaleX, PlayerScaleY, PlayerScaleZ);
+            localObject.Transform.EulerAngles = new Vector3(0f, localYaw, 0f);
+        }
 
         long now = Environment.TickCount64;
         bool identityChanged = !string.Equals(_lastIdentity, net.Identity, StringComparison.Ordinal);
@@ -195,7 +237,7 @@ public sealed class WorldStreamMultiplayerBridge
                         throw new InvalidOperationException(joinResult.Message);
 
                     _joinedIdentity = net.Identity;
-                    _positionSequence = 0;
+                    // Sequence was restored from the persisted WorldPlayer row when available; new players start at zero.
                     Console.WriteLine($"[WORLD PLAYER] Join requested: {displayName} | scene={playerScene} | chunk=({localCell.X},{localCell.Y}) | identity={net.Identity}");
                 }
                 else
@@ -372,6 +414,45 @@ public sealed class WorldStreamMultiplayerBridge
         net.SetWorldStreamOverview(Status, RemotePlayerCount);
     }
 
+    // RIFTWORLD_PERSISTED_WORLDPLAYER_RESTORE_V1
+    private static bool IsValidSavedPosition(float x, float y, float z, float yaw) =>
+        float.IsFinite(x) && float.IsFinite(y) && float.IsFinite(z) && float.IsFinite(yaw) &&
+        Math.Abs(x) <= 1_000_000f && Math.Abs(y) <= 1_000_000f && Math.Abs(z) <= 1_000_000f;
+
+    private static void RestoreControlledPlayer(GameObject controlledPlayer, Vector3 position, float yaw)
+    {
+        object? controller = controlledPlayer.Components.FirstOrDefault(component =>
+            string.Equals(component.GetType().Name, "PlayerController", StringComparison.Ordinal));
+
+        if (controller is not null)
+        {
+            var restore = controller.GetType().GetMethod(
+                "RestoreSavedWorldPosition",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public,
+                binder: null,
+                types: new[] { typeof(Vector3), typeof(float) },
+                modifiers: null);
+            if (restore is not null)
+            {
+                try
+                {
+                    restore.Invoke(controller, new object[] { position, yaw });
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("[WORLD PLAYER] Controller restore method failed; applying transform fallback: " + ex.GetBaseException().Message);
+                }
+            }
+        }
+
+        // Compatibility fallback for a player script version without the helper.
+        controlledPlayer.Transform.Position = position;
+        var angles = controlledPlayer.Transform.EulerAngles;
+        angles.Y = yaw;
+        controlledPlayer.Transform.EulerAngles = angles;
+    }
+
     private static bool IsSharedSpawnEnabled() =>
         string.Equals(
             Environment.GetEnvironmentVariable("RIFTWORLD_SHARED_SPAWN"),
@@ -394,6 +475,7 @@ public sealed class WorldStreamMultiplayerBridge
     private void ResetPresenceSession()
     {
         _joinedIdentity = "";
+        _restoredIdentity = "";
         _positionSequence = 0;
         _lastIdentity = "";
         _lastScene = "";

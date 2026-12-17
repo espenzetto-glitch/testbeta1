@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +20,7 @@ namespace Game3D;
 public static class RiftWorldPlotOwnerWorkspace
 {
     // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_V1
-    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors, Automation }
+    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors, Automation, Security }
 
     private sealed class PlotEditorInstance
     {
@@ -53,7 +53,7 @@ public static class RiftWorldPlotOwnerWorkspace
     }
 
     private static readonly Dictionary<string, PlotEditorInstance> Instances = new(StringComparer.Ordinal);
-    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS", "AUTOMATION" }; // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1
+    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS", "AUTOMATION", "SECURITY & HISTORY" }; // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1
     private static readonly string[] AccessModes = { "public", "members", "invite-only", "private" };
     private static readonly string[] Roles = { "visitor", "builder", "manager" };
     private static readonly string[] DungeonTypes = { "dungeon", "raid", "arena", "challenge" };
@@ -61,6 +61,15 @@ public static class RiftWorldPlotOwnerWorkspace
 
     private static string _selectedPlotId = string.Empty;
     private static bool _open;
+
+    // RIFTWORLD_PLOT_OWNER_UI_SCALING_V2
+    // Ctrl + mouse wheel scales the F6 workspace. Scale is saved per client profile.
+    private static float _uiScale = 1f;
+    private static bool _uiScaleLoaded;
+    private static bool _uiTransformActive;
+    private static float _activeUiZoom = 1f;
+    private static Vector2 _activeUiOffset;
+    private static Vector2 _activeUiTarget;
 
     public static bool IsOpen => _open;
     public static string SelectedPlotId => _selectedPlotId;
@@ -100,9 +109,46 @@ public static class RiftWorldPlotOwnerWorkspace
         PlotEditorInstance instance = Instances[selected.PlotId];
         WorldPlotGatePhysicalDebugger.SelectPlot(selected.PlotId);
 
+        LoadUiScaleOnce();
+        bool uiControlDown = Rl.IsKeyDown(KeyboardKey.LeftControl) || Rl.IsKeyDown(KeyboardKey.RightControl);
+        bool uiShiftDown = Rl.IsKeyDown(KeyboardKey.LeftShift) || Rl.IsKeyDown(KeyboardKey.RightShift);
+        if (_open && uiControlDown && !uiShiftDown)
+        {
+            float wheel = Rl.GetMouseWheelMove();
+            if (MathF.Abs(wheel) > 0.001f)
+            {
+                _uiScale = Math.Clamp(_uiScale + wheel * 0.05f, 0.65f, GetMaxUiScale());
+                SaveUiScale();
+            }
+        }
+
+        // Keep the action bar in ordinary screen space; scale only the F6 window.
         DrawActionBar(ownedPlots, instance);
         if (_open)
-            DrawWorkspace(net.Conn, world, selected, instance);
+        {
+            Vector2 uiCenter = new(Rl.GetScreenWidth() * 0.5f, Rl.GetScreenHeight() * 0.5f);
+            _activeUiOffset = uiCenter;
+            _activeUiTarget = uiCenter;
+            _activeUiZoom = _uiScale;
+            Camera2D uiCamera = new()
+            {
+                Offset = _activeUiOffset,
+                Target = _activeUiTarget,
+                Rotation = 0f,
+                Zoom = _activeUiZoom
+            };
+            Rl.BeginMode2D(uiCamera);
+            _uiTransformActive = true;
+            try
+            {
+                DrawWorkspace(net.Conn, world, selected, instance);
+            }
+            finally
+            {
+                _uiTransformActive = false;
+                Rl.EndMode2D();
+            }
+        }
     }
 
     private static void ReconcileInstances(DbConnection connection, IReadOnlyList<WorldPlotParcel> ownedPlots)
@@ -207,6 +253,55 @@ public static class RiftWorldPlotOwnerWorkspace
         if (ActionButton(new Rectangle(bx, y + 7, 104, 32), "3D GATE  F7", true, WorldPlotGatePhysicalDebugger.Enabled)) TogglePhysicalDebug();
     }
 
+    // RIFTWORLD_PLOT_OWNER_UI_SCALING_V2
+    private static string UiScalePath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "RiftWorld", "plot-owner-ui-" + NetClient.Profile + ".txt");
+
+    private static float GetMaxUiScale()
+    {
+        float screenWidth = MathF.Max(1f, Rl.GetScreenWidth());
+        float screenHeight = MathF.Max(1f, Rl.GetScreenHeight());
+        float baseWidth = MathF.Max(1f, MathF.Min(screenWidth - 36f, 900f));
+        float baseHeight = MathF.Max(1f, MathF.Min(screenHeight - 100f, 610f));
+        float fitX = (screenWidth - 48f) / baseWidth;
+        float fitY = (screenHeight - 48f) / baseHeight;
+        return Math.Clamp(MathF.Min(1.40f, MathF.Min(fitX, fitY)), 0.65f, 1.40f);
+    }
+
+    private static void LoadUiScaleOnce()
+    {
+        if (_uiScaleLoaded) return;
+        _uiScaleLoaded = true;
+        try
+        {
+            if (System.IO.File.Exists(UiScalePath) &&
+                float.TryParse(System.IO.File.ReadAllText(UiScalePath), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out float saved) && float.IsFinite(saved))
+                _uiScale = Math.Clamp(saved, 0.65f, GetMaxUiScale());
+        }
+        catch { _uiScale = 1f; }
+    }
+
+    private static void SaveUiScale()
+    {
+        try
+        {
+            string? directory = System.IO.Path.GetDirectoryName(UiScalePath);
+            if (!string.IsNullOrWhiteSpace(directory)) System.IO.Directory.CreateDirectory(directory);
+            System.IO.File.WriteAllText(UiScalePath, _uiScale.ToString("0.###", CultureInfo.InvariantCulture));
+        }
+        catch { }
+    }
+
+    private static Vector2 GetUiMousePosition()
+    {
+        Vector2 screenMouse = Rl.GetMousePosition();
+        if (!_uiTransformActive || _activeUiZoom <= 0.001f) return screenMouse;
+        return new Vector2(
+            (screenMouse.X - _activeUiOffset.X) / _activeUiZoom + _activeUiTarget.X,
+            (screenMouse.Y - _activeUiOffset.Y) / _activeUiZoom + _activeUiTarget.Y);
+    }
     private static void DrawWorkspace(DbConnection connection, World world, WorldPlotParcel plot, PlotEditorInstance instance)
     {
         int sw = Rl.GetScreenWidth();
@@ -258,6 +353,7 @@ public static class RiftWorldPlotOwnerWorkspace
             // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_DISPATCH_V1
             case Page.Visitors: DrawLiveVisitors(connection, plot, instance, x, y, width); break;
             case Page.Automation: DrawAutomation(connection, plot, instance, x, y, width); break;
+            case Page.Security: DrawSecurity(connection, plot, instance, x, y, width); break;
         }
     }
 
@@ -400,7 +496,13 @@ public static class RiftWorldPlotOwnerWorkspace
             .Where(row => row.PlotId == plot.PlotId).ToList();
 
         Text(x, y, "PLOT  " + plot.PlotId + "    SCENE  " + plot.SceneId); y += 24;
-        Text(x, y, "OWNER  " + Clip(ownerName, 25) + "    " + (ownerPresence is null ? "NOT INSIDE THIS PLOT" : "INSIDE THIS PLOT")); y += 25;
+        // RIFTWORLD_PLOT_OWNER_VISIBLE_OWNER_ROW_V1
+        Rectangle ownerRow = new(x, y, width, 34);
+        Rl.DrawRectangleRounded(ownerRow, 0.08f, 5, new Color(27, 40, 59, 255));
+        Rl.DrawRectangleLinesEx(ownerRow, 1, GoldDim);
+        Text(x + 10, y + 3, "YOU / OWNER  " + Clip(ownerName, 34));
+        TextDim(x + width - 150, y + 10, ownerPresence is null ? "OUTSIDE PLOT" : "INSIDE PLOT");
+        y += 42;
         Text(x, y, "PEOPLE INSIDE  " + occupants.Count.ToString(CultureInfo.InvariantCulture) +
             "    VISITORS  " + visitors.Count.ToString(CultureInfo.InvariantCulture)); y += 27;
 
@@ -608,6 +710,88 @@ public static class RiftWorldPlotOwnerWorkspace
         TextDim(x, y + 8, "Only the owner, a manager or a RiftWorld administrator can change access. The backend enforces this for every reducer.");
     }
 
+    // RIFTWORLD_PLOT_OWNER_SECURITY_HISTORY_PAGE_V1
+    private static void DrawSecurity(DbConnection connection, WorldPlotParcel plot, PlotEditorInstance instance,
+        float x, float y, float width)
+    {
+        Heading(x, y, "SECURITY & ACCESS HISTORY"); y += 27;
+        TextDim(x, y, "Recent gate decisions and blocked identities for this plot. Owner actions are checked by the server."); y += 25;
+
+        var blocks = connection.Db.WorldPlotGateBlock.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .OrderByDescending(row => row.CreatedUnixMicroseconds)
+            .ToList();
+        var audits = connection.Db.WorldPlotGateAudit.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .OrderByDescending(row => row.CreatedUnixMicroseconds)
+            .Take(5)
+            .ToList();
+        var admissions = connection.Db.WorldPlotGateAdmissionResult.Iter()
+            .Where(row => row.PlotId == plot.PlotId)
+            .ToList();
+
+        int allowed = audits.Count(row => row.Allowed);
+        int denied = audits.Count(row => !row.Allowed);
+        float tileWidth = (width - 24) / 3f;
+        Tile(x, y, tileWidth, "BLOCKED PLAYERS", blocks.Count.ToString(CultureInfo.InvariantCulture));
+        Tile(x + tileWidth + 12, y, tileWidth, "ADMISSION RESULTS", admissions.Count.ToString(CultureInfo.InvariantCulture));
+        Tile(x + (tileWidth + 12) * 2, y, tileWidth, "RECENT ALLOW / DENY", allowed + " / " + denied);
+        y += 78;
+
+        Heading(x, y, "BLOCKED IDENTITIES"); y += 24;
+        if (blocks.Count == 0)
+        {
+            TextDim(x, y, "No players are currently listed as blocked for this plot."); y += 22;
+        }
+        else
+        {
+            foreach (var block in blocks.Take(3))
+            {
+                Text(x, y + 1, "PLAYER  " + Short(block.PlayerIdentity));
+                TextDim(x, y + 19, Clip(block.Reason, 62) + "  Â·  BY " + Short(block.BlockedBy));
+                if (ActionButton(new Rectangle(x + width - 96, y + 5, 88, 27), "UNBLOCK", true, false))
+                {
+                    var result = RiftWorldCommandBus.Dispatch(
+                        new WorldPlotGateUnblockPlayerCommand(plot.PlotId, block.PlayerIdentity));
+                    var member = connection.Db.WorldPlotGateMember.Iter().FirstOrDefault(row =>
+                        row.PlotId == plot.PlotId && SameIdentity(row.MemberIdentity, block.PlayerIdentity));
+                    if (member is not null && string.Equals(member.Role, "blocked", StringComparison.OrdinalIgnoreCase))
+                        RiftWorldCommandBus.Dispatch(new WorldPlotGateRemoveMemberCommand(plot.PlotId, block.PlayerIdentity));
+                    SetStatus(instance, result.Message);
+                }
+                y += 40;
+            }
+            if (blocks.Count > 3)
+            {
+                TextDim(x, y, "Showing the 3 newest block records. Total: " + blocks.Count); y += 20;
+            }
+        }
+
+        y += 3;
+        Heading(x, y, "RECENT GATE AUDIT"); y += 23;
+        if (audits.Count == 0)
+        {
+            TextDim(x, y, "No gate audit records have been received for this plot yet."); y += 22;
+        }
+        else
+        {
+            foreach (var audit in audits)
+            {
+                string stamp;
+                try
+                {
+                    stamp = DateTimeOffset.FromUnixTimeMilliseconds(audit.CreatedUnixMicroseconds / 1000)
+                        .ToString("HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+                }
+                catch { stamp = "TIME N/A"; }
+                string decision = audit.Allowed ? "ALLOWED" : "DENIED";
+                Text(x, y + 1, stamp + "  " + decision + "  " + Clip(audit.Action, 30));
+                TextDim(x, y + 18, Clip(audit.Message, 80) + "  Â·  " + Short(audit.ActorIdentity));
+                y += 37;
+            }
+        }
+        TextDim(x, y + 3, "UNBLOCK removes the active block and any matching blocked member role; audit entries remain read-only.");
+    }
     private static void DrawDungeon(WorldPlotParcel plot, PlotEditorInstance instance, float x, float y, float width)
     {
         Heading(x, y, "PLOT DUNGEON INSTANCE"); y += 36;
@@ -697,7 +881,7 @@ public static class RiftWorldPlotOwnerWorkspace
     }
     private static void DrawTextBox(Rectangle rect, string value, bool focused, Action<string> set, int maxLength)
     {
-        Vector2 mouse = Rl.GetMousePosition();
+        Vector2 mouse = GetUiMousePosition();
         bool hot = Rl.CheckCollisionPointRec(mouse, rect);
         if (hot && Rl.IsMouseButtonPressed(MouseButton.Left))
         {
@@ -736,7 +920,7 @@ public static class RiftWorldPlotOwnerWorkspace
 
     private static bool ActionButton(Rectangle rect, string label, bool enabled, bool active)
     {
-        Vector2 mouse = Rl.GetMousePosition();
+        Vector2 mouse = GetUiMousePosition();
         bool hot = enabled && Rl.CheckCollisionPointRec(mouse, rect);
         Rl.DrawRectangleRounded(rect, 0.12f, 5, !enabled ? new Color(20, 24, 34, 255) : active ? new Color(90, 72, 37, 255) : hot ? new Color(54, 67, 92, 255) : new Color(30, 40, 60, 255));
         Rl.DrawRectangleLinesEx(rect, 1, enabled ? GoldDim : new Color(64, 70, 80, 255));

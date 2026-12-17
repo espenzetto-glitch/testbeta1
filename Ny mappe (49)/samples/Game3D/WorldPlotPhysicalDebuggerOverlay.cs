@@ -123,6 +123,10 @@ public static class WorldPlotPhysicalDebuggerOverlay
         if (Rl.IsKeyPressed(KeyboardKey.F9))
             _layoutEdit = !_layoutEdit;
 
+        // RIFTWORLD_F7_DEBUGGER_CTRL_WHEEL_SCALING_V1
+        if (_panelVisible)
+            HandleScaleWheelInput();
+
         if (Rl.IsKeyPressed(KeyboardKey.C))
         {
             _panelVisible = !_panelVisible;
@@ -222,6 +226,20 @@ public static class WorldPlotPhysicalDebuggerOverlay
         }
     }
 
+    // RIFTWORLD_F7_DEBUGGER_CTRL_WHEEL_SCALING_V1
+    // Ctrl + Shift + mouse wheel scales the F7 debugger panel and persists its layout.
+    private static void HandleScaleWheelInput()
+    {
+        bool control = Rl.IsKeyDown(KeyboardKey.LeftControl) || Rl.IsKeyDown(KeyboardKey.RightControl);
+        bool shift = Rl.IsKeyDown(KeyboardKey.LeftShift) || Rl.IsKeyDown(KeyboardKey.RightShift);
+        if (!control || !shift) return;
+
+        float wheel = Rl.GetMouseWheelMove();
+        if (MathF.Abs(wheel) <= 0.001f) return;
+        _panelScale = Math.Clamp(_panelScale + wheel * 0.08f, 0.60f, 2.25f);
+        ClampPanelToScreen();
+        SaveLayout();
+    }
     private static void HandlePanelLayoutInput()
     {
         Vector2 mouse = Rl.GetMousePosition();

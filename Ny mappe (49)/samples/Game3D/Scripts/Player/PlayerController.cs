@@ -1,4 +1,4 @@
-﻿/// <summary>
+/// <summary>
 /// Third-person player controller for SharpEngine.
 /// Uses the project's C# 15 Interaction union declared in Scripts/World/_1.cs.
 /// Camera is a separate GameObject because SharpEngine does not currently
@@ -64,6 +64,42 @@ public sealed class PlayerController : Component
         SetupCamera();
         UpdateCamera(0f);
         Console.WriteLine("[Player] Third-person controller started");
+    }
+
+    // RIFTWORLD_PERSISTED_WORLDPLAYER_CONTROLLER_RESTORE_V1
+    // Called by WorldStreamMultiplayerBridge after its subscribed WorldPlayer row is available.
+    // Updating _groundY as well as Transform.Position prevents UpdateMovement from
+    // snapping the restored character back to the authored scene spawn height.
+    public void RestoreSavedWorldPosition(Vector3 position, float yaw)
+    {
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) ||
+            !float.IsFinite(position.Z) || !float.IsFinite(yaw))
+            return;
+
+        if (_looking)
+        {
+            Platform.Input.CaptureMouse(false);
+            _looking = false;
+        }
+
+        Transform.Position = position;
+        var angles = Transform.EulerAngles;
+        angles.Y = yaw;
+        Transform.EulerAngles = angles;
+
+        _groundY = position.Y;
+        _yaw = yaw;
+        _pitch = CameraPitch;
+        _jumpHeight = 0f;
+        _verticalSpeed = 0f;
+        _jumping = false;
+        _skipMouseDelta = true;
+        RiftWorldNetworkPosition = position;
+
+        if (_camera is null || _camera.Destroyed)
+            SetupCamera();
+        UpdateCamera(0f);
+        Console.WriteLine($"[Player] Restored saved world position ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00}) yaw={yaw:0.0}");
     }
 
     private static int SharedSpawnProfileSlot()
