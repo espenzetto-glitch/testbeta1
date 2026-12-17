@@ -107,6 +107,8 @@ public union RiftWorldCommand(
     AdminEditRowCommand,
     AdminDeleteRowCommand,
     WorldPlotOperationCommand,
+    // RIFTWORLD_PLOT_GATE_CSHARP15_UNIFIED_BUS_V1
+    RiftWorldPlotGateOperationCommand,
     AdminPublishAsyncWorldEventCommand,
     // RIFTWORLD_PLOT_GATE_OWNER_UNION_CASES_V1
     WorldPlotGateEnsureCommand,
@@ -225,40 +227,26 @@ public static class RiftWorldCommandBus
                 AdminStudioModuleDeleteCommand c => WithAdmin("AdminStudio.DeleteModule", conn =>
                     InvokeGeneratedReducer(conn, "DeleteRiftWorldAdminStudioModule", c.ModuleId)),
 
-                // RIFTWORLD_PLOT_GATE_OWNER_ROUTES_V1
-                WorldPlotGateEnsureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Ensure", conn =>
-                    InvokeGeneratedReducer(conn, "EnsureWorldPlotGateMonitorForOwner", c.PlotId)),
-                WorldPlotGateMigrateCommand => WithAdmin("WorldPlot.Gate.Migrate", conn =>
-                    InvokeGeneratedReducer(conn, "MigrateWorldPlotGateMonitors")),
-                WorldPlotGateConfigureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Configure", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),
-                WorldPlotGateUpsertRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UpsertRule", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerUpsertWorldPlotGateRule",
-                        c.PlotId, c.RuleId, c.SubjectType, c.MatchValue, c.Effect, c.Message, c.Enabled)),
-                WorldPlotGateDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.DeleteRule", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
-                WorldPlotGateAdmissionCommand c => WithPlayer("WorldPlot.Gate.Admission", conn =>
-                    InvokeGeneratedReducer(conn, "RequestWorldPlotGateEntry", c.PlotId)),
-                // RIFTWORLD_PLOT_GATE_PERMISSION_ROUTES_V1
-                WorldPlotGateSavePolicyCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SavePolicy", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerSaveWorldPlotGatePolicy", c.PlotId, c.Enabled, c.AccessMode, c.MinimumPlayerLevel, c.AllowVisitorsToBuild, c.AllowVisitorsToUseStations, c.AllowVisitorsToOpenStorage)),
-                WorldPlotGateSetMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SetMember", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerSetWorldPlotGateMember", c.PlotId, c.MemberIdentity, c.Role)),
-                WorldPlotGateRemoveMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RemoveMember", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerRemoveWorldPlotGateMember", c.PlotId, c.MemberIdentity)),
-                WorldPlotGateCreateInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.CreateInvitation", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerCreateWorldPlotGateInvitation", c.PlotId, c.InvitationId, c.TargetIdentity, c.DurationMinutes, c.Role)),
-                WorldPlotGateRevokeInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RevokeInvitation", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerRevokeWorldPlotGateInvitation", c.PlotId, c.InvitationId)),
-                WorldPlotGatePolicyAdmissionCommand c => WithPlayer("WorldPlot.Gate.PolicyAdmission", conn =>
-                    InvokeGeneratedReducer(conn, "RequestWorldPlotGateAdmission", c.PlotId, c.RequestId)),
-                // RIFTWORLD_PLOT_PRESENCE_ROUTES_V1
-                WorldPlotGatePresenceHeartbeatCommand => WithPlayer("WorldPlot.Gate.PresenceHeartbeat", conn =>
-                    InvokeGeneratedReducer(conn, "RefreshMyWorldPlotGatePresence")),
-                WorldPlotGateBlockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.BlockPlayer", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerBlockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity, c.Reason)),
-                WorldPlotGateUnblockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UnblockPlayer", conn =>
-                    InvokeGeneratedReducer(conn, "OwnerUnblockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity)),
+                // RIFTWORLD_PLOT_GATE_CSHARP15_COMPAT_ROUTES_V1
+                WorldPlotGateEnsureCommand c => DispatchPlotGate(new WorldPlotGateEnsureCommand(c.PlotId)),
+                WorldPlotGateMigrateCommand => DispatchPlotGate(new WorldPlotGateMigrateCommand()),
+                WorldPlotGateConfigureCommand c => DispatchPlotGate(new WorldPlotGateConfigureCommand(c.PlotId, c.Enabled)),
+                WorldPlotGateUpsertRuleCommand c => DispatchPlotGate(new WorldPlotGateUpsertRuleCommand(
+                    c.PlotId, c.RuleId, c.SubjectType, c.MatchValue, c.Effect, c.Message, c.Enabled)),
+                WorldPlotGateDeleteRuleCommand c => DispatchPlotGate(new WorldPlotGateDeleteRuleCommand(c.PlotId, c.RuleId)),
+                WorldPlotGateAdmissionCommand c => DispatchPlotGate(new WorldPlotGateAdmissionCommand(c.PlotId)),
+                WorldPlotGateSavePolicyCommand c => DispatchPlotGate(new WorldPlotGateSavePolicyCommand(
+                    c.PlotId, c.Enabled, c.AccessMode, c.MinimumPlayerLevel,
+                    c.AllowVisitorsToBuild, c.AllowVisitorsToUseStations, c.AllowVisitorsToOpenStorage)),
+                WorldPlotGateSetMemberCommand c => DispatchPlotGate(new WorldPlotGateSetMemberCommand(c.PlotId, c.MemberIdentity, c.Role)),
+                WorldPlotGateRemoveMemberCommand c => DispatchPlotGate(new WorldPlotGateRemoveMemberCommand(c.PlotId, c.MemberIdentity)),
+                WorldPlotGateCreateInvitationCommand c => DispatchPlotGate(new WorldPlotGateCreateInvitationCommand(
+                    c.PlotId, c.InvitationId, c.TargetIdentity, c.DurationMinutes, c.Role)),
+                WorldPlotGateRevokeInvitationCommand c => DispatchPlotGate(new WorldPlotGateRevokeInvitationCommand(c.PlotId, c.InvitationId)),
+                WorldPlotGatePolicyAdmissionCommand c => DispatchPlotGate(new WorldPlotGatePolicyAdmissionCommand(c.PlotId, c.RequestId)),
+                WorldPlotGatePresenceHeartbeatCommand => DispatchPlotGate(new WorldPlotGatePresenceHeartbeatCommand()),
+                WorldPlotGateBlockPlayerCommand c => DispatchPlotGate(new WorldPlotGateBlockPlayerCommand(c.PlotId, c.PlayerIdentity, c.Reason)),
+                WorldPlotGateUnblockPlayerCommand c => DispatchPlotGate(new WorldPlotGateUnblockPlayerCommand(c.PlotId, c.PlayerIdentity)),
                 World3DSceneBeginUploadCommand c => WithPlayerOrAdmin("World3D.Scene.BeginUpload", conn =>
                     InvokeGeneratedReducer(conn, "BeginWorld3DSceneSave", c.SessionId, c.SceneId, c.PlotId, c.ChunkCount)),
                 World3DSceneUploadChunkCommand c => WithPlayerOrAdmin("World3D.Scene.UploadChunk", conn =>
@@ -290,6 +278,8 @@ public static class RiftWorldCommandBus
                 WorldPlotPresenceAutomationDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.PresenceAutomation.DeleteRule", conn =>
                     InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotPresenceAutomationRule", c.PlotId, c.RuleId)),
                 WorldPlotOperationCommand c => DispatchWorldPlot(c.Command),
+                // RIFTWORLD_PLOT_GATE_CSHARP15_UNIFIED_WRAPPER_ROUTE_V1
+                RiftWorldPlotGateOperationCommand c => DispatchPlotGate(c.Command),
                 _ => RiftWorldCommandResult.Rejected("command", "No route is registered for " + command.GetType().Name + ".")
             };
         }
@@ -299,6 +289,52 @@ public static class RiftWorldCommandBus
         }
     }
 
+    // RIFTWORLD_PLOT_GATE_CSHARP15_UNIFIED_DISPATCHER_V1
+    /// <summary>
+    /// Single Game3D routing authority for monitor, policy, invitation,
+    /// presence and gate-admission commands. Existing public command records
+    /// remain compatibility cases and are forwarded here.
+    /// </summary>
+    private static RiftWorldCommandResult DispatchPlotGate(RiftWorldPlotGateCommand command)
+    {
+        return command switch
+        {
+            WorldPlotGateEnsureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Ensure", conn =>
+                InvokeGeneratedReducer(conn, "EnsureWorldPlotGateMonitorForOwner", c.PlotId)),
+            WorldPlotGateMigrateCommand => WithAdmin("WorldPlot.Gate.Migrate", conn =>
+                InvokeGeneratedReducer(conn, "MigrateWorldPlotGateMonitors")),
+            WorldPlotGateConfigureCommand c => WithPlayerOrAdmin("WorldPlot.Gate.Configure", conn =>
+                InvokeGeneratedReducer(conn, "OwnerConfigureWorldPlotGateMonitor", c.PlotId, c.Enabled)),
+            WorldPlotGateUpsertRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UpsertRule", conn =>
+                InvokeGeneratedReducer(conn, "OwnerUpsertWorldPlotGateRule",
+                    c.PlotId, c.RuleId, c.SubjectType, c.MatchValue, c.Effect, c.Message, c.Enabled)),
+            WorldPlotGateDeleteRuleCommand c => WithPlayerOrAdmin("WorldPlot.Gate.DeleteRule", conn =>
+                InvokeGeneratedReducer(conn, "OwnerDeleteWorldPlotGateRule", c.PlotId, c.RuleId)),
+            WorldPlotGateAdmissionCommand c => WithPlayer("WorldPlot.Gate.Admission", conn =>
+                InvokeGeneratedReducer(conn, "RequestWorldPlotGateEntry", c.PlotId)),
+            WorldPlotGateSavePolicyCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SavePolicy", conn =>
+                InvokeGeneratedReducer(conn, "OwnerSaveWorldPlotGatePolicy", c.PlotId, c.Enabled, c.AccessMode,
+                    c.MinimumPlayerLevel, c.AllowVisitorsToBuild, c.AllowVisitorsToUseStations, c.AllowVisitorsToOpenStorage)),
+            WorldPlotGateSetMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.SetMember", conn =>
+                InvokeGeneratedReducer(conn, "OwnerSetWorldPlotGateMember", c.PlotId, c.MemberIdentity, c.Role)),
+            WorldPlotGateRemoveMemberCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RemoveMember", conn =>
+                InvokeGeneratedReducer(conn, "OwnerRemoveWorldPlotGateMember", c.PlotId, c.MemberIdentity)),
+            WorldPlotGateCreateInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.CreateInvitation", conn =>
+                InvokeGeneratedReducer(conn, "OwnerCreateWorldPlotGateInvitation", c.PlotId,
+                    c.InvitationId, c.TargetIdentity, c.DurationMinutes, c.Role)),
+            WorldPlotGateRevokeInvitationCommand c => WithPlayerOrAdmin("WorldPlot.Gate.RevokeInvitation", conn =>
+                InvokeGeneratedReducer(conn, "OwnerRevokeWorldPlotGateInvitation", c.PlotId, c.InvitationId)),
+            WorldPlotGatePolicyAdmissionCommand c => WithPlayer("WorldPlot.Gate.PolicyAdmission", conn =>
+                InvokeGeneratedReducer(conn, "RequestWorldPlotGateAdmission", c.PlotId, c.RequestId)),
+            WorldPlotGatePresenceHeartbeatCommand => WithPlayer("WorldPlot.Gate.PresenceHeartbeat", conn =>
+                InvokeGeneratedReducer(conn, "RefreshMyWorldPlotGatePresence")),
+            WorldPlotGateBlockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.BlockPlayer", conn =>
+                InvokeGeneratedReducer(conn, "OwnerBlockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity, c.Reason)),
+            WorldPlotGateUnblockPlayerCommand c => WithPlayerOrAdmin("WorldPlot.Gate.UnblockPlayer", conn =>
+                InvokeGeneratedReducer(conn, "OwnerUnblockWorldPlotGatePlayer", c.PlotId, c.PlayerIdentity)),
+            _ => RiftWorldCommandResult.Rejected("WorldPlot.Gate", "No route is registered for " + command.GetType().Name + ".")
+        };
+    }
     private static RiftWorldCommandResult WithPlayer(string route, Action<DbConnection> send)
     {
         NetClient? player = NetClient.Current;

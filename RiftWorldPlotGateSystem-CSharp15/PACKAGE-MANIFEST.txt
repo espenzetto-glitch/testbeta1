@@ -1,0 +1,11 @@
+RiftWorldPlotGateSystem-CSharp15
+
+Core/RiftWorldPlotGateCommand.cs
+Install/Install-RiftWorldPlotGateSystem.ps1
+Verification/Test-RiftWorldPlotGateSystem.ps1
+README.md
+Docs/ARCHITECTURE.md
+
+Scope: additive Game3D C# 15 union + unified gate command dispatcher.
+No backend schema, generated bindings, database, network connection, HUD,
+owner UI, scene JSON, or existing reducer signature is modified.
