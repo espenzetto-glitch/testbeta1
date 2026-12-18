@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +20,7 @@ namespace Game3D;
 public static class RiftWorldPlotOwnerWorkspace
 {
     // RIFTWORLD_LIVE_PLOT_VISITORS_PAGE_V1
-    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors, Automation, Security, NavmeshAi } // RIFTWORLD_PLOT_AI_WORKSPACE_PAGE_V1
+    private enum Page { Overview, Plot, Gate, Access, Dungeon, Town, Physical, Visitors, Automation, Security, NavmeshAi , Npcs } // RIFTWORLD_PLOT_AI_NPC_PAGE_V1 // RIFTWORLD_PLOT_AI_WORKSPACE_PAGE_V1 // RIFTWORLD_PLOT_AI_WORKSPACE_PAGE_V1
 
     private sealed class PlotEditorInstance
     {
@@ -53,7 +53,7 @@ public static class RiftWorldPlotOwnerWorkspace
     }
 
     private static readonly Dictionary<string, PlotEditorInstance> Instances = new(StringComparer.Ordinal);
-    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS", "AUTOMATION", "SECURITY & HISTORY", "NAVMESH AI / SERVER CURSOR" }; // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1
+    private static readonly string[] Pages = { "OVERVIEW", "PLOT", "GATE", "ACCESS", "DUNGEON", "TOWN", "PHYSICAL DEBUG", "LIVE VISITORS", "AUTOMATION", "SECURITY & HISTORY", "NAVMESH AI / SERVER CURSOR" , "NPC MANAGEMENT" }; // RIFTWORLD_PLOT_PRESENCE_AUTOMATION_UI_V1 // RIFTWORLD_PLOT_AI_NPC_PAGE_V1
     private static readonly string[] AccessModes = { "public", "members", "invite-only", "private" };
     private static readonly string[] Roles = { "visitor", "builder", "manager" };
     private static readonly string[] DungeonTypes = { "dungeon", "raid", "arena", "challenge" };
@@ -355,6 +355,7 @@ public static class RiftWorldPlotOwnerWorkspace
             case Page.Automation: DrawAutomation(connection, plot, instance, x, y, width); break;
             case Page.Security: DrawSecurity(connection, plot, instance, x, y, width); break;
             case Page.NavmeshAi: RiftWorldPlotAiStudio.Draw(connection, plot, x, y, width, height, GetUiMousePosition()); break;
+            case Page.Npcs: RiftWorldPlotAiNpcStudio.Draw(connection, plot, x, y, width, height, GetUiMousePosition()); break; // RIFTWORLD_PLOT_AI_NPC_PAGE_V1
         }
     }
 
