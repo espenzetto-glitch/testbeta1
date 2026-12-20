@@ -1,0 +1,25 @@
+REQUIRED SERVER-SIDE HOOK — DO NOT SKIP
+
+File to locate in the existing main SpacetimeDB project:
+    the existing reducer named RequestWorldPlotGateEntry(ReducerContext ctx, string plotId)
+
+Inside that reducer, place this one line ONLY on the successful path, after every existing
+Gate Monitor check (item/key, rarity, player, prefab/entity/tag rules) has passed and before
+the reducer returns successfully:
+
+    RiftWorldCloudRecordLegacyGateApproval(ctx, plotId);
+
+Do NOT put it before rule evaluation. Do NOT put it in the catch/failure path. Do NOT add a
+new reducer with this name. The helper is deliberately an ordinary server method, not a
+client-callable reducer. A client cannot mint a legacy-approved scene ticket directly.
+
+Why this hook exists:
+- The beta1a repository contains the Game3D admission bridge and the new plot policy engine,
+  but the full body of the pre-existing RequestWorldPlotGateEntry reducer is maintained in
+  the separate local StdbModule project, not in the GitHub branch.
+- The helper records a short-lived private ticket only after the existing legacy rules pass.
+- GrantRiftWorldCloudPlotSceneAccess requires that ticket plus a fresh successful evaluation
+  of the newer WorldPlotGatePolicy. Without the hook, cloud-backed visitor entry fails closed.
+
+After inserting the line, keep the existing reducer code unchanged. The new partial file is
+compiled into the same Module class and can call its helper directly.

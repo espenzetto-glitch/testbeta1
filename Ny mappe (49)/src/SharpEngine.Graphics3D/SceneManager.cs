@@ -1,4 +1,4 @@
-using Raylib_cs;
+﻿using Raylib_cs;
 using System.Collections.Concurrent;
 using SharpEngine.Graphics3D.Editor;
 
@@ -14,6 +14,43 @@ public static class SceneManager
     private static BuildConfig? _config;
     private static string? _pending;
     private static bool _loaded;
+
+    // RIFTWORLD_MAINCLOUD_SCENE_PROVIDER_V1
+    public static Func<string, string?>? CloudSceneJsonProvider { get; set; }
+    public static Func<string, bool>? CloudSceneExistsProvider { get; set; }
+    public static Action<string, string>? CloudSceneOpenedProvider { get; set; }
+    public static event Action<string, string, float, float>? SceneSaved;
+
+    public static string ReadSceneJson(string pathOrName)
+    {
+        string name = NameOf(pathOrName);
+        bool cloudManifestExists = false;
+        try { cloudManifestExists = CloudSceneExistsProvider?.Invoke(name) == true; }
+        catch (Exception ex)
+        {
+            // Fail closed: do not fall back to a potentially private local plot file
+            // when Maincloud cannot determine whether this scene is cloud-backed.
+            cloudManifestExists = true;
+            Console.Error.WriteLine("[scene] Maincloud manifest check failed for '" + name + "': " + ex.GetBaseException().Message);
+        }
+        try
+        {
+            string? cloud = CloudSceneJsonProvider?.Invoke(name);
+            if (!string.IsNullOrWhiteSpace(cloud)) return cloud;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("[scene] Maincloud read failed for '" + name + "': " + ex.GetBaseException().Message);
+        }
+        // Never fall back to a possibly stale/full local copy when the server
+        // already declares this plot scene cloud-backed. That would bypass the
+        // sender-scoped private scene view if the preview/cache were unavailable.
+        if (cloudManifestExists)
+            throw new FileNotFoundException("Maincloud has this plot scene, but its authorized content/preview is not available yet. Local fallback is blocked.", FileFor(name));
+        string file = FileFor(name);
+        if (!File.Exists(file)) throw new FileNotFoundException("Scene '" + name + "' is not available in Maincloud or locally.", file);
+        return File.ReadAllText(file);
+    }
 
     /// <summary>Raised after a scene was loaded into the world.</summary>
     public static event Action<string>? SceneLoaded;
@@ -67,7 +104,8 @@ public static class SceneManager
 
     public static string BuildPathFor(string name) => "Scenes/" + NameOf(name);
 
-    public static bool Exists(string pathOrName) => File.Exists(FileFor(pathOrName));
+    // RIFTWORLD_MAINCLOUD_SCENE_EXISTS_V1
+    public static bool Exists(string pathOrName) => File.Exists(FileFor(pathOrName)) || CloudSceneExistsProvider?.Invoke(NameOf(pathOrName)) == true;
 
     public static IReadOnlyList<string> AvailableScenes()
     {
@@ -140,24 +178,30 @@ public static class SceneManager
     {
         name = NameOf(name ?? CurrentName);
         Directory.CreateDirectory(ScenesDirectory);
-        File.WriteAllText(FileFor(name), SceneSerializer.Save(world));
+        // RIFTWORLD_MAINCLOUD_SCENE_SAVE_EVENT_V1
+        string sceneJson = SceneSerializer.Save(world);
+        File.WriteAllText(FileFor(name), sceneJson);
         CurrentName = name;
         WorldLayout.Ensure(name);
+        SceneSaved?.Invoke(name, sceneJson, world.SizeX, world.SizeZ);
     }
 
     /// <summary>Loads a scene file into the world right now (use <see cref="LoadScene(string)"/> from game code).</summary>
     public static void Open(World world, string pathOrName)
     {
         var name = NameOf(pathOrName);
-        var file = FileFor(name);
-        if (!File.Exists(file)) throw new FileNotFoundException($"Scene '{name}' not found.", file);
-        SceneSerializer.Load(world, File.ReadAllText(file));
+        if (!Exists(name)) throw new FileNotFoundException($"Scene '{name}' not found in Maincloud or the local Scenes folder.", FileFor(name));
+        // RIFTWORLD_MAINCLOUD_SCENE_OPEN_V1
+        string sceneJson = ReadSceneJson(name);
+        SceneSerializer.Load(world, sceneJson);
         ScenePortal.ResetPrompt();
         CurrentName = name;
         _loaded = true;
         if (!world.PlayMode) world.EditorView.Initialised = false;   // a different scene: start the editor view at its camera
         world.NotifySceneLoaded(name);
         SceneLoaded?.Invoke(name);
+        // RIFTWORLD_MAINCLOUD_SCENE_OPEN_CALLBACK_V1
+        CloudSceneOpenedProvider?.Invoke(name, sceneJson);
     }
 
     /// <summary>A world with just a Main Camera, ready to start a new scene.</summary>

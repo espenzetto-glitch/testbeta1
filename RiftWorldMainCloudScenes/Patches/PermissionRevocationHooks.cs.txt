@@ -1,0 +1,33 @@
+REQUIRED ACCESS-REVOCATION HOOKS
+
+The sender-scoped scene view reads a private access lease. The refresh reducer rechecks
+owner, collaborator, builder/manager membership, invitation, policy and current occupant
+state. The lease expires automatically if the client disconnects. Add the calls below to
+keep revocation immediate in the same database transaction as an access-list mutation.
+
+In the existing reducers (do not create duplicates), call this helper after the successful
+membership/invitation mutation:
+
+    RiftWorldCloudRevokePlotSceneAccess(ctx, plotId);
+
+Required reducers:
+    OwnerSetWorldPlotGateMember
+    OwnerRemoveWorldPlotGateMember
+    OwnerCreateWorldPlotGateInvitation
+    OwnerRevokeWorldPlotGateInvitation
+
+Also call it after these existing plot-collaborator mutations, because CanBuild may grant
+scene editing rights:
+    InviteCollaborator
+    RemoveCollaborator
+
+For the two collaborator reducers, the helper can be placed immediately after the existing
+WorldPlotCollaborator row is inserted/deleted. It removes all cached scene leases for that
+plot; the owner/collaborator can request a fresh lease on the next normal scene open.
+
+The private view independently checks WorldPlotGateBlock for every scene row, so a block
+stops further delivery as soon as the subscription recomputes. The normal client refresh
+also deletes a blocked player's private access row. Calling the helper after
+OwnerBlockWorldPlotGatePlayer is still recommended to remove the stale row immediately.
+
+Do not modify or remove the existing permission checks. This is an additive call only.

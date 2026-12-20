@@ -375,6 +375,48 @@ public sealed class World
     }
 
     internal GameObject? FindCameraObject() => FindCamera();
+    /// <summary>Gets the active camera position and rotation.</summary>
+    public bool TryGetCameraPose(out Vector3 position, out Vector3 eulerAngles)
+    {
+        if (UsesEditorView)
+        {
+            EnsureEditorView();
+            position = EditorView.Position;
+            eulerAngles = EditorView.EulerAngles;
+            return true;
+        }
+
+        var cameraObject = FindCamera();
+        if (cameraObject is null)
+        {
+            position = default;
+            eulerAngles = default;
+            return false;
+        }
+
+        position = cameraObject.Transform.Position;
+        eulerAngles = cameraObject.Transform.EulerAngles;
+        return true;
+    }
+
+    /// <summary>Restores the active camera position and rotation.</summary>
+    public bool TrySetCameraPose(Vector3 position, Vector3 eulerAngles)
+    {
+        if (UsesEditorView)
+        {
+            EditorView.Set(position, eulerAngles);
+            return true;
+        }
+
+        var cameraObject = FindCamera();
+        if (cameraObject is null)
+            return false;
+
+        cameraObject.Transform.Position = position;
+        cameraObject.Transform.EulerAngles = eulerAngles;
+        return true;
+    }
+
 
     internal bool TryGetCameraPosition(out Vector3 position)
     {

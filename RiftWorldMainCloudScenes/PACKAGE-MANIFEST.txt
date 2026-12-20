@@ -1,0 +1,36 @@
+RIFTWORLD MAIN CLOUD PLOT SCENES
+Target repository: espenzetto-glitch/testbeta1 / beta1a
+Inspected source branch commit: 35c551b03d20b4f2df5146dbabf1101efd436949
+
+ACTIVE SERVER SOURCE
+- Server/RiftWorldMainCloudScenes.Module.partial.cs
+- Additive partial for the existing StdbModule.csproj and existing RiftWorld Module class.
+- Full scene JSON stored as versioned chunks in private tables in the existing main database.
+- Private upload staging with a 12 MiB scene cap, Base64 validation, SHA-256 verification and atomic revision commit.
+- Public scene layout contains only plot/scene IDs, dimensions, world-map coordinates and a sanitized preview.
+- A sender-scoped public View returns private scene chunks only for a server-created, short-lived access lease.
+- Scheduled reducers expire private access leases and abandoned upload sessions.
+- Requires the existing Gate Monitor success hook and permission-revocation hooks documented under Patches/.
+
+ACTIVE GAME3D SOURCE
+- Game3D/RiftWorldMainCloudSceneClient.cs
+- Reuses the existing NetClient / RiftWorldConnectionHub DbConnection and generated reducers.
+- Adds cloud-first SharpEngine scene reads and Maincloud uploads without replacing the old World3D/Async IDC code.
+- Automatically queues old local plot scenes missing from Maincloud, one at a time, and saves later SceneManager.Save events.
+- Reconstructs plot WorldMap positions and dimensions from the public Maincloud layout.
+- Gates portal transitions on both existing Gate Monitor approval, V2 policy approval and arrival of the sender-scoped scene chunks.
+- F6 plot editor and F8 Admin Studio scenes use the existing main RiftWorld database by default.
+- Legacy Async IDC uploader remains in existing source behind RIFTWORLD_ENABLE_ASYNC_IDC_SCENE_UPLOAD=1.
+
+INSTALLATION / BUILD / DEPLOYMENT
+- Install/Install-RiftWorldMainCloudScenes.ps1 — additive installer with exact-anchor patches and timestamped rollback backups.
+- Install/Undo-RiftWorldMainCloudScenes.ps1 — restores only files changed/created by the installer.
+- Build/Build-Generate-And-Test.ps1 — builds existing server WASM, stages generated bindings, and builds Game3D; does not publish.
+- Build/Publish-To-Maincloud.ps1 — confirmation-gated publish to my-spacetime-app-xch90 on maincloud; does not intentionally delete data.
+- Build/Verify-Installation.ps1 — installed marker and generated-binding checks.
+- Patches/LegacyGateApprovalHook.cs.txt — exact manual success-path hook required in the existing legacy RequestWorldPlotGateEntry reducer.
+- Patches/PermissionRevocationHooks.cs.txt — required helper calls after existing membership, invitation and collaborator mutations.
+
+NO EXISTING REPOSITORY INTEGRATION FILES ARE DELETED OR REPLACED BY THE INSTALLER.
+The installer makes timestamped backups of patched files and adds only the two package source files.
+No database is published by package creation or installation. No successful build or live Maincloud deployment is claimed.

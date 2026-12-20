@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace SharpEngine.Graphics3D;
@@ -37,6 +37,9 @@ public static class WorldLayout
     private static readonly Dictionary<string, (DateTime Stamp, float X, float Z)> SizeCache = new(StringComparer.OrdinalIgnoreCase);
 
     public static string FilePath => Path.Combine(GameProject.Root, FileName);
+
+    // RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_V1
+    public static Func<string, (bool Found, float X, float Z)>? CloudSizeResolver { get; set; }
 
     public static IReadOnlyList<Chunk> Chunks { get { EnsureLoaded(); return _chunks; } }
 
@@ -244,6 +247,13 @@ public static class WorldLayout
     public static (float X, float Z) SizeOf(string scene)
     {
         string file = SceneManager.FileFor(scene);
+        // RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_LOOKUP_V1
+        if (CloudSizeResolver is not null)
+        {
+            var cloudSize = CloudSizeResolver(scene);
+            if (cloudSize.Found)
+                return (Math.Clamp(cloudSize.X, World.MinSize, World.MaxSize), Math.Clamp(cloudSize.Z, World.MinSize, World.MaxSize));
+        }
         if (!File.Exists(file)) return (60f, 60f);
         var stamp = File.GetLastWriteTimeUtc(file);
         if (SizeCache.TryGetValue(scene, out var c) && c.Stamp == stamp) return (c.X, c.Z);

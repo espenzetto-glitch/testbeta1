@@ -1,0 +1,34 @@
+﻿[CmdletBinding()]
+param([Parameter(Mandatory = $true)][string]$BackupFolder)
+$ErrorActionPreference = 'Stop'
+$manifestPath = Join-Path (Resolve-Path $BackupFolder) 'backup-manifest.csv'
+if (!(Test-Path -LiteralPath $manifestPath)) { throw "Backup manifest not found: $manifestPath" }
+$rows = Import-Csv -LiteralPath $manifestPath
+foreach ($row in $rows) {
+    $target = $row.TargetPath
+    if ((Test-Path -LiteralPath $target) -and ![string]::IsNullOrWhiteSpace($row.InstalledSha256)) {
+        $currentHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+        if ($currentHash -ne $row.InstalledSha256) {
+            Write-Warning "Preserved file because it changed after installation; manual review is required: $target"
+            continue
+        }
+    }
+    if ($row.CreatedByInstaller -eq 'True') {
+        if (Test-Path -LiteralPath $target) {
+            $text = [IO.File]::ReadAllText($target)
+            if ($text.Contains('RIFTWORLD_MAINCLOUD_PLOT_SCENES_V1')) {
+                Remove-Item -LiteralPath $target -Force
+                Write-Host "Removed package-created file: $target" -ForegroundColor Yellow
+            } else {
+                Write-Warning "Did not remove file because its package marker is missing: $target"
+            }
+        }
+    } else {
+        if (!(Test-Path -LiteralPath $row.BackupPath)) { throw "Backup file missing: $($row.BackupPath)" }
+        $parent = Split-Path -Parent $target
+        if (!(Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        Copy-Item -LiteralPath $row.BackupPath -Destination $target -Force
+        Write-Host "Restored: $target" -ForegroundColor Green
+    }
+}
+Write-Host 'Rollback completed. Existing files were restored from the selected backup set.' -ForegroundColor Green

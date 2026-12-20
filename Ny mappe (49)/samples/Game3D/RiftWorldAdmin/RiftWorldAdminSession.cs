@@ -1,4 +1,4 @@
-
+﻿
 using System.Collections.Generic;
 using System.Linq;
 using SpacetimeDB;
@@ -248,6 +248,10 @@ public static class RiftWorldAdminSession
                             Log("[SUBSCRIPTION ERROR] " + error.Message);
                         })
                         .SubscribeToAllTables();
+                    // RIFTWORLD_MAINCLOUD_SCENE_ADMIN_VIEW_SUBSCRIPTION_V1
+                    conn.SubscriptionBuilder()
+                        .AddQuery(q => q.From.RiftWorldCloudMyPlotSceneChunks())
+                        .Subscribe();
                 })
                 .OnAutomaticReconnect((conn, identity, newToken) =>
                 {

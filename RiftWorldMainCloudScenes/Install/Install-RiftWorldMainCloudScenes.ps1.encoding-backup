@@ -1,0 +1,442 @@
+﻿﻿[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$RepoRoot,
+    [Parameter(Mandatory = $true)][string]$Game3DRoot,
+    [Parameter(Mandatory = $true)][string]$Graphics3DRoot,
+    [Parameter(Mandatory = $true)][string]$SpacetimeDbRoot,
+    [Parameter(Mandatory = $true)][string]$ServerProjectPath,
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+$PackageRoot = Split-Path -Parent $PSScriptRoot
+$RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
+$Game3DRoot = [IO.Path]::GetFullPath($Game3DRoot)
+$Graphics3DRoot = [IO.Path]::GetFullPath($Graphics3DRoot)
+$SpacetimeDbRoot = [IO.Path]::GetFullPath($SpacetimeDbRoot)
+$ServerProjectPath = [IO.Path]::GetFullPath($ServerProjectPath)
+
+foreach ($path in @($RepoRoot, $Game3DRoot, $Graphics3DRoot, $SpacetimeDbRoot, $ServerProjectPath)) {
+    if (!(Test-Path -LiteralPath $path)) { throw "Required path does not exist: $path" }
+}
+if ((Split-Path -Leaf $ServerProjectPath) -ne 'StdbModule.csproj') {
+    throw "ServerProjectPath must point to the existing StdbModule.csproj. Got: $ServerProjectPath"
+}
+
+$Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$BackupRoot = Join-Path $RepoRoot ("Backups\RiftWorldMainCloudScenes\" + $Stamp)
+$script:Changed = New-Object System.Collections.Generic.List[string]
+$script:Planned = New-Object System.Collections.Generic.List[string]
+$script:Manifest = New-Object System.Collections.Generic.List[object]
+
+function Save-BackupManifest {
+    if (!$DryRun -and $script:Manifest.Count -gt 0) {
+        if (!(Test-Path -LiteralPath $BackupRoot)) { New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null }
+        $script:Manifest | Export-Csv -LiteralPath (Join-Path $BackupRoot 'backup-manifest.csv') -NoTypeInformation -Encoding UTF8
+    }
+}
+
+function Get-LineEnding([string]$content) {
+    if ($content.Contains("`r`n")) { return "`r`n" }
+    return "`n"
+}
+
+function Write-PatchedFile([string]$Path, [string]$NewContent) {
+    $script:Planned.Add($Path)
+    if ($DryRun) { Write-Host "DRY RUN: would update $Path" -ForegroundColor Yellow; return }
+    if (!(Test-Path -LiteralPath $BackupRoot)) { New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null }
+    if ($Path.StartsWith($RepoRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        $relative = $Path.Substring($RepoRoot.Length).TrimStart('\','/')
+    } else {
+        $relative = Join-Path 'External' ($Path -replace '[:\\/]', '_')
+    }
+    $backup = Join-Path $BackupRoot $relative
+    $backupParent = Split-Path -Parent $backup
+    if (!(Test-Path -LiteralPath $backupParent)) { New-Item -ItemType Directory -Path $backupParent -Force | Out-Null }
+    if (!(Test-Path -LiteralPath $backup)) { Copy-Item -LiteralPath $Path -Destination $backup -Force }
+    $manifestRow = $script:Manifest | Where-Object { $_.TargetPath -eq $Path } | Select-Object -First 1
+    if ($null -eq $manifestRow) {
+        $manifestRow = [pscustomobject]@{ TargetPath = $Path; BackupPath = $backup; CreatedByInstaller = $false; InstalledSha256 = '' }
+        $script:Manifest.Add($manifestRow)
+        Save-BackupManifest
+    }
+    [IO.File]::WriteAllText($Path, $NewContent, (New-Object System.Text.UTF8Encoding($true)))
+    $manifestRow.InstalledSha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+    Save-BackupManifest
+    $script:Changed.Add($Path)
+}
+
+function Replace-Once([string]$Path, [string]$Old, [string]$New, [string]$Marker) {
+    $content = [IO.File]::ReadAllText($Path)
+    if ($content.Contains($Marker)) { Write-Host "Already installed: $Marker" -ForegroundColor DarkGreen; return }
+    $nl = Get-LineEnding $content
+    $oldText = $Old.Replace("`r`n", "`n").Replace("`n", $nl)
+    $newText = $New.Replace("`r`n", "`n").Replace("`n", $nl)
+    $count = ([regex]::Matches($content, [regex]::Escape($oldText))).Count
+    if ($count -ne 1) { throw "Expected exactly one safe patch anchor in '$Path', found $count. No automatic fuzzy patching was attempted. Inspect the file version and apply the corresponding patch manually." }
+    $updated = $content.Replace($oldText, $newText)
+    Write-PatchedFile $Path $updated
+}
+
+function Copy-AdditiveFile([string]$Source, [string]$Destination, [string]$Marker) {
+    if (!(Test-Path -LiteralPath $Source)) { throw "Package source missing: $Source" }
+    if (Test-Path -LiteralPath $Destination) {
+        $existing = [IO.File]::ReadAllText($Destination)
+        if ($existing.Contains($Marker)) { Write-Host "Already installed: $Destination" -ForegroundColor DarkGreen; return }
+        throw "Refusing to overwrite a different existing file: $Destination. Move/merge it manually first; no existing integration code was removed."
+    }
+    $script:Planned.Add($Destination)
+    if ($DryRun) { Write-Host "DRY RUN: would add $Destination" -ForegroundColor Yellow; return }
+    $parent = Split-Path -Parent $Destination
+    if (!(Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    $manifestRow = [pscustomobject]@{ TargetPath = $Destination; BackupPath = ''; CreatedByInstaller = $true; InstalledSha256 = '' }
+    $script:Manifest.Add($manifestRow)
+    Save-BackupManifest
+    Copy-Item -LiteralPath $Source -Destination $Destination
+    $manifestRow.InstalledSha256 = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash
+    $script:Changed.Add($Destination)
+    Save-BackupManifest
+}
+
+$sceneManager = Join-Path $Graphics3DRoot 'SceneManager.cs'
+$worldStreamer = Join-Path $Graphics3DRoot 'WorldStreamer.cs'
+$worldLayout = Join-Path $Graphics3DRoot 'WorldLayout.cs'
+$plotsIntegration = Join-Path $Game3DRoot 'WorldPlotsGame3DIntegration.cs'
+$gateBridge = Join-Path $Game3DRoot 'RiftWorldPlotPermissionGateAdmissionBridge.cs'
+$adminStudio = Join-Path $Game3DRoot 'RiftWorldAdminStudioRuntime.cs'
+$netClient = Join-Path $Game3DRoot 'NetClient.cs'
+$adminSession = Join-Path $Game3DRoot 'RiftWorldAdmin\RiftWorldAdminSession.cs'
+foreach ($file in @($sceneManager, $worldStreamer, $worldLayout, $plotsIntegration, $gateBridge, $adminStudio, $netClient, $adminSession)) {
+    if (!(Test-Path -LiteralPath $file)) { throw "Expected beta1a integration file not found: $file" }
+}
+
+# Add the server partial beside the existing main module. SDK default Compile items include it.
+Copy-AdditiveFile (Join-Path $PackageRoot 'Server\RiftWorldMainCloudScenes.Module.partial.cs') `
+    (Join-Path $SpacetimeDbRoot 'RiftWorldMainCloudScenes.Module.partial.cs') 'RIFTWORLD_MAINCLOUD_PLOT_SCENES_V1'
+
+# Add the Game3D client adapter without replacing any existing client integration.
+Copy-AdditiveFile (Join-Path $PackageRoot 'Game3D\RiftWorldMainCloudSceneClient.cs') `
+    (Join-Path $Game3DRoot 'RiftWorldMainCloudSceneClient.cs') 'RIFTWORLD_MAINCLOUD_PLOT_SCENES_V1'
+
+# SharpEngine scene source: cloud takes precedence; local files remain the fallback for scenes not uploaded yet.
+Replace-Once $sceneManager @'
+    private static bool _loaded;
+'@ @'
+    private static bool _loaded;
+
+    // RIFTWORLD_MAINCLOUD_SCENE_PROVIDER_V1
+    public static Func<string, string?>? CloudSceneJsonProvider { get; set; }
+    public static Func<string, bool>? CloudSceneExistsProvider { get; set; }
+    public static Action<string, string>? CloudSceneOpenedProvider { get; set; }
+    public static event Action<string, string, float, float>? SceneSaved;
+
+    public static string ReadSceneJson(string pathOrName)
+    {
+        string name = NameOf(pathOrName);
+        bool cloudManifestExists = false;
+        try { cloudManifestExists = CloudSceneExistsProvider?.Invoke(name) == true; }
+        catch (Exception ex)
+        {
+            // Fail closed: do not fall back to a potentially private local plot file
+            // when Maincloud cannot determine whether this scene is cloud-backed.
+            cloudManifestExists = true;
+            Console.Error.WriteLine("[scene] Maincloud manifest check failed for '" + name + "': " + ex.GetBaseException().Message);
+        }
+        try
+        {
+            string? cloud = CloudSceneJsonProvider?.Invoke(name);
+            if (!string.IsNullOrWhiteSpace(cloud)) return cloud;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("[scene] Maincloud read failed for '" + name + "': " + ex.GetBaseException().Message);
+        }
+        // Never fall back to a possibly stale/full local copy when the server
+        // already declares this plot scene cloud-backed. That would bypass the
+        // sender-scoped private scene view if the preview/cache were unavailable.
+        if (cloudManifestExists)
+            throw new FileNotFoundException("Maincloud has this plot scene, but its authorized content/preview is not available yet. Local fallback is blocked.", FileFor(name));
+        string file = FileFor(name);
+        if (!File.Exists(file)) throw new FileNotFoundException("Scene '" + name + "' is not available in Maincloud or locally.", file);
+        return File.ReadAllText(file);
+    }
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_PROVIDER_V1'
+
+Replace-Once $sceneManager @'
+    public static bool Exists(string pathOrName) => File.Exists(FileFor(pathOrName));
+'@ @'
+    // RIFTWORLD_MAINCLOUD_SCENE_EXISTS_V1
+    public static bool Exists(string pathOrName) => File.Exists(FileFor(pathOrName)) || CloudSceneExistsProvider?.Invoke(NameOf(pathOrName)) == true;
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_EXISTS_V1'
+
+Replace-Once $sceneManager @'
+        var file = FileFor(name);
+        if (!File.Exists(file)) throw new FileNotFoundException($"Scene '{name}' not found.", file);
+        SceneSerializer.Load(world, File.ReadAllText(file));
+'@ @'
+        if (!Exists(name)) throw new FileNotFoundException($"Scene '{name}' not found in Maincloud or the local Scenes folder.", FileFor(name));
+        // RIFTWORLD_MAINCLOUD_SCENE_OPEN_V1
+        string sceneJson = ReadSceneJson(name);
+        SceneSerializer.Load(world, sceneJson);
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_OPEN_V1'
+
+Replace-Once $sceneManager @'
+        SceneLoaded?.Invoke(name);
+'@ @'
+        SceneLoaded?.Invoke(name);
+        // RIFTWORLD_MAINCLOUD_SCENE_OPEN_CALLBACK_V1
+        CloudSceneOpenedProvider?.Invoke(name, sceneJson);
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_OPEN_CALLBACK_V1'
+
+Replace-Once $sceneManager @'
+    public static void Save(World world, string? name = null)
+    {
+        name = NameOf(name ?? CurrentName);
+        Directory.CreateDirectory(ScenesDirectory);
+        File.WriteAllText(FileFor(name), SceneSerializer.Save(world));
+        CurrentName = name;
+        WorldLayout.Ensure(name);
+    }
+'@ @'
+    public static void Save(World world, string? name = null)
+    {
+        name = NameOf(name ?? CurrentName);
+        Directory.CreateDirectory(ScenesDirectory);
+        // RIFTWORLD_MAINCLOUD_SCENE_SAVE_EVENT_V1
+        string sceneJson = SceneSerializer.Save(world);
+        File.WriteAllText(FileFor(name), sceneJson);
+        CurrentName = name;
+        WorldLayout.Ensure(name);
+        SceneSaved?.Invoke(name, sceneJson, world.SizeX, world.SizeZ);
+    }
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_SAVE_EVENT_V1'
+
+# WorldStreamer reads provider JSON (which is cached in memory by Game3D) rather than requiring local files.
+Replace-Once $worldStreamer @'
+        string file = SceneManager.FileFor(chunk.Scene);
+        pl.Parse = Background ? Task.Run(() => ParseFile(file)) : Task.FromResult(ParseFile(file));
+'@ @'
+        // RIFTWORLD_MAINCLOUD_WORLDSTREAM_READ_V1
+        pl.Parse = Background
+            ? Task.Run(() => ParseScene(chunk.Scene))
+            : Task.FromResult(ParseScene(chunk.Scene));
+'@ 'RIFTWORLD_MAINCLOUD_WORLDSTREAM_READ_V1'
+
+Replace-Once $worldStreamer @'
+    private static JsonObject? ParseFile(string file)
+    {
+        try { return JsonNode.Parse(File.ReadAllText(file)) as JsonObject; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Console.Error.WriteLine($"[stream] could not read {file}: {ex.Message}");
+            return null;
+        }
+    }
+'@ @'
+    private static JsonObject? ParseFile(string file)
+    {
+        try { return JsonNode.Parse(File.ReadAllText(file)) as JsonObject; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Console.Error.WriteLine($"[stream] could not read {file}: {ex.Message}");
+            return null;
+        }
+    }
+
+    // RIFTWORLD_MAINCLOUD_WORLDSTREAM_PARSE_V1
+    private static JsonObject? ParseScene(string scene)
+    {
+        try { return JsonNode.Parse(SceneManager.ReadSceneJson(scene)) as JsonObject; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            Console.Error.WriteLine("[stream] could not read Maincloud/local scene '" + scene + "': " + ex.GetBaseException().Message);
+            return null;
+        }
+    }
+'@ 'RIFTWORLD_MAINCLOUD_WORLDSTREAM_PARSE_V1'
+
+# WorldMap positions and dimensions are synchronized from the public, sanitized cloud manifest.
+Replace-Once $worldLayout @'
+    public static string FilePath => Path.Combine(GameProject.Root, FileName);
+'@ @'
+    public static string FilePath => Path.Combine(GameProject.Root, FileName);
+
+    // RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_V1
+    public static Func<string, (bool Found, float X, float Z)>? CloudSizeResolver { get; set; }
+'@ 'RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_V1'
+
+Replace-Once $worldLayout @'
+        string file = SceneManager.FileFor(scene);
+        if (!File.Exists(file)) return (60f, 60f);
+'@ @'
+        string file = SceneManager.FileFor(scene);
+        // RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_LOOKUP_V1
+        if (CloudSizeResolver is not null)
+        {
+            var cloudSize = CloudSizeResolver(scene);
+            if (cloudSize.Found)
+                return (Math.Clamp(cloudSize.X, World.MinSize, World.MaxSize), Math.Clamp(cloudSize.Z, World.MinSize, World.MaxSize));
+        }
+        if (!File.Exists(file)) return (60f, 60f);
+'@ 'RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_LOOKUP_V1'
+
+# Explicitly subscribe to the sender-scoped view on both supported existing connections.
+# SubscribeToAllTables covers public tables, but the SDK deliberately skips Views.
+Replace-Once $netClient @'
+                 .SubscribeToAllTables();
+'@ @'
+                 .SubscribeToAllTables();
+                // RIFTWORLD_MAINCLOUD_SCENE_VIEW_SUBSCRIPTION_V1
+                c.SubscriptionBuilder()
+                    .AddQuery(q => q.From.RiftWorldCloudMyPlotSceneChunks())
+                    .Subscribe();
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_VIEW_SUBSCRIPTION_V1'
+
+Replace-Once $adminSession @'
+                        .SubscribeToAllTables();
+'@ @'
+                        .SubscribeToAllTables();
+                    // RIFTWORLD_MAINCLOUD_SCENE_ADMIN_VIEW_SUBSCRIPTION_V1
+                    conn.SubscriptionBuilder()
+                        .AddQuery(q => q.From.RiftWorldCloudMyPlotSceneChunks())
+                        .Subscribe();
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_ADMIN_VIEW_SUBSCRIPTION_V1'
+
+# Reuse the same existing Game3D connection for scene refresh/access.
+Replace-Once $plotsIntegration @'
+        DbConnection? connection = RiftWorldAdminSession.Connection;
+        if (connection is null)
+            return;
+
+        try
+        {
+'@ @'
+        DbConnection? connection = RiftWorldAdminSession.Connection;
+        if (connection is null)
+            return;
+
+        try
+        {
+            // RIFTWORLD_MAINCLOUD_SCENE_EDITOR_TICK_V1
+            RiftWorldMainCloudSceneClient.Tick(editor.World, connection, _activeScene);
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_EDITOR_TICK_V1'
+
+Replace-Once $plotsIntegration @'
+        try
+        {
+            SyncNativePlotObjects(world, connection);
+'@ @'
+        try
+        {
+            // RIFTWORLD_MAINCLOUD_SCENE_PLAYER_TICK_V1
+            RiftWorldMainCloudSceneClient.Tick(world, connection, _activeScene);
+            SyncNativePlotObjects(world, connection);
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_PLAYER_TICK_V1'
+
+Replace-Once $plotsIntegration @'
+        RiftWorldWorld3DSceneSync.DrawPanel(ui, _lastEditor, plot);
+'@ @'
+        // RIFTWORLD_MAINCLOUD_SCENE_PANEL_V1
+        RiftWorldMainCloudSceneClient.DrawPanel(ui, _lastEditor, plot, adminConnection);
+        if (RiftWorldMainCloudSceneClient.LegacyAsyncIdcEnabled)
+            RiftWorldWorld3DSceneSync.DrawPanel(ui, _lastEditor, plot);
+'@ 'RIFTWORLD_MAINCLOUD_SCENE_PANEL_V1'
+
+# Newly created/purchased plots are detected from the authoritative WorldPlotParcel cache.
+# The client uploads one missing local plot scene after the row appears, avoiding a
+# race where Begin upload could reach the server before CreateWorldPlot commits.
+
+# Gate admission waits for the private per-sender scene view before loading a cloud-backed destination.
+Replace-Once $gateBridge @'
+        public string PolicyMessage { get; set; } = string.Empty;
+'@ @'
+        public string PolicyMessage { get; set; } = string.Empty;
+        // RIFTWORLD_MAINCLOUD_GATE_PENDING_FIELD_V1
+        public bool CloudAccessRequested { get; set; }
+'@ 'RIFTWORLD_MAINCLOUD_GATE_PENDING_FIELD_V1'
+
+Replace-Once $gateBridge @'
+    private void CompleteIfReady(PendingAdmission pending)
+    {
+        if (!pending.LegacyDone || !pending.PolicyDone) return;
+        bool approved = pending.LegacyApproved && pending.PolicyApproved;
+        string message = !pending.PolicyApproved
+            ? pending.PolicyMessage
+            : !pending.LegacyApproved
+                ? pending.LegacyMessage
+                : "Both the plot permission policy and existing Gate Monitor rules approved entry.";
+        Complete(pending, approved, message);
+    }
+'@ @'
+    private void CompleteIfReady(PendingAdmission pending)
+    {
+        if (!pending.LegacyDone || !pending.PolicyDone) return;
+        bool approved = pending.LegacyApproved && pending.PolicyApproved;
+        string message = !pending.PolicyApproved
+            ? pending.PolicyMessage
+            : !pending.LegacyApproved
+                ? pending.LegacyMessage
+                : "Both the plot permission policy and existing Gate Monitor rules approved entry.";
+
+        // RIFTWORLD_MAINCLOUD_GATE_ACCESS_WAIT_V1
+        if (approved && RiftWorldMainCloudSceneClient.HasCloudScene(pending.PlotId))
+        {
+            if (!_client.Ready || _client.Conn is null)
+            {
+                Complete(pending, false, "Maincloud scene access cannot be requested because the player connection is offline.");
+                return;
+            }
+            if (!pending.CloudAccessRequested)
+            {
+                if (!RiftWorldMainCloudSceneClient.RequestPlotSceneAccess(_client.Conn, pending.PlotId, out string accessError))
+                {
+                    Complete(pending, false, "Maincloud scene access was rejected: " + accessError);
+                    return;
+                }
+                pending.CloudAccessRequested = true;
+                _log("[MAIN CLOUD SCENES] Waiting for the sender-scoped scene chunks for " + pending.PlotId + ".");
+                return;
+            }
+            if (!RiftWorldMainCloudSceneClient.HasFullScene(pending.PlotId)) return;
+        }
+        Complete(pending, approved, message);
+    }
+'@ 'RIFTWORLD_MAINCLOUD_GATE_ACCESS_WAIT_V1'
+
+Replace-Once $gateBridge @'
+            if (Environment.TickCount64 - pending.StartedAtMilliseconds > 12000)
+'@ @'
+            if (Environment.TickCount64 - pending.StartedAtMilliseconds > (pending.CloudAccessRequested ? 60000 : 12000)) // RIFTWORLD_MAINCLOUD_GATE_CLOUD_TIMEOUT_V1
+'@ 'RIFTWORLD_MAINCLOUD_GATE_CLOUD_TIMEOUT_V1'
+
+# The F8 Admin Studio uses the main database by default. Old Async IDC remains opt-in.
+Replace-Once $adminStudio @'
+        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE THROUGH ASYNC IDC", sceneMatches && RiftWorldAdminSession.CanAdmin))
+'@ @'
+        // RIFTWORLD_MAINCLOUD_ADMIN_STUDIO_UPLOAD_V1
+        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE TO MAIN RIFTWORLD CLOUD", sceneMatches && RiftWorldAdminSession.CanAdmin))
+        {
+            RiftWorldMainCloudSceneClient.UploadCurrentScene(connection, world, selected);
+            _status = RiftWorldMainCloudSceneClient.Status;
+        }
+        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE THROUGH ASYNC IDC", sceneMatches && RiftWorldAdminSession.CanAdmin && RiftWorldMainCloudSceneClient.LegacyAsyncIdcEnabled))
+'@ 'RIFTWORLD_MAINCLOUD_ADMIN_STUDIO_UPLOAD_V1'
+
+Write-Host ''
+if ($DryRun) {
+    Write-Host 'Dry run completed. No files were changed.' -ForegroundColor Green
+    Write-Host 'Planned files:'
+    $script:Planned | ForEach-Object { Write-Host ('  ' + $_) }
+    Write-Host ''
+    Write-Host 'IMPORTANT: the one-line legacy gate approval hook is a separate manual step. See Patches\LegacyGateApprovalHook.cs.txt.' -ForegroundColor Yellow
+    exit 0
+}
+
+if ($script:Manifest.Count -gt 0) { $script:Manifest | Export-Csv -LiteralPath (Join-Path $BackupRoot 'backup-manifest.csv') -NoTypeInformation -Encoding UTF8 }
+Write-Host 'Additive Maincloud scene package installed.' -ForegroundColor Green
+Write-Host "Backup folder: $BackupRoot"
+Write-Host 'Files changed/added:'
+$script:Changed | ForEach-Object { Write-Host ('  ' + $_) }
+Write-Host ''
+Write-Host 'NEXT REQUIRED STEP: add RiftWorldCloudRecordLegacyGateApproval(ctx, plotId); to the successful path of RequestWorldPlotGateEntry.' -ForegroundColor Yellow
+Write-Host 'See README.md and Patches\LegacyGateApprovalHook.cs.txt before building or publishing.' -ForegroundColor Yellow

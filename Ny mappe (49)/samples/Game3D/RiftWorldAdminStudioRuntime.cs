@@ -579,7 +579,13 @@ public static class RiftWorldAdminStudioRuntime
         bool sceneMatches = string.Equals(SceneManager.CurrentName, selected.SceneId, StringComparison.OrdinalIgnoreCase);
         DrawText(ref y, x, w, sceneMatches ? "LOCAL SCENE MATCHES PLOT" : "OPEN THE SELECTED PLOT SCENE FIRST",
             sceneMatches ? Good : Warning);
-        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE THROUGH ASYNC IDC", sceneMatches && RiftWorldAdminSession.CanAdmin))
+        // RIFTWORLD_MAINCLOUD_ADMIN_STUDIO_UPLOAD_V1
+        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE TO MAIN RIFTWORLD CLOUD", sceneMatches && RiftWorldAdminSession.CanAdmin))
+        {
+            RiftWorldMainCloudSceneClient.UploadCurrentScene(connection, world, selected);
+            _status = RiftWorldMainCloudSceneClient.Status;
+        }
+        if (Button(r, x, ref y, "UPLOAD CURRENT SCENE THROUGH ASYNC IDC", sceneMatches && RiftWorldAdminSession.CanAdmin && RiftWorldMainCloudSceneClient.LegacyAsyncIdcEnabled))
         {
             RiftWorldWorld3DSceneSync.UploadFromRuntime(world, selected);
             _status = RiftWorldWorld3DSceneSync.RuntimeStatus;

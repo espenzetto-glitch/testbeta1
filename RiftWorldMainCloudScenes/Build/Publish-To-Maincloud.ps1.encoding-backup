@@ -1,0 +1,25 @@
+[CmdletBinding()]
+param(
+    [string]$BackendRoot = 'E:\Ny mappe (65)\my-spacetime-app\spacetimedb',
+    [string]$Database = 'my-spacetime-app-xch90',
+    [string]$Server = 'maincloud'
+)
+$ErrorActionPreference = 'Stop'
+$Wasm = Join-Path $BackendRoot 'bin\Release\net10.0\wasi-wasm\publish\StdbModule.wasm'
+if (!(Test-Path -LiteralPath $Wasm)) { throw "Fresh WASM not found: $Wasm. Run Build-Generate-And-Test.ps1 first." }
+$item = Get-Item -LiteralPath $Wasm
+Write-Host "Target database: $Database" -ForegroundColor Yellow
+Write-Host "Server: $Server"
+Write-Host "WASM: $($item.FullName)"
+Write-Host "Bytes: $($item.Length)  LastWrite: $($item.LastWriteTime)"
+Write-Host ''
+Write-Warning 'This publishes a new module schema to your existing Maincloud database. Review the migration prompt carefully.'
+$confirm = Read-Host 'Type MAIN to publish to the existing database (anything else cancels)'
+if ($confirm -cne 'MAIN') { Write-Host 'Cancelled. No publish was attempted.'; exit 0 }
+
+Push-Location $BackendRoot
+try {
+    spacetime publish $Database --server $Server --bin-path $Wasm --delete-data never --no-config
+    if ($LASTEXITCODE -ne 0) { throw "spacetime publish failed with exit code $LASTEXITCODE" }
+} finally { Pop-Location }
+Write-Host 'Publish command completed. The bindings and Game3D were already built from this exact WASM; verify the new Maincloud schema and run the two-client scene test.' -ForegroundColor Green

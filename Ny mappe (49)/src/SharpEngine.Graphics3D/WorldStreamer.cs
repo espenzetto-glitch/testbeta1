@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Raylib_cs;
@@ -335,8 +335,10 @@ public sealed class WorldStreamer
     private void Queue(Chunk chunk)
     {
         var pl = new PendingLoad { Scene = chunk.Scene, X = chunk.X, Y = chunk.Y };
-        string file = SceneManager.FileFor(chunk.Scene);
-        pl.Parse = Background ? Task.Run(() => ParseFile(file)) : Task.FromResult(ParseFile(file));
+        // RIFTWORLD_MAINCLOUD_WORLDSTREAM_READ_V1
+        pl.Parse = Background
+            ? Task.Run(() => ParseScene(chunk.Scene))
+            : Task.FromResult(ParseScene(chunk.Scene));
         _pending.Add(pl);
     }
 
@@ -346,6 +348,17 @@ public sealed class WorldStreamer
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             Console.Error.WriteLine($"[stream] could not read {file}: {ex.Message}");
+            return null;
+        }
+    }
+
+    // RIFTWORLD_MAINCLOUD_WORLDSTREAM_PARSE_V1
+    private static JsonObject? ParseScene(string scene)
+    {
+        try { return JsonNode.Parse(SceneManager.ReadSceneJson(scene)) as JsonObject; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            Console.Error.WriteLine("[stream] could not read Maincloud/local scene '" + scene + "': " + ex.GetBaseException().Message);
             return null;
         }
     }

@@ -55,6 +55,8 @@ namespace SpacetimeDB.Types
             AddTable(RiftChat = new(conn));
             AddTable(RiftInstance = new(conn));
             AddTable(RiftWorldAdminStudioModule = new(conn));
+            AddTable(RiftWorldCloudMyPlotSceneChunks = new(conn));
+            AddTable(RiftWorldCloudPlotSceneLayout = new(conn));
             AddTable(RiftWorldWorld3DSceneHead = new(conn));
             AddTable(RiftWorldWorld3DSceneUploadSession = new(conn));
             AddTable(WorldAdminSettings = new(conn));
@@ -88,491 +90,477 @@ namespace SpacetimeDB.Types
     }
 
 
-    public interface IRemoteDbContext : IDbContext<RemoteTables, RemoteReducers, SubscriptionBuilder, RemoteProcedures>
-    {
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError;
-    }
-
-    public sealed class EventContext : IEventContext, IRemoteDbContext
-    {
-        private readonly DbConnection conn;
-
-        /// <summary>
-        /// The event that caused this callback to run.
-        /// </summary>
-        public readonly Event<Reducer> Event;
-
-        /// <summary>
-        /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
-        ///
-        /// The returned <c>DbView</c> will have a method to access each table defined by the module.
-        /// </summary>
-        public RemoteTables Db => conn.Db;
-        /// <summary>
-        /// Access to reducers defined by the module.
-        ///
-        /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
-        /// plus methods for adding and removing callbacks on each of those reducers.
-        /// </summary>
-        public RemoteReducers Reducers => conn.Reducers;
-        /// <summary>
-        /// Access to procedures defined by the module.
-        ///
-        /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
-        /// with a callback for when the procedure completes and returns a value.
-        /// </summary>
-        public RemoteProcedures Procedures => conn.Procedures;
-        /// <summary>
-        /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
-        /// </summary>
-        public bool IsActive => conn.IsActive;
-        /// <summary>
-        /// Close the connection.
-        ///
-        /// Throws an error if the connection is already closed.
-        /// </summary>
-        public void Disconnect()
-        {
-            conn.Disconnect();
-        }
-        /// <summary>
-        /// Start building a subscription.
-        /// </summary>
-        /// <returns>A builder-pattern constructor for subscribing to queries,
-        /// causing matching rows to be replicated into the client cache.</returns>
-        public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
-        /// <summary>
-        /// Get the <c>Identity</c> of this connection.
-        ///
-        /// This method returns null if the connection was constructed anonymously
-        /// and we have not yet received our newly-generated <c>Identity</c> from the host.
-        /// </summary>
-        public Identity? Identity => conn.Identity;
-        /// <summary>
-        /// Get this connection's <c>ConnectionId</c>.
-        /// </summary>
-        public ConnectionId ConnectionId => conn.ConnectionId;
-        /// <summary>
-        /// Register a callback to be called when a reducer with no handler returns an error.
-        /// </summary>
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError
-        {
-            add => Reducers.InternalOnUnhandledReducerError += value;
-            remove => Reducers.InternalOnUnhandledReducerError -= value;
+        public interface IRemoteDbContext : IDbContext<RemoteTables, RemoteReducers, SubscriptionBuilder, RemoteProcedures> {
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError;
         }
 
-        internal EventContext(DbConnection conn, Event<Reducer> Event)
+        public sealed class EventContext : IEventContext, IRemoteDbContext
         {
-            this.conn = conn;
-            this.Event = Event;
-        }
-    }
+            private readonly DbConnection conn;
 
-    public sealed class ReducerEventContext : IReducerEventContext, IRemoteDbContext
-    {
-        private readonly DbConnection conn;
-        /// <summary>
-        /// The reducer event that caused this callback to run.
-        /// </summary>
-        public readonly ReducerEvent<Reducer> Event;
+            /// <summary>
+            /// The event that caused this callback to run.
+            /// </summary>
+            public readonly Event<Reducer> Event;
 
-        /// <summary>
-        /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
-        ///
-        /// The returned <c>DbView</c> will have a method to access each table defined by the module.
-        /// </summary>
-        public RemoteTables Db => conn.Db;
-        /// <summary>
-        /// Access to reducers defined by the module.
-        ///
-        /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
-        /// plus methods for adding and removing callbacks on each of those reducers.
-        /// </summary>
-        public RemoteReducers Reducers => conn.Reducers;
-        /// <summary>
-        /// Access to procedures defined by the module.
-        ///
-        /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
-        /// with a callback for when the procedure completes and returns a value.
-        /// </summary>
-        public RemoteProcedures Procedures => conn.Procedures;
-        /// <summary>
-        /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
-        /// </summary>
-        public bool IsActive => conn.IsActive;
-        /// <summary>
-        /// Close the connection.
-        ///
-        /// Throws an error if the connection is already closed.
-        /// </summary>
-        public void Disconnect()
-        {
-            conn.Disconnect();
-        }
-        /// <summary>
-        /// Start building a subscription.
-        /// </summary>
-        /// <returns>A builder-pattern constructor for subscribing to queries,
-        /// causing matching rows to be replicated into the client cache.</returns>
-        public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
-        /// <summary>
-        /// Get the <c>Identity</c> of this connection.
-        ///
-        /// This method returns null if the connection was constructed anonymously
-        /// and we have not yet received our newly-generated <c>Identity</c> from the host.
-        /// </summary>
-        public Identity? Identity => conn.Identity;
-        /// <summary>
-        /// Get this connection's <c>ConnectionId</c>.
-        /// </summary>
-        public ConnectionId ConnectionId => conn.ConnectionId;
-        /// <summary>
-        /// Register a callback to be called when a reducer with no handler returns an error.
-        /// </summary>
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError
-        {
-            add => Reducers.InternalOnUnhandledReducerError += value;
-            remove => Reducers.InternalOnUnhandledReducerError -= value;
-        }
+            /// <summary>
+            /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
+            ///
+            /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+            /// </summary>
+            public RemoteTables Db => conn.Db;
+            /// <summary>
+            /// Access to reducers defined by the module.
+            ///
+            /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
+            /// plus methods for adding and removing callbacks on each of those reducers.
+            /// </summary>
+            public RemoteReducers Reducers => conn.Reducers;
+            /// <summary>
+            /// Access to procedures defined by the module.
+            ///
+            /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
+            /// with a callback for when the procedure completes and returns a value.
+            /// </summary>
+            public RemoteProcedures Procedures => conn.Procedures;
+            /// <summary>
+            /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
+            /// </summary>
+            public bool IsActive => conn.IsActive;
+            /// <summary>
+            /// Close the connection.
+            ///
+            /// Throws an error if the connection is already closed.
+            /// </summary>
+            public void Disconnect() {
+                conn.Disconnect();
+            }
+            /// <summary>
+            /// Start building a subscription.
+            /// </summary>
+            /// <returns>A builder-pattern constructor for subscribing to queries,
+            /// causing matching rows to be replicated into the client cache.</returns>
+            public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
+            /// <summary>
+            /// Get the <c>Identity</c> of this connection.
+            ///
+            /// This method returns null if the connection was constructed anonymously
+            /// and we have not yet received our newly-generated <c>Identity</c> from the host.
+            /// </summary>
+            public Identity? Identity => conn.Identity;
+            /// <summary>
+            /// Get this connection's <c>ConnectionId</c>.
+            /// </summary>
+            public ConnectionId ConnectionId => conn.ConnectionId;
+            /// <summary>
+            /// Register a callback to be called when a reducer with no handler returns an error.
+            /// </summary>
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError {
+                add => Reducers.InternalOnUnhandledReducerError += value;
+                remove => Reducers.InternalOnUnhandledReducerError -= value;
+            }
 
-        internal ReducerEventContext(DbConnection conn, ReducerEvent<Reducer> reducerEvent)
-        {
-            this.conn = conn;
-            Event = reducerEvent;
-        }
-    }
-
-    public sealed class ErrorContext : IErrorContext, IRemoteDbContext
-    {
-        private readonly DbConnection conn;
-        /// <summary>
-        /// The <c>Exception</c> that caused this error callback to be run.
-        /// </summary>
-        public readonly Exception Event;
-        Exception IErrorContext.Event
-        {
-            get
+            internal EventContext(DbConnection conn, Event<Reducer> Event)
             {
-                return Event;
+                this.conn = conn;
+                this.Event = Event;
+            }
+        }
+
+        public sealed class ReducerEventContext : IReducerEventContext, IRemoteDbContext
+        {
+            private readonly DbConnection conn;
+            /// <summary>
+            /// The reducer event that caused this callback to run.
+            /// </summary>
+            public readonly ReducerEvent<Reducer> Event;
+
+            /// <summary>
+            /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
+            ///
+            /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+            /// </summary>
+            public RemoteTables Db => conn.Db;
+            /// <summary>
+            /// Access to reducers defined by the module.
+            ///
+            /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
+            /// plus methods for adding and removing callbacks on each of those reducers.
+            /// </summary>
+            public RemoteReducers Reducers => conn.Reducers;
+            /// <summary>
+            /// Access to procedures defined by the module.
+            ///
+            /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
+            /// with a callback for when the procedure completes and returns a value.
+            /// </summary>
+            public RemoteProcedures Procedures => conn.Procedures;
+            /// <summary>
+            /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
+            /// </summary>
+            public bool IsActive => conn.IsActive;
+            /// <summary>
+            /// Close the connection.
+            ///
+            /// Throws an error if the connection is already closed.
+            /// </summary>
+            public void Disconnect() {
+                conn.Disconnect();
+            }
+            /// <summary>
+            /// Start building a subscription.
+            /// </summary>
+            /// <returns>A builder-pattern constructor for subscribing to queries,
+            /// causing matching rows to be replicated into the client cache.</returns>
+            public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
+            /// <summary>
+            /// Get the <c>Identity</c> of this connection.
+            ///
+            /// This method returns null if the connection was constructed anonymously
+            /// and we have not yet received our newly-generated <c>Identity</c> from the host.
+            /// </summary>
+            public Identity? Identity => conn.Identity;
+            /// <summary>
+            /// Get this connection's <c>ConnectionId</c>.
+            /// </summary>
+            public ConnectionId ConnectionId => conn.ConnectionId;
+            /// <summary>
+            /// Register a callback to be called when a reducer with no handler returns an error.
+            /// </summary>
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError {
+                add => Reducers.InternalOnUnhandledReducerError += value;
+                remove => Reducers.InternalOnUnhandledReducerError -= value;
+            }
+
+            internal ReducerEventContext(DbConnection conn, ReducerEvent<Reducer> reducerEvent)
+            {
+                this.conn = conn;
+                Event = reducerEvent;
+            }
+        }
+
+        public sealed class ErrorContext : IErrorContext, IRemoteDbContext
+        {
+            private readonly DbConnection conn;
+            /// <summary>
+            /// The <c>Exception</c> that caused this error callback to be run.
+            /// </summary>
+            public readonly Exception Event;
+            Exception IErrorContext.Event {
+                get {
+                    return Event;
+                }
+            }
+
+            /// <summary>
+            /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
+            ///
+            /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+            /// </summary>
+            public RemoteTables Db => conn.Db;
+            /// <summary>
+            /// Access to reducers defined by the module.
+            ///
+            /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
+            /// plus methods for adding and removing callbacks on each of those reducers.
+            /// </summary>
+            public RemoteReducers Reducers => conn.Reducers;
+            /// <summary>
+            /// Access to procedures defined by the module.
+            ///
+            /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
+            /// with a callback for when the procedure completes and returns a value.
+            /// </summary>
+            public RemoteProcedures Procedures => conn.Procedures;
+            /// <summary>
+            /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
+            /// </summary>
+            public bool IsActive => conn.IsActive;
+            /// <summary>
+            /// Close the connection.
+            ///
+            /// Throws an error if the connection is already closed.
+            /// </summary>
+            public void Disconnect() {
+                conn.Disconnect();
+            }
+            /// <summary>
+            /// Start building a subscription.
+            /// </summary>
+            /// <returns>A builder-pattern constructor for subscribing to queries,
+            /// causing matching rows to be replicated into the client cache.</returns>
+            public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
+            /// <summary>
+            /// Get the <c>Identity</c> of this connection.
+            ///
+            /// This method returns null if the connection was constructed anonymously
+            /// and we have not yet received our newly-generated <c>Identity</c> from the host.
+            /// </summary>
+            public Identity? Identity => conn.Identity;
+            /// <summary>
+            /// Get this connection's <c>ConnectionId</c>.
+            /// </summary>
+            public ConnectionId ConnectionId => conn.ConnectionId;
+            /// <summary>
+            /// Register a callback to be called when a reducer with no handler returns an error.
+            /// </summary>
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError {
+                add => Reducers.InternalOnUnhandledReducerError += value;
+                remove => Reducers.InternalOnUnhandledReducerError -= value;
+            }
+
+            internal ErrorContext(DbConnection conn, Exception error)
+            {
+                this.conn = conn;
+                Event = error;
+            }
+        }
+
+        public sealed class SubscriptionEventContext : ISubscriptionEventContext, IRemoteDbContext
+        {
+            private readonly DbConnection conn;
+
+            /// <summary>
+            /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
+            ///
+            /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+            /// </summary>
+            public RemoteTables Db => conn.Db;
+            /// <summary>
+            /// Access to reducers defined by the module.
+            ///
+            /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
+            /// plus methods for adding and removing callbacks on each of those reducers.
+            /// </summary>
+            public RemoteReducers Reducers => conn.Reducers;
+            /// <summary>
+            /// Access to procedures defined by the module.
+            ///
+            /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
+            /// with a callback for when the procedure completes and returns a value.
+            /// </summary>
+            public RemoteProcedures Procedures => conn.Procedures;
+            /// <summary>
+            /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
+            /// </summary>
+            public bool IsActive => conn.IsActive;
+            /// <summary>
+            /// Close the connection.
+            ///
+            /// Throws an error if the connection is already closed.
+            /// </summary>
+            public void Disconnect() {
+                conn.Disconnect();
+            }
+            /// <summary>
+            /// Start building a subscription.
+            /// </summary>
+            /// <returns>A builder-pattern constructor for subscribing to queries,
+            /// causing matching rows to be replicated into the client cache.</returns>
+            public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
+            /// <summary>
+            /// Get the <c>Identity</c> of this connection.
+            ///
+            /// This method returns null if the connection was constructed anonymously
+            /// and we have not yet received our newly-generated <c>Identity</c> from the host.
+            /// </summary>
+            public Identity? Identity => conn.Identity;
+            /// <summary>
+            /// Get this connection's <c>ConnectionId</c>.
+            /// </summary>
+            public ConnectionId ConnectionId => conn.ConnectionId;
+            /// <summary>
+            /// Register a callback to be called when a reducer with no handler returns an error.
+            /// </summary>
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError {
+                add => Reducers.InternalOnUnhandledReducerError += value;
+                remove => Reducers.InternalOnUnhandledReducerError -= value;
+            }
+
+            internal SubscriptionEventContext(DbConnection conn)
+            {
+                this.conn = conn;
+            }
+        }
+
+        public sealed class ProcedureEventContext : IProcedureEventContext, IRemoteDbContext
+        {
+            private readonly DbConnection conn;
+            /// <summary>
+            /// The procedure event that caused this callback to run.
+            /// </summary>
+            public readonly ProcedureEvent Event;
+
+            /// <summary>
+            /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
+            ///
+            /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+            /// </summary>
+            public RemoteTables Db => conn.Db;
+            /// <summary>
+            /// Access to reducers defined by the module.
+            ///
+            /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
+            /// plus methods for adding and removing callbacks on each of those reducers.
+            /// </summary>
+            public RemoteReducers Reducers => conn.Reducers;
+            /// <summary>
+            /// Access to procedures defined by the module.
+            ///
+            /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
+            /// with a callback for when the procedure completes and returns a value.
+            /// </summary>
+            public RemoteProcedures Procedures => conn.Procedures;
+            /// <summary>
+            /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
+            /// </summary>
+            public bool IsActive => conn.IsActive;
+            /// <summary>
+            /// Close the connection.
+            ///
+            /// Throws an error if the connection is already closed.
+            /// </summary>
+            public void Disconnect() {
+                conn.Disconnect();
+            }
+            /// <summary>
+            /// Start building a subscription.
+            /// </summary>
+            /// <returns>A builder-pattern constructor for subscribing to queries,
+            /// causing matching rows to be replicated into the client cache.</returns>
+            public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
+            /// <summary>
+            /// Get the <c>Identity</c> of this connection.
+            ///
+            /// This method returns null if the connection was constructed anonymously
+            /// and we have not yet received our newly-generated <c>Identity</c> from the host.
+            /// </summary>
+            public Identity? Identity => conn.Identity;
+            /// <summary>
+            /// Get this connection's <c>ConnectionId</c>.
+            /// </summary>
+            public ConnectionId ConnectionId => conn.ConnectionId;
+            /// <summary>
+            /// Register a callback to be called when a reducer with no handler returns an error.
+            /// </summary>
+            public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError {
+                add => Reducers.InternalOnUnhandledReducerError += value;
+                remove => Reducers.InternalOnUnhandledReducerError -= value;
+            }
+
+            internal ProcedureEventContext(DbConnection conn, ProcedureEvent Event)
+            {
+                this.conn = conn;
+                this.Event = Event;
             }
         }
 
         /// <summary>
-        /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
-        ///
-        /// The returned <c>DbView</c> will have a method to access each table defined by the module.
+        /// Builder-pattern constructor for subscription queries.
         /// </summary>
-        public RemoteTables Db => conn.Db;
-        /// <summary>
-        /// Access to reducers defined by the module.
-        ///
-        /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
-        /// plus methods for adding and removing callbacks on each of those reducers.
-        /// </summary>
-        public RemoteReducers Reducers => conn.Reducers;
-        /// <summary>
-        /// Access to procedures defined by the module.
-        ///
-        /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
-        /// with a callback for when the procedure completes and returns a value.
-        /// </summary>
-        public RemoteProcedures Procedures => conn.Procedures;
-        /// <summary>
-        /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
-        /// </summary>
-        public bool IsActive => conn.IsActive;
-        /// <summary>
-        /// Close the connection.
-        ///
-        /// Throws an error if the connection is already closed.
-        /// </summary>
-        public void Disconnect()
+        public sealed class SubscriptionBuilder
         {
-            conn.Disconnect();
-        }
-        /// <summary>
-        /// Start building a subscription.
-        /// </summary>
-        /// <returns>A builder-pattern constructor for subscribing to queries,
-        /// causing matching rows to be replicated into the client cache.</returns>
-        public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
-        /// <summary>
-        /// Get the <c>Identity</c> of this connection.
-        ///
-        /// This method returns null if the connection was constructed anonymously
-        /// and we have not yet received our newly-generated <c>Identity</c> from the host.
-        /// </summary>
-        public Identity? Identity => conn.Identity;
-        /// <summary>
-        /// Get this connection's <c>ConnectionId</c>.
-        /// </summary>
-        public ConnectionId ConnectionId => conn.ConnectionId;
-        /// <summary>
-        /// Register a callback to be called when a reducer with no handler returns an error.
-        /// </summary>
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError
-        {
-            add => Reducers.InternalOnUnhandledReducerError += value;
-            remove => Reducers.InternalOnUnhandledReducerError -= value;
-        }
+            private readonly IDbConnection conn;
 
-        internal ErrorContext(DbConnection conn, Exception error)
-        {
-            this.conn = conn;
-            Event = error;
-        }
-    }
+            private event Action<SubscriptionEventContext>? Applied;
+            private event Action<ErrorContext, Exception>? Error;
 
-    public sealed class SubscriptionEventContext : ISubscriptionEventContext, IRemoteDbContext
-    {
-        private readonly DbConnection conn;
+            /// <summary>
+            /// Private API, use <c>conn.SubscriptionBuilder()</c> instead.
+            /// </summary>
+            public SubscriptionBuilder(IDbConnection conn)
+            {
+                this.conn = conn;
+            }
 
-        /// <summary>
-        /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
-        ///
-        /// The returned <c>DbView</c> will have a method to access each table defined by the module.
-        /// </summary>
-        public RemoteTables Db => conn.Db;
-        /// <summary>
-        /// Access to reducers defined by the module.
-        ///
-        /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
-        /// plus methods for adding and removing callbacks on each of those reducers.
-        /// </summary>
-        public RemoteReducers Reducers => conn.Reducers;
-        /// <summary>
-        /// Access to procedures defined by the module.
-        ///
-        /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
-        /// with a callback for when the procedure completes and returns a value.
-        /// </summary>
-        public RemoteProcedures Procedures => conn.Procedures;
-        /// <summary>
-        /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
-        /// </summary>
-        public bool IsActive => conn.IsActive;
-        /// <summary>
-        /// Close the connection.
-        ///
-        /// Throws an error if the connection is already closed.
-        /// </summary>
-        public void Disconnect()
-        {
-            conn.Disconnect();
-        }
-        /// <summary>
-        /// Start building a subscription.
-        /// </summary>
-        /// <returns>A builder-pattern constructor for subscribing to queries,
-        /// causing matching rows to be replicated into the client cache.</returns>
-        public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
-        /// <summary>
-        /// Get the <c>Identity</c> of this connection.
-        ///
-        /// This method returns null if the connection was constructed anonymously
-        /// and we have not yet received our newly-generated <c>Identity</c> from the host.
-        /// </summary>
-        public Identity? Identity => conn.Identity;
-        /// <summary>
-        /// Get this connection's <c>ConnectionId</c>.
-        /// </summary>
-        public ConnectionId ConnectionId => conn.ConnectionId;
-        /// <summary>
-        /// Register a callback to be called when a reducer with no handler returns an error.
-        /// </summary>
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError
-        {
-            add => Reducers.InternalOnUnhandledReducerError += value;
-            remove => Reducers.InternalOnUnhandledReducerError -= value;
+            /// <summary>
+            /// Register a callback to run when the subscription is applied.
+            /// </summary>
+            public SubscriptionBuilder OnApplied(
+                Action<SubscriptionEventContext> callback
+            )
+            {
+                Applied += callback;
+                return this;
+            }
+
+            /// <summary>
+            /// Register a callback to run when the subscription fails.
+            ///
+            /// Note that this callback may run either when attempting to apply the subscription,
+            /// in which case <c>Self::on_applied</c> will never run,
+            /// or later during the subscription's lifetime if the module's interface changes,
+            /// in which case <c>Self::on_applied</c> may have already run.
+            /// </summary>
+            public SubscriptionBuilder OnError(
+                Action<ErrorContext, Exception> callback
+            )
+            {
+                Error += callback;
+                return this;
+            }
+        
+            /// <summary>
+            /// Add a typed query to this subscription.
+            ///
+            /// This is the entry point for building subscriptions without writing SQL by hand.
+            /// Once a typed query is added, only typed queries may follow (SQL and typed queries cannot be mixed).
+            /// </summary>
+            public TypedSubscriptionBuilder AddQuery<TRow>(
+                Func<QueryBuilder, global::SpacetimeDB.IQuery<TRow>> build
+            )
+            {
+                var typed = new TypedSubscriptionBuilder(conn, Applied, Error);
+                return typed.AddQuery(build);
+            }
+
+            /// <summary>
+            /// Subscribe to the following SQL queries.
+            ///
+            /// This method returns immediately, with the data not yet added to the DbConnection.
+            /// The provided callbacks will be invoked once the data is returned from the remote server.
+            /// Data from all the provided queries will be returned at the same time.
+            ///
+            /// See the SpacetimeDB SQL docs for more information on SQL syntax:
+            /// <a href="https://spacetimedb.com/docs/reference/sql">https://spacetimedb.com/docs/reference/sql</a>
+            /// </summary>
+            public SubscriptionHandle Subscribe(
+                string[] querySqls
+            ) => new(conn, Applied, Error, querySqls);
+
+            /// <summary>
+            /// Subscribe to all rows from all tables.
+            ///
+            /// This method is intended as a convenience
+            /// for applications where client-side memory use and network bandwidth are not concerns.
+            /// Applications where these resources are a constraint
+            /// should register more precise queries via <c>Self.Subscribe</c>
+            /// in order to replicate only the subset of data which the client needs to function.
+            ///
+            /// This method should not be combined with <c>Self.Subscribe</c> on the same <c>DbConnection</c>.
+            /// A connection may either <c>Self.Subscribe</c> to particular queries,
+            /// or <c>Self.SubscribeToAllTables</c>, but not both.
+            /// Attempting to call <c>Self.Subscribe</c>
+            /// on a <c>DbConnection</c> that has previously used <c>Self.SubscribeToAllTables</c>,
+            /// or vice versa, may misbehave in any number of ways,
+            /// including dropping subscriptions, corrupting the client cache, or panicking.
+            /// </summary>
+            public SubscriptionHandle SubscribeToAllTables() =>
+                new(conn, Applied, Error, QueryBuilder.AllTablesSqlQueries());
         }
 
-        internal SubscriptionEventContext(DbConnection conn)
-        {
-            this.conn = conn;
+        public sealed class SubscriptionHandle : SubscriptionHandleBase<SubscriptionEventContext, ErrorContext> {
+            /// <summary>
+            /// Internal API. Construct <c>SubscriptionHandle</c>s using <c>conn.SubscriptionBuilder</c>.
+            /// </summary>
+            public SubscriptionHandle(
+                IDbConnection conn,
+                Action<SubscriptionEventContext>? onApplied,
+                Action<ErrorContext, Exception>? onError,
+                string[] querySqls
+            ) : base(conn, onApplied, onError, querySqls)
+            { }
         }
-    }
-
-    public sealed class ProcedureEventContext : IProcedureEventContext, IRemoteDbContext
-    {
-        private readonly DbConnection conn;
-        /// <summary>
-        /// The procedure event that caused this callback to run.
-        /// </summary>
-        public readonly ProcedureEvent Event;
-
-        /// <summary>
-        /// Access to tables in the client cache, which stores a read-only replica of the remote database state.
-        ///
-        /// The returned <c>DbView</c> will have a method to access each table defined by the module.
-        /// </summary>
-        public RemoteTables Db => conn.Db;
-        /// <summary>
-        /// Access to reducers defined by the module.
-        ///
-        /// The returned <c>RemoteReducers</c> will have a method to invoke each reducer defined by the module,
-        /// plus methods for adding and removing callbacks on each of those reducers.
-        /// </summary>
-        public RemoteReducers Reducers => conn.Reducers;
-        /// <summary>
-        /// Access to procedures defined by the module.
-        ///
-        /// The returned <c>RemoteProcedures</c> will have a method to invoke each procedure defined by the module,
-        /// with a callback for when the procedure completes and returns a value.
-        /// </summary>
-        public RemoteProcedures Procedures => conn.Procedures;
-        /// <summary>
-        /// Returns <c>true</c> if the connection is active, i.e. has not yet disconnected.
-        /// </summary>
-        public bool IsActive => conn.IsActive;
-        /// <summary>
-        /// Close the connection.
-        ///
-        /// Throws an error if the connection is already closed.
-        /// </summary>
-        public void Disconnect()
-        {
-            conn.Disconnect();
-        }
-        /// <summary>
-        /// Start building a subscription.
-        /// </summary>
-        /// <returns>A builder-pattern constructor for subscribing to queries,
-        /// causing matching rows to be replicated into the client cache.</returns>
-        public SubscriptionBuilder SubscriptionBuilder() => conn.SubscriptionBuilder();
-        /// <summary>
-        /// Get the <c>Identity</c> of this connection.
-        ///
-        /// This method returns null if the connection was constructed anonymously
-        /// and we have not yet received our newly-generated <c>Identity</c> from the host.
-        /// </summary>
-        public Identity? Identity => conn.Identity;
-        /// <summary>
-        /// Get this connection's <c>ConnectionId</c>.
-        /// </summary>
-        public ConnectionId ConnectionId => conn.ConnectionId;
-        /// <summary>
-        /// Register a callback to be called when a reducer with no handler returns an error.
-        /// </summary>
-        public event Action<ReducerEventContext, Exception>? OnUnhandledReducerError
-        {
-            add => Reducers.InternalOnUnhandledReducerError += value;
-            remove => Reducers.InternalOnUnhandledReducerError -= value;
-        }
-
-        internal ProcedureEventContext(DbConnection conn, ProcedureEvent Event)
-        {
-            this.conn = conn;
-            this.Event = Event;
-        }
-    }
-
-    /// <summary>
-    /// Builder-pattern constructor for subscription queries.
-    /// </summary>
-    public sealed class SubscriptionBuilder
-    {
-        private readonly IDbConnection conn;
-
-        private event Action<SubscriptionEventContext>? Applied;
-        private event Action<ErrorContext, Exception>? Error;
-
-        /// <summary>
-        /// Private API, use <c>conn.SubscriptionBuilder()</c> instead.
-        /// </summary>
-        public SubscriptionBuilder(IDbConnection conn)
-        {
-            this.conn = conn;
-        }
-
-        /// <summary>
-        /// Register a callback to run when the subscription is applied.
-        /// </summary>
-        public SubscriptionBuilder OnApplied(
-            Action<SubscriptionEventContext> callback
-        )
-        {
-            Applied += callback;
-            return this;
-        }
-
-        /// <summary>
-        /// Register a callback to run when the subscription fails.
-        ///
-        /// Note that this callback may run either when attempting to apply the subscription,
-        /// in which case <c>Self::on_applied</c> will never run,
-        /// or later during the subscription's lifetime if the module's interface changes,
-        /// in which case <c>Self::on_applied</c> may have already run.
-        /// </summary>
-        public SubscriptionBuilder OnError(
-            Action<ErrorContext, Exception> callback
-        )
-        {
-            Error += callback;
-            return this;
-        }
-
-        /// <summary>
-        /// Add a typed query to this subscription.
-        ///
-        /// This is the entry point for building subscriptions without writing SQL by hand.
-        /// Once a typed query is added, only typed queries may follow (SQL and typed queries cannot be mixed).
-        /// </summary>
-        public TypedSubscriptionBuilder AddQuery<TRow>(
-            Func<QueryBuilder, global::SpacetimeDB.IQuery<TRow>> build
-        )
-        {
-            var typed = new TypedSubscriptionBuilder(conn, Applied, Error);
-            return typed.AddQuery(build);
-        }
-
-        /// <summary>
-        /// Subscribe to the following SQL queries.
-        ///
-        /// This method returns immediately, with the data not yet added to the DbConnection.
-        /// The provided callbacks will be invoked once the data is returned from the remote server.
-        /// Data from all the provided queries will be returned at the same time.
-        ///
-        /// See the SpacetimeDB SQL docs for more information on SQL syntax:
-        /// <a href="https://spacetimedb.com/docs/reference/sql">https://spacetimedb.com/docs/reference/sql</a>
-        /// </summary>
-        public SubscriptionHandle Subscribe(
-            string[] querySqls
-        ) => new(conn, Applied, Error, querySqls);
-
-        /// <summary>
-        /// Subscribe to all rows from all tables.
-        ///
-        /// This method is intended as a convenience
-        /// for applications where client-side memory use and network bandwidth are not concerns.
-        /// Applications where these resources are a constraint
-        /// should register more precise queries via <c>Self.Subscribe</c>
-        /// in order to replicate only the subset of data which the client needs to function.
-        ///
-        /// This method should not be combined with <c>Self.Subscribe</c> on the same <c>DbConnection</c>.
-        /// A connection may either <c>Self.Subscribe</c> to particular queries,
-        /// or <c>Self.SubscribeToAllTables</c>, but not both.
-        /// Attempting to call <c>Self.Subscribe</c>
-        /// on a <c>DbConnection</c> that has previously used <c>Self.SubscribeToAllTables</c>,
-        /// or vice versa, may misbehave in any number of ways,
-        /// including dropping subscriptions, corrupting the client cache, or panicking.
-        /// </summary>
-        public SubscriptionHandle SubscribeToAllTables() =>
-            new(conn, Applied, Error, QueryBuilder.AllTablesSqlQueries());
-    }
-
-    public sealed class SubscriptionHandle : SubscriptionHandleBase<SubscriptionEventContext, ErrorContext>
-    {
-        /// <summary>
-        /// Internal API. Construct <c>SubscriptionHandle</c>s using <c>conn.SubscriptionBuilder</c>.
-        /// </summary>
-        public SubscriptionHandle(
-            IDbConnection conn,
-            Action<SubscriptionEventContext>? onApplied,
-            Action<ErrorContext, Exception>? onError,
-            string[] querySqls
-        ) : base(conn, onApplied, onError, querySqls)
-        { }
-    }
 
     public sealed class QueryBuilder
     {
@@ -592,6 +580,8 @@ namespace SpacetimeDB.Types
             new QueryBuilder().From.RiftChat().ToSql(),
             new QueryBuilder().From.RiftInstance().ToSql(),
             new QueryBuilder().From.RiftWorldAdminStudioModule().ToSql(),
+            new QueryBuilder().From.RiftWorldCloudMyPlotSceneChunks().ToSql(),
+            new QueryBuilder().From.RiftWorldCloudPlotSceneLayout().ToSql(),
             new QueryBuilder().From.RiftWorldWorld3DSceneHead().ToSql(),
             new QueryBuilder().From.RiftWorldWorld3DSceneUploadSession().ToSql(),
             new QueryBuilder().From.WorldAdminSettings().ToSql(),
@@ -645,6 +635,8 @@ namespace SpacetimeDB.Types
         public global::SpacetimeDB.Table<RiftChat, RiftChatCols, RiftChatIxCols> RiftChat() => new("rift_chat", new RiftChatCols("rift_chat"), new RiftChatIxCols("rift_chat"));
         public global::SpacetimeDB.Table<RiftInstance, RiftInstanceCols, RiftInstanceIxCols> RiftInstance() => new("rift_instance", new RiftInstanceCols("rift_instance"), new RiftInstanceIxCols("rift_instance"));
         public global::SpacetimeDB.Table<RiftWorldAdminStudioModule, RiftWorldAdminStudioModuleCols, RiftWorldAdminStudioModuleIxCols> RiftWorldAdminStudioModule() => new("rift_world_admin_studio_module", new RiftWorldAdminStudioModuleCols("rift_world_admin_studio_module"), new RiftWorldAdminStudioModuleIxCols("rift_world_admin_studio_module"));
+        public global::SpacetimeDB.Table<RiftWorldCloudPlotSceneChunkViewRow, RiftWorldCloudMyPlotSceneChunksCols, RiftWorldCloudMyPlotSceneChunksIxCols> RiftWorldCloudMyPlotSceneChunks() => new("rift_world_cloud_my_plot_scene_chunks", new RiftWorldCloudMyPlotSceneChunksCols("rift_world_cloud_my_plot_scene_chunks"), new RiftWorldCloudMyPlotSceneChunksIxCols("rift_world_cloud_my_plot_scene_chunks"));
+        public global::SpacetimeDB.Table<RiftWorldCloudPlotSceneLayout, RiftWorldCloudPlotSceneLayoutCols, RiftWorldCloudPlotSceneLayoutIxCols> RiftWorldCloudPlotSceneLayout() => new("rift_world_cloud_plot_scene_layout", new RiftWorldCloudPlotSceneLayoutCols("rift_world_cloud_plot_scene_layout"), new RiftWorldCloudPlotSceneLayoutIxCols("rift_world_cloud_plot_scene_layout"));
         public global::SpacetimeDB.Table<RiftWorldWorld3DSceneHead, RiftWorldWorld3DSceneHeadCols, RiftWorldWorld3DSceneHeadIxCols> RiftWorldWorld3DSceneHead() => new("rift_world_world_3_d_scene_head", new RiftWorldWorld3DSceneHeadCols("rift_world_world_3_d_scene_head"), new RiftWorldWorld3DSceneHeadIxCols("rift_world_world_3_d_scene_head"));
         public global::SpacetimeDB.Table<RiftWorldWorld3DSceneUploadSession, RiftWorldWorld3DSceneUploadSessionCols, RiftWorldWorld3DSceneUploadSessionIxCols> RiftWorldWorld3DSceneUploadSession() => new("rift_world_world_3_d_scene_upload_session", new RiftWorldWorld3DSceneUploadSessionCols("rift_world_world_3_d_scene_upload_session"), new RiftWorldWorld3DSceneUploadSessionIxCols("rift_world_world_3_d_scene_upload_session"));
         public global::SpacetimeDB.Table<WorldAdminSettings, WorldAdminSettingsCols, WorldAdminSettingsIxCols> WorldAdminSettings() => new("world_admin_settings", new WorldAdminSettingsCols("world_admin_settings"), new WorldAdminSettingsIxCols("world_admin_settings"));
@@ -751,24 +743,27 @@ namespace SpacetimeDB.Types
         protected override bool Dispatch(IReducerEventContext context, Reducer reducer)
         {
             var eventContext = (ReducerEventContext)context;
-            return reducer switch
-            {
+            return reducer switch {
+                Reducer.AbortRiftWorldCloudPlotSceneSave args => Reducers.InvokeAbortRiftWorldCloudPlotSceneSave(eventContext, args),
                 Reducer.AddCircle args => Reducers.InvokeAddCircle(eventContext, args),
                 Reducer.AddEvent args => Reducers.InvokeAddEvent(eventContext, args),
                 Reducer.AddRectangle args => Reducers.InvokeAddRectangle(eventContext, args),
                 Reducer.AdminDeleteRow args => Reducers.InvokeAdminDeleteRow(eventContext, args),
                 Reducer.AdminEditRow args => Reducers.InvokeAdminEditRow(eventContext, args),
+                Reducer.AdminResetPlayersAndPlotOwners args => Reducers.InvokeAdminResetPlayersAndPlotOwners(eventContext, args),
                 Reducer.AdminSetAbilityEnabled args => Reducers.InvokeAdminSetAbilityEnabled(eventContext, args),
                 Reducer.AdminSetWorldPlot args => Reducers.InvokeAdminSetWorldPlot(eventContext, args),
                 Reducer.AdminSetWorldRules args => Reducers.InvokeAdminSetWorldRules(eventContext, args),
                 Reducer.AdminSpawnExtraWave args => Reducers.InvokeAdminSpawnExtraWave(eventContext, args),
                 Reducer.AttackMonster args => Reducers.InvokeAttackMonster(eventContext, args),
                 Reducer.AwardWorldPlotTownExperience args => Reducers.InvokeAwardWorldPlotTownExperience(eventContext, args),
+                Reducer.BeginRiftWorldCloudPlotSceneSave args => Reducers.InvokeBeginRiftWorldCloudPlotSceneSave(eventContext, args),
                 Reducer.BeginWorld3DSceneSave args => Reducers.InvokeBeginWorld3DSceneSave(eventContext, args),
                 Reducer.BootstrapWorldStreamAdmin args => Reducers.InvokeBootstrapWorldStreamAdmin(eventContext, args),
                 Reducer.CastAbility args => Reducers.InvokeCastAbility(eventContext, args),
                 Reducer.CastPlayerAbility args => Reducers.InvokeCastPlayerAbility(eventContext, args),
                 Reducer.CastWorldPlotAbility args => Reducers.InvokeCastWorldPlotAbility(eventContext, args),
+                Reducer.CommitRiftWorldCloudPlotSceneSave args => Reducers.InvokeCommitRiftWorldCloudPlotSceneSave(eventContext, args),
                 Reducer.CommitWorld3DSceneSave args => Reducers.InvokeCommitWorld3DSceneSave(eventContext, args),
                 Reducer.ConfigureRiftWorldAsyncIdcTarget args => Reducers.InvokeConfigureRiftWorldAsyncIdcTarget(eventContext, args),
                 Reducer.ConfigureRiftWorldDungeonsTarget args => Reducers.InvokeConfigureRiftWorldDungeonsTarget(eventContext, args),
@@ -786,6 +781,7 @@ namespace SpacetimeDB.Types
                 Reducer.EnsureWorldPlotAiForOwnedPlots args => Reducers.InvokeEnsureWorldPlotAiForOwnedPlots(eventContext, args),
                 Reducer.EnsureWorldPlotGateMonitorForOwner args => Reducers.InvokeEnsureWorldPlotGateMonitorForOwner(eventContext, args),
                 Reducer.EnterWorld args => Reducers.InvokeEnterWorld(eventContext, args),
+                Reducer.GrantRiftWorldCloudPlotSceneAccess args => Reducers.InvokeGrantRiftWorldCloudPlotSceneAccess(eventContext, args),
                 Reducer.InitializeAdminEditor args => Reducers.InvokeInitializeAdminEditor(eventContext, args),
                 Reducer.InviteWorldPlotCollaborator args => Reducers.InvokeInviteWorldPlotCollaborator(eventContext, args),
                 Reducer.LearnAbility args => Reducers.InvokeLearnAbility(eventContext, args),
@@ -811,7 +807,9 @@ namespace SpacetimeDB.Types
                 Reducer.ProcessWorldPlotTownAuctionTick args => Reducers.InvokeProcessWorldPlotTownAuctionTick(eventContext, args),
                 Reducer.PublishRiftWorldAsyncEvent args => Reducers.InvokePublishRiftWorldAsyncEvent(eventContext, args),
                 Reducer.PurchaseWorldPlot args => Reducers.InvokePurchaseWorldPlot(eventContext, args),
+                Reducer.PutRiftWorldCloudPlotSceneChunk args => Reducers.InvokePutRiftWorldCloudPlotSceneChunk(eventContext, args),
                 Reducer.PutWorld3DSceneSaveChunk args => Reducers.InvokePutWorld3DSceneSaveChunk(eventContext, args),
+                Reducer.RefreshMyRiftWorldCloudPlotSceneAccess args => Reducers.InvokeRefreshMyRiftWorldCloudPlotSceneAccess(eventContext, args),
                 Reducer.RefreshMyWorldPlotGatePresence args => Reducers.InvokeRefreshMyWorldPlotGatePresence(eventContext, args),
                 Reducer.RemoveWorldPlotCollaborator args => Reducers.InvokeRemoveWorldPlotCollaborator(eventContext, args),
                 Reducer.RequestWorldPlotDungeonInstance args => Reducers.InvokeRequestWorldPlotDungeonInstance(eventContext, args),

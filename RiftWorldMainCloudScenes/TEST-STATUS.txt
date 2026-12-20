@@ -1,0 +1,24 @@
+PACKAGE STATUS
+- Additive server partial authored for the existing RiftWorld SpacetimeDB module.
+- Game3D Maincloud scene client authored to reuse the current DbConnection and generated reducers.
+- Installer and rollback script authored; installer uses exact source anchors and backs up every patched file.
+- F6 plot editor and F8 Admin Studio patch paths authored; legacy Async IDC code remains in place behind an opt-in environment flag.
+- Private scene chunks, sender-scoped scene view, public sanitized preview, scene revision/hash checks, scheduled lease expiry and upload-session cleanup implemented in source. Scene size is capped at 12 MiB and 600 upload chunks.
+- Existing Gate Monitor success-path hook and access-revocation helper calls documented as required manual integrations because the full local StdbModule reducer source is not present in the inspected GitHub branch.
+
+STATIC REVIEW PERFORMED
+- Inspected beta1a commit 35c551b and the relevant SceneManager, WorldStreamer, WorldLayout, Game3D plot integration, gate bridge, admin UI and generated binding files.
+- Checked all package-created source files for balanced braces and obvious duplicate method/marker issues.
+- Checked that the installer adds explicit subscription to the sender-scoped View after the existing SubscribeToAllTables call on the existing connections.
+- Checked that the public preview is assembled on the server and full scene chunks are stored in private tables.
+- Checked that the build script generates bindings from the freshly built WASM and preserves/restores the old binding folder on failure.
+
+NOT VERIFIED IN THIS GENERATION ENVIRONMENT
+- PowerShell parsing or execution (Windows PowerShell 5.1 / pwsh is not available here).
+- C# compile for the .NET 10 WASI backend or Game3D net11.0 (no .NET SDK is installed here).
+- SpacetimeDB generated binding output from the final server partial.
+- A publish to the live Maincloud database.
+- Live two-account gate approval, preview visibility, private-view subscription, upload/revision and revocation tests.
+
+IMPORTANT
+This ZIP is source code plus installer/build/deployment scripts. It is NOT already deployed to Maincloud and is NOT represented as a successful build. Follow README.md, run the build script before the publish script, inspect any schema migration prompt and cancel if it requests data deletion or a destructive migration.

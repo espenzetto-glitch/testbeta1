@@ -1,0 +1,78 @@
+[CmdletBinding()]
+param(
+    [string]$BackendRoot = 'E:\Ny mappe (65)\my-spacetime-app\spacetimedb',
+    [string]$Game3DRoot = 'E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D'
+)
+$ErrorActionPreference = 'Stop'
+$Project = Join-Path $BackendRoot 'StdbModule.csproj'
+$Wasm = Join-Path $BackendRoot 'bin\Release\net10.0\wasi-wasm\publish\StdbModule.wasm'
+$Bindings = Join-Path $Game3DRoot 'WorldStreamCSharpBindings'
+if (!(Test-Path $Project)) { throw "Backend project not found: $Project" }
+if (!(Test-Path $Game3DRoot)) { throw "Game3D project not found: $Game3DRoot" }
+
+Write-Host '=== BUILD EXISTING MAIN RIFTWORLD MODULE (NET10 / WASI) ===' -ForegroundColor Cyan
+Push-Location $BackendRoot
+try {
+    dotnet publish .\StdbModule.csproj -c Release -f net10.0 -r wasi-wasm -p:TargetFramework=net10.0 -p:RiftWorldBackendBuild=true
+    if ($LASTEXITCODE -ne 0) { throw 'Main RiftWorld WASM build failed.' }
+} finally { Pop-Location }
+if (!(Test-Path -LiteralPath $Wasm)) { throw "Fresh WASM was not produced: $Wasm" }
+
+# Generate into a new staging directory first. The current working bindings are
+# left untouched unless generation and required-symbol checks both succeed.
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$BindingsStage = Join-Path $Game3DRoot "WorldStreamCSharpBindings.MainCloud-$stamp"
+if (Test-Path -LiteralPath $BindingsStage) { throw "Staging directory already exists: $BindingsStage" }
+New-Item -ItemType Directory -Path $BindingsStage -Force | Out-Null
+
+Write-Host '=== GENERATE CLIENT BINDINGS FROM THE FRESH MAIN-MODULE WASM ===' -ForegroundColor Cyan
+spacetime generate --lang csharp --bin-path $Wasm --out-dir $BindingsStage
+if ($LASTEXITCODE -ne 0) { throw "SpacetimeDB C# binding generation failed. Existing bindings remain untouched. Stage retained at $BindingsStage" }
+
+$all = Get-ChildItem -LiteralPath $BindingsStage -File -Recurse -Filter '*.cs'
+$required = @(
+    'RiftWorldCloudPlotSceneLayout',
+    'RiftWorldCloudMyPlotSceneChunks',
+    'RiftWorldCloudPlotSceneChunkViewRow',
+    'BeginRiftWorldCloudPlotSceneSave',
+    'PutRiftWorldCloudPlotSceneChunk',
+    'CommitRiftWorldCloudPlotSceneSave',
+    'AbortRiftWorldCloudPlotSceneSave',
+    'GrantRiftWorldCloudPlotSceneAccess',
+    'RefreshMyRiftWorldCloudPlotSceneAccess'
+)
+foreach ($name in $required) {
+    $hit = @($all | Select-String -SimpleMatch $name)
+    if ($hit.Count -eq 0) { throw "Generated bindings are missing '$name'. Existing bindings remain untouched. Stage retained at $BindingsStage" }
+    Write-Host "FOUND  $name" -ForegroundColor Green
+}
+
+$backupRoot = Join-Path $Game3DRoot "Backups\RiftWorldMainCloudScenes\Bindings-$stamp"
+$backupBindings = Join-Path $backupRoot 'WorldStreamCSharpBindings'
+$hadExistingBindings = Test-Path -LiteralPath $Bindings
+if ($hadExistingBindings) {
+    New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+    Move-Item -LiteralPath $Bindings -Destination $backupBindings
+    Write-Host "Previous generated bindings preserved at $backupRoot" -ForegroundColor Yellow
+}
+try {
+    Move-Item -LiteralPath $BindingsStage -Destination $Bindings
+    Write-Host '=== BUILD GAME3D ===' -ForegroundColor Cyan
+    Push-Location $Game3DRoot
+    try {
+        dotnet build .\Game3D.csproj -c Release -p:SharpTfm=net11.0
+        if ($LASTEXITCODE -ne 0) { throw 'Game3D build failed.' }
+    } finally { Pop-Location }
+}
+catch {
+    if (Test-Path -LiteralPath $Bindings) { Remove-Item -LiteralPath $Bindings -Recurse -Force }
+    if ($hadExistingBindings -and (Test-Path -LiteralPath $backupBindings)) {
+        Copy-Item -LiteralPath $backupBindings -Destination (Split-Path -Parent $Bindings) -Recurse -Force
+        Write-Warning 'The previous generated bindings have been restored after the Game3D build failed.'
+    }
+    throw
+}
+
+Write-Host 'BUILD / BINDING / GAME3D CHECKS PASSED. NO DATABASE WAS PUBLISHED.' -ForegroundColor Green
+Write-Host "WASM: $Wasm"
+Write-Host 'Publish this exact WASM to the existing Maincloud database only after reviewing it.'

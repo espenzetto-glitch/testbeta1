@@ -1,0 +1,48 @@
+﻿[CmdletBinding()]
+param(
+    [string]$BackendRoot = 'E:\Ny mappe (65)\my-spacetime-app\spacetimedb',
+    [string]$Game3DRoot = 'E:\mmorpggo\testbeta1\Ny mappe (49)\samples\Game3D',
+    [string]$Graphics3DRoot = 'E:\mmorpggo\testbeta1\Ny mappe (49)\src\SharpEngine.Graphics3D'
+)
+$ErrorActionPreference = 'Stop'
+function Require-Marker([string]$Path, [string]$Marker) {
+    if (!(Test-Path -LiteralPath $Path)) { throw "Missing file: $Path" }
+    $content = [IO.File]::ReadAllText($Path)
+    if (!$content.Contains($Marker)) { throw "Missing marker '$Marker' in $Path" }
+    Write-Host "PASS  $Marker" -ForegroundColor Green
+}
+
+Require-Marker (Join-Path $BackendRoot 'RiftWorldMainCloudScenes.Module.partial.cs') 'RIFTWORLD_MAINCLOUD_PLOT_SCENES_V1'
+Require-Marker (Join-Path $BackendRoot 'RiftWorldMainCloudScenes.Module.partial.cs') 'ExpireRiftWorldCloudPlotSceneAccessLease'
+Require-Marker (Join-Path $Game3DRoot 'RiftWorldMainCloudSceneClient.cs') 'RIFTWORLD_MAINCLOUD_PLOT_SCENES_V1'
+Require-Marker (Join-Path $Game3DRoot 'NetClient.cs') 'RIFTWORLD_MAINCLOUD_SCENE_VIEW_SUBSCRIPTION_V1'
+Require-Marker (Join-Path $Game3DRoot 'RiftWorldAdmin\RiftWorldAdminSession.cs') 'RIFTWORLD_MAINCLOUD_SCENE_ADMIN_VIEW_SUBSCRIPTION_V1'
+Require-Marker (Join-Path $Graphics3DRoot 'SceneManager.cs') 'RIFTWORLD_MAINCLOUD_SCENE_PROVIDER_V1'
+Require-Marker (Join-Path $Graphics3DRoot 'SceneManager.cs') 'RIFTWORLD_MAINCLOUD_SCENE_SAVE_EVENT_V1'
+Require-Marker (Join-Path $Graphics3DRoot 'WorldStreamer.cs') 'RIFTWORLD_MAINCLOUD_WORLDSTREAM_READ_V1'
+Require-Marker (Join-Path $Graphics3DRoot 'WorldLayout.cs') 'RIFTWORLD_MAINCLOUD_WORLDLAYOUT_SIZE_LOOKUP_V1'
+Require-Marker (Join-Path $Game3DRoot 'WorldPlotsGame3DIntegration.cs') 'RIFTWORLD_MAINCLOUD_SCENE_EDITOR_TICK_V1'
+Require-Marker (Join-Path $Game3DRoot 'WorldPlotsGame3DIntegration.cs') 'RIFTWORLD_MAINCLOUD_SCENE_PANEL_V1'
+Require-Marker (Join-Path $Game3DRoot 'RiftWorldPlotPermissionGateAdmissionBridge.cs') 'RIFTWORLD_MAINCLOUD_GATE_ACCESS_WAIT_V1'
+Require-Marker (Join-Path $Game3DRoot 'RiftWorldAdminStudioRuntime.cs') 'RIFTWORLD_MAINCLOUD_ADMIN_STUDIO_UPLOAD_V1'
+
+$bindings = Join-Path $Game3DRoot 'WorldStreamCSharpBindings'
+if (!(Test-Path -LiteralPath $bindings)) { throw "Generated binding directory missing: $bindings" }
+$files = Get-ChildItem -LiteralPath $bindings -File -Recurse -Filter '*.cs'
+foreach ($symbol in @(
+    'RiftWorldCloudPlotSceneLayout',
+    'RiftWorldCloudMyPlotSceneChunks',
+    'BeginRiftWorldCloudPlotSceneSave',
+    'PutRiftWorldCloudPlotSceneChunk',
+    'CommitRiftWorldCloudPlotSceneSave',
+    'AbortRiftWorldCloudPlotSceneSave',
+    'GrantRiftWorldCloudPlotSceneAccess',
+    'RefreshMyRiftWorldCloudPlotSceneAccess'
+)) {
+    if (!(@($files | Select-String -SimpleMatch $symbol).Count)) { throw "Generated binding missing: $symbol" }
+    Write-Host "PASS  generated binding $symbol" -ForegroundColor Green
+}
+
+$legacyEnabled = [string]::Equals([Environment]::GetEnvironmentVariable('RIFTWORLD_ENABLE_ASYNC_IDC_SCENE_UPLOAD'), '1')
+Write-Host ('Legacy Async IDC scene uploader is ' + $(if ($legacyEnabled) { 'ENABLED (opt-in)' } else { 'preserved but disabled (default)' })) -ForegroundColor Yellow
+Write-Host 'Static installation checks passed. Still run the backend build and two-account Maincloud scene tests.' -ForegroundColor Green

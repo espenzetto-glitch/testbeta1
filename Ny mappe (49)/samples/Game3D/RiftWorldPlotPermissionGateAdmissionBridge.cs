@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -30,6 +30,8 @@ public sealed class RiftWorldPlotPermissionGateAdmissionBridge : IDisposable
         public bool PolicyApproved { get; set; }
         public string LegacyMessage { get; set; } = string.Empty;
         public string PolicyMessage { get; set; } = string.Empty;
+        // RIFTWORLD_MAINCLOUD_GATE_PENDING_FIELD_V1
+        public bool CloudAccessRequested { get; set; }
     }
 
     private readonly NetClient _client;
@@ -145,7 +147,7 @@ public sealed class RiftWorldPlotPermissionGateAdmissionBridge : IDisposable
                 continue;
             }
 
-            if (Environment.TickCount64 - pending.StartedAtMilliseconds > 12000)
+            if (Environment.TickCount64 - pending.StartedAtMilliseconds > (pending.CloudAccessRequested ? 60000 : 12000)) // RIFTWORLD_MAINCLOUD_GATE_CLOUD_TIMEOUT_V1
             {
                 Complete(pending, false, "The server did not return both gate decisions before the admission timeout.");
                 continue;
@@ -178,6 +180,28 @@ public sealed class RiftWorldPlotPermissionGateAdmissionBridge : IDisposable
             : !pending.LegacyApproved
                 ? pending.LegacyMessage
                 : "Both the plot permission policy and existing Gate Monitor rules approved entry.";
+
+        // RIFTWORLD_MAINCLOUD_GATE_ACCESS_WAIT_V1
+        if (approved && RiftWorldMainCloudSceneClient.HasCloudScene(pending.PlotId))
+        {
+            if (!_client.Ready || _client.Conn is null)
+            {
+                Complete(pending, false, "Maincloud scene access cannot be requested because the player connection is offline.");
+                return;
+            }
+            if (!pending.CloudAccessRequested)
+            {
+                if (!RiftWorldMainCloudSceneClient.RequestPlotSceneAccess(_client.Conn, pending.PlotId, out string accessError))
+                {
+                    Complete(pending, false, "Maincloud scene access was rejected: " + accessError);
+                    return;
+                }
+                pending.CloudAccessRequested = true;
+                _log("[MAIN CLOUD SCENES] Waiting for the sender-scoped scene chunks for " + pending.PlotId + ".");
+                return;
+            }
+            if (!RiftWorldMainCloudSceneClient.HasFullScene(pending.PlotId)) return;
+        }
         Complete(pending, approved, message);
     }
 

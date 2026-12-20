@@ -98,6 +98,8 @@ private static string _status = "Waiting for RiftWorld subscription.";
 
         try
         {
+            // RIFTWORLD_MAINCLOUD_SCENE_EDITOR_TICK_V1
+            RiftWorldMainCloudSceneClient.Tick(editor.World, connection, _activeScene);
             // RIFTWORLD_PLOT_GATE_SCENE_AUTOMIGRATION_HOOK_V1
             // Admin editor pass: add missing gates to older plot scenes once, preserving existing scene objects.
             if (RiftWorldAdminSession.CanAdmin)
@@ -132,6 +134,8 @@ private static string _status = "Waiting for RiftWorld subscription.";
 
         try
         {
+            // RIFTWORLD_MAINCLOUD_SCENE_PLAYER_TICK_V1
+            RiftWorldMainCloudSceneClient.Tick(world, connection, _activeScene);
             SyncNativePlotObjects(world, connection);
             RiftWorldPlotAiSceneSync.Tick(world, connection, _activeScene); // RIFTWORLD_PLOT_AI_SCENE_SYNC_HOOK_V1
             RiftWorldPlotAiNpcSceneSync.Tick(world, connection, _activeScene); // RIFTWORLD_PLOT_AI_NPC_SCENE_SYNC_HOOK_V1
@@ -388,7 +392,10 @@ private static string _status = "Waiting for RiftWorld subscription.";
         DrawPlotObjects(ui, plot, adminConnection);
         DrawObjectPlacement(ui, plot, adminConnection);
         WorldPlotGateMonitorGame3DIntegration.DrawPanel(ui, plot, adminConnection);
-        RiftWorldWorld3DSceneSync.DrawPanel(ui, _lastEditor, plot);
+        // RIFTWORLD_MAINCLOUD_SCENE_PANEL_V1
+        RiftWorldMainCloudSceneClient.DrawPanel(ui, _lastEditor, plot, adminConnection);
+        if (RiftWorldMainCloudSceneClient.LegacyAsyncIdcEnabled)
+            RiftWorldWorld3DSceneSync.DrawPanel(ui, _lastEditor, plot);
     }
 
     private static void DrawPlotObjects(PanelBuilder ui, WorldPlotParcel plot, DbConnection adminConnection)

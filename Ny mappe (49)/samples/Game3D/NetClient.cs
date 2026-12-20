@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
@@ -221,6 +221,10 @@ private static string? LoadSavedToken()
                      RaiseSharedSubscriptionFailed(c, e.Message);
                  })
                  .SubscribeToAllTables();
+                // RIFTWORLD_MAINCLOUD_SCENE_VIEW_SUBSCRIPTION_V1
+                c.SubscriptionBuilder()
+                    .AddQuery(q => q.From.RiftWorldCloudMyPlotSceneChunks())
+                    .Subscribe();
             })
             .OnAutomaticReconnect((c, id, tok) =>
             {
