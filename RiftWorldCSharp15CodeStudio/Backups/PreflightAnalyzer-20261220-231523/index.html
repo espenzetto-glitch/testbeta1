@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>RiftWorld C# 15 Code Studio</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">RW</div><div><strong>RiftWorld</strong><span>C# 15 Code Studio</span></div></div>
+      <div class="side-label">BACKEND SYSTEMS</div>
+      <nav id="sectionNav" aria-label="Backend systems"></nav>
+      <div class="sidebar-foot"><span class="pulse"></span><span>Local workspace</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">RIFTWORLD / BACKEND DEVELOPMENT</div><h1 id="pageTitle">Overview</h1></div>
+        <div class="top-actions"><a class="button" href="http://127.0.0.1:4174" target="_blank" rel="noopener">Open Admin Studio ↗</a><span class="chip">C# 15</span><span class="chip subdued" id="connectionChip">Checking backend…</span></div>
+      </header>
+      <section class="status-strip" id="statusStrip">
+        <div class="status-item"><span class="status-label">Backend</span><strong id="backendStatus">Checking…</strong></div>
+        <div class="status-item"><span class="status-label">.NET SDK</span><strong id="dotnetVersion">—</strong></div>
+        <div class="status-item"><span class="status-label">Maincloud target</span><strong id="databaseName">—</strong></div>
+        <div class="status-item"><span class="status-label">Last build</span><strong id="buildStatus">Not built</strong></div>
+      </section>
+      <section class="workspace">
+        <div class="file-panel">
+          <div class="panel-heading"><div><h2>Source files</h2><p id="sectionDescription">Choose a backend system.</p></div><button class="icon-button" id="refreshFiles" title="Refresh files">↻</button></div>
+          <label class="search-wrap"><span>⌕</span><input id="fileSearch" type="search" placeholder="Filter source files…"></label>
+          <div class="file-summary" id="fileSummary">Scanning C# files…</div>
+          <div class="file-list" id="fileList"></div>
+          <button class="new-draft-button" id="allFiles">Show all C# files</button>
+          <button class="new-draft-button" id="newDraft">＋ New C# draft</button>
+          <div class="panel-note">Backend files are edited in place with automatic backups. Draft files stay outside the build until you deliberately move them into the backend.</div>
+        </div>
+        <div class="editor-panel">
+          <div class="editor-toolbar">
+            <div class="file-title"><span class="file-icon">C#</span><div><strong id="activeFile">No file selected</strong><small id="fileMeta">Select a source file on the left.</small></div></div>
+            <div class="editor-actions"><span id="dirtyState" class="dirty-state">No changes</span><button class="button primary" id="saveFile" disabled>Save file</button></div>
+          </div>
+          <div class="editor-hint"><span>⌘</span> Ctrl+S to save <span class="hint-dot">•</span> Tab to indent <span class="hint-dot">•</span> Local file workspace</div>
+          <div class="code-area" id="codeArea">
+            <div class="gutter" id="lineNumbers">1</div>
+            <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Choose a C# source file to begin…" disabled></textarea>
+          </div>
+          <div class="build-panel">
+            <div class="build-header"><div><h3>Backend validation</h3><p>Builds the existing StdbModule.csproj using your installed .NET SDK.</p></div><button class="button" id="buildBackend">Build backend</button></div>
+            <pre id="buildOutput" class="output-box">Build output will appear here.</pre>
+            <div class="publish-row"><div><strong>Existing Maincloud database</strong><small>Publishing is separate and requires an exact confirmation.</small></div><button class="button danger" id="publishBackend" disabled>Publish to Maincloud…</button></div>
+          </div>
+        </div>
+      </section>
+      <footer class="footer"><span>RiftWorld Code Studio • Local-only service</span><span>Strict CSP • No browser eval • No remote source execution</span></footer>
+    </main>
+  </div>
+  <dialog id="draftDialog" class="modal">
+    <form method="dialog" id="draftForm">
+      <h2>Create a C# draft</h2><p>This creates a local draft outside the backend build. You can move reviewed code into the real backend later.</p>
+      <label>Filename<input id="draftName" required value="RiftWorldNewSystem.partial.cs" pattern="[A-Za-z0-9._-]+\.cs"></label>
+      <div class="modal-actions"><button class="button" value="cancel">Cancel</button><button class="button primary" id="createDraft" value="default">Create draft</button></div>
+    </form>
+  </dialog>
+  <dialog id="publishDialog" class="modal">
+    <form method="dialog" id="publishForm">
+      <h2>Publish to existing Maincloud</h2>
+      <p class="warning-text">This updates the existing database module. The command is restricted to the configured database and uses <code>--delete-data=never</code>. Review the build and migration output before proceeding.</p>
+      <label>Database name<input id="publishDb" readonly></label>
+      <label>Type <code>PUBLISH my-spacetime-app-xch90</code> to confirm<input id="publishConfirm" autocomplete="off"></label>
+      <div class="modal-actions"><button class="button" value="cancel">Cancel</button><button class="button danger" id="confirmPublish" value="default">Publish module</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

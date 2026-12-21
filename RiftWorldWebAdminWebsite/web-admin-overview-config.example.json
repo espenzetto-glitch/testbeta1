@@ -1,0 +1,27 @@
+{
+  "readOnly": false,
+  "requireConfirmation": true,
+  "refreshIntervalMs": 1000,
+  "defaultPlotId": "plot-001",
+  "permissionProfile": "standard",
+  "widgets": [
+    {
+      "type": "metric",
+      "title": "Gate Rules",
+      "source": "gateRules"
+    },
+    {
+      "type": "table",
+      "title": "Recent Gate Rules",
+      "source": "gateRules",
+      "columns": [
+        "plot_id",
+        "rule_id",
+        "subject_type",
+        "match_value",
+        "effect",
+        "enabled"
+      ]
+    }
+  ]
+}

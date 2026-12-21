@@ -1,0 +1,7 @@
+RiftWorld C# 15 Code Studio
+Version: 1.1.0
+Package type: Local-only companion editor
+Target backend: SpacetimeDB .NET WASM module
+Target database: my-spacetime-app-xch90
+
+Feature: Static C# preflight analyzer

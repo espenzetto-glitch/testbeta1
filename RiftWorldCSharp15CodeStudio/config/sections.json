@@ -1,0 +1,14 @@
+[
+  {"id":"overview","title":"Overview","keywords":["admin","health","status","module","audit"]},
+  {"id":"players","title":"Players & Characters","keywords":["player","character","experience","xp","gold","inventory"]},
+  {"id":"world-rules","title":"World Rules","keywords":["worldrule","world_rule","rule","world"]},
+  {"id":"abilities","title":"Abilities","keywords":["ability","spell","skill","cooldown","effect"]},
+  {"id":"plots","title":"Plots & Ownership","keywords":["plot","owner","ownership","presence"]},
+  {"id":"gates","title":"Gate & Admission","keywords":["gate","admission","access","permission","occupant"]},
+  {"id":"economy","title":"Town Economy","keywords":["town","economy","trade","shop","price","gold"]},
+  {"id":"worldstream","title":"WorldStream","keywords":["worldstream","world_stream","chunk","stream"]},
+  {"id":"dungeons","title":"Dungeons","keywords":["dungeon","encounter","boss","instance"]},
+  {"id":"world3d","title":"World3D Cloud","keywords":["cloudscene","cloud_scene","world3d","scene","layout"]},
+  {"id":"audits","title":"Activity & Audits","keywords":["audit","activity","event","log"]},
+  {"id":"modules","title":"Module Manager","keywords":["module","reducer","table","stdb","union"]}
+]

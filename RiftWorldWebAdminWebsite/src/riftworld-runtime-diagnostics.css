@@ -1,0 +1,43 @@
+/* RIFTWORLD_RUNTIME_DIAGNOSTICS_V1 */
+.riftworld-runtime-diagnostics {
+  position: fixed;
+  z-index: 2147483647;
+  inset: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  overflow: auto;
+  color: #f8fafc;
+  background: #151b26;
+  border: 2px solid #ef4444;
+  border-radius: 12px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .65);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+.riftworld-runtime-diagnostics__heading { font-size: 18px; font-weight: 700; }
+.riftworld-runtime-diagnostics__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.riftworld-runtime-diagnostics__actions button {
+  padding: 9px 13px;
+  color: #fff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.riftworld-runtime-diagnostics__actions .riftworld-runtime-diagnostics__close { background: #7f1d1d; }
+.riftworld-runtime-diagnostics__explanation { margin: 0; color: #cbd5e1; }
+.riftworld-runtime-diagnostics__report {
+  flex: 1;
+  min-height: 180px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #fecaca;
+  background: #080d16;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  user-select: text;
+}
